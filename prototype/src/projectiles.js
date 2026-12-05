@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { WATER_Y } from './world.js';
 import { STONES, MAGNET_TURN } from './stones.js';
-const ASSIST_TURN = 2.2; // rad/s, Zielhilfe
+const ASSIST_TURN = 4.5; // rad/s, Zielhilfe
 
 export const G_PROJ = 14;          // Schwerkraft für Geschosse (m/s²)
 export const CURVE_ACC = 18;       // maximale seitliche Beschleunigung bei voller Bogenspannung

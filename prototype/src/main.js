@@ -51,7 +51,7 @@ class Game {
     this.preview = new AimPreview(this.scene);
     this.projectiles.homing = (p) => this.magnetTarget(p);
     // Zielhilfe für alle Spieler-Geschosse: kurze Reichweite, sanftes Einlenken
-    this.projectiles.assist = (p) => this.magnetTarget(p, 14, 0.75);
+    this.projectiles.assist = (p) => this.magnetTarget(p, 26, 0.45);
     this.stone = 'kiesel';
     this.wheelOpen = false;
     this.wheelSel = 'kiesel';

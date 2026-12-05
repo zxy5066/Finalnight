@@ -154,7 +154,7 @@ export class Enemy {
   // Treffer-Test für einen Punkt (Geschoss). Gibt die Kammer zurück.
   // Treffer-Test: liefert { chamber, zone } mit zone = 'head' | 'body' | 'legs'.
   // Kopf und Beine werden zuerst geprüft (sie ragen aus der Gummi-Rüstung).
-  testHit(p, extra = 0.45) {
+  testHit(p, extra = 0.7) {
     if (!this.alive) return null;
     if (p.distanceToSquared(this.pos) > 64 * this.scale * this.scale) return null;
     const tmp = this._tmp || (this._tmp = new THREE.Vector3());
