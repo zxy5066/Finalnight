@@ -106,7 +106,7 @@ export function levelDef(L) {
 const KEY = 'finalnight-save-v1';
 
 export function loadSave() {
-  const def = { unlocked: 1, stars: 0, sniper: false, ar: false, extraHearts: 0, stonePower: 0, sniperPower: 0, best: {}, music: true, totalStars: 0 };
+  const def = { unlocked: 1, stars: 0, sniper: false, ar: false, ammo: 0, extraHearts: 0, stonePower: 0, sniperPower: 0, best: {}, music: true, totalStars: 0 };
   try {
     const s = JSON.parse(localStorage.getItem(KEY) || '{}');
     return { ...def, ...s };
@@ -120,13 +120,18 @@ export function storeSave(s) {
 export const SHOP = [
   {
     id: 'sniper', name: 'Sniper-Schleuder', icon: '🎯',
-    desc: 'Präzisionsschleuder mit Zielfernrohr: flache, schnelle Flugbahn, hoher Schaden. Wechseln mit D-Pad ↑ / Taste 2.',
-    cost: () => 60, owned: (s) => s.sniper, can: (s) => !s.sniper, buy: (s) => { s.sniper = true; },
+    desc: 'Präzisionsschleuder mit Zielfernrohr: flache, schnelle Flugbahn, hoher Schaden. Inkl. 100 Schuss. Wechseln mit D-Pad ↑ / Taste 2.',
+    cost: () => 1000, owned: (s) => s.sniper, can: (s) => !s.sniper, buy: (s) => { s.sniper = true; s.ammo += 100; },
   },
   {
     id: 'ar', name: 'AR – Schnellfeuer-Schleuder', icon: '⚡',
-    desc: 'Automatisch: RT/Maustaste halten = 8 Steine pro Sekunde. Wechseln mit D-Pad ↑ / Taste 3.',
-    cost: () => 1000, owned: (s) => s.ar, can: (s) => !s.ar, buy: (s) => { s.ar = true; },
+    desc: 'Automatisch: RT/Maustaste halten = 8 Steine pro Sekunde. Inkl. 100 Schuss. Wechseln mit D-Pad ↑ / Taste 3.',
+    cost: () => 1000, owned: (s) => s.ar, can: (s) => !s.ar, buy: (s) => { s.ar = true; s.ammo += 100; },
+  },
+  {
+    id: 'ammo', name: 'Munition ×1000', icon: '📦',
+    desc: '1000 Schuss für Sniper und AR (gemeinsamer Vorrat). Die Steinschleuder braucht keine Munition.',
+    cost: () => 200, level: (s) => `Vorrat ${s.ammo}`, can: (s) => s.sniper || s.ar, buy: (s) => { s.ammo += 1000; },
   },
   {
     id: 'heart', name: 'Herzcontainer', icon: '❤️',

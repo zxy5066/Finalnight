@@ -286,7 +286,7 @@ export class UI {
     h.cfill.style.width = `${Math.abs(c) * 50}%`;
     h.cfill.style.background = c < 0 ? '#8ecae6' : '#ffd166';
     h.clabel.textContent = c === 0 ? 'Kurve: gerade' : `Kurve: ${c < 0 ? '◀ links' : 'rechts ▶'} ${Math.round(Math.abs(c) * 100)}%`;
-    h.weapon.textContent = st.weapon === 'sniper' ? `🎯 Sniper (${st.dmg} ❤)` : st.weapon === 'ar' ? `⚡ AR (${st.dmg} ❤)` : `🪃 Schleuder (${st.dmg} ❤)`;
+    h.weapon.textContent = (st.weapon === 'sniper' ? `🎯 Sniper (${st.dmg} ❤)` : st.weapon === 'ar' ? `⚡ AR (${st.dmg} ❤)` : `🪃 Schleuder (${st.dmg} ❤)`) + (st.ammo !== null ? ` · 📦 ${st.ammo}` : '');
     h.cfill.parentElement.parentElement.style.opacity = st.weapon === 'sling' ? 1 : 0.35;
     h.scope.style.display = st.scope ? 'block' : 'none';
     h.cross.style.display = st.scope ? 'none' : 'block';

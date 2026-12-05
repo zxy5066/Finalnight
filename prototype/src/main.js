@@ -122,6 +122,7 @@ class Game {
   }
 
   pause() {
+    if (this.ammoDirty) { this.persist(); this.ammoDirty = false; }
     this.state = 'paused';
     this.audio.stretch(0);
     this.audio.blowerSound(false);
@@ -250,6 +251,7 @@ class Game {
   }
 
   finishLevel(won) {
+    if (this.ammoDirty) { this.persist(); this.ammoDirty = false; }
     const L = this.level.L;
     const lines = [['Gegner & Boss', this.levelStars]];
     let extra = 0;
@@ -292,7 +294,7 @@ class Game {
       else if (inp.weapon2) w = 'sniper';
       else if (inp.weapon3) w = 'ar';
       else w = owned[(owned.indexOf(this.weapon) + 1) % owned.length];
-      if (!owned.includes(w)) this.ui.toast(w === 'ar' ? 'AR im Shop kaufen (1000 ⭐)' : 'Sniper im Shop kaufen (60 ⭐)', 1.5);
+      if (!owned.includes(w)) this.ui.toast(w === 'ar' ? 'AR im Shop kaufen (1000 ⭐)' : 'Sniper im Shop kaufen (1000 ⭐)', 1.5);
       else if (w !== this.weapon) {
         this.weapon = w; this.tension = 0;
         this.ui.toast(w === 'sniper' ? '🎯 Sniper-Schleuder' : w === 'ar' ? '⚡ AR – Schnellfeuer' : '🪃 Steinschleuder', 1);
@@ -323,9 +325,9 @@ class Game {
       if (this.tension) { this.tension = 0; this.audio.stretch(0); }
     }
     this.sniperCd -= dt;
-    if (alive && this.weapon === 'sniper' && inp.fire && !this.fireHeld && this.sniperCd <= 0) this.shootSniper(scope);
+    if (alive && this.weapon === 'sniper' && inp.fire && !this.fireHeld && this.sniperCd <= 0 && this.useAmmo()) this.shootSniper(scope);
     this.arCd = (this.arCd || 0) - dt;
-    if (alive && this.weapon === 'ar' && inp.fire && this.arCd <= 0) { this.shootAR(); this.arCd = AR_INTERVAL; }
+    if (alive && this.weapon === 'ar' && inp.fire && this.arCd <= 0) { this.arCd = AR_INTERVAL; if (this.useAmmo()) this.shootAR(); }
     this.fireHeld = inp.fire;
 
     // Ballon ein-/aussteigen
@@ -437,7 +439,7 @@ class Game {
       stars: this.save.stars, enemiesLeft: this.enemies.filter((e) => e.alive && !e.isBoss).length, time: this.levelTime,
       boss: bossAlive ? { name: this.level.bossName, hearts: this.boss.hearts, max: this.boss.maxHearts } : null,
       tension: this.weapon === 'sling' ? this.tension : Math.max(0, 1 - this.sniperCd / SNIPER_CD), curve: this.curve,
-      weapon: this.weapon, dmg: this.weapon === 'sniper' ? sniperDamage(this.save) : this.weapon === 'ar' ? arDamage(this.save) : stoneDamage(this.save),
+      ammo: this.weapon === 'sling' ? null : this.save.ammo, weapon: this.weapon, dmg: this.weapon === 'sniper' ? sniperDamage(this.save) : this.weapon === 'ar' ? arDamage(this.save) : stoneDamage(this.save),
       scope, battery: P.balloon ? P.balloon.battery : null, prompt, device: this.input.lastDevice,
     });
   }
@@ -470,6 +472,20 @@ class Game {
     this.audio.shoot(t);
     this.input.rumble(0.2, 0.5, 90);
     this.cam.shake = 0.15;
+  }
+
+  useAmmo() {
+    if (this.save.ammo > 0) {
+      this.save.ammo--;
+      this.ammoDirty = true;
+      return true;
+    }
+    if (!this.noAmmoT || this.time > this.noAmmoT) {
+      this.ui.toast('Keine Munition! Shop: 1000 Schuss = 200 ⭐', 1.5);
+      this.audio.click();
+      this.noAmmoT = this.time + 1.5;
+    }
+    return false;
   }
 
   shootAR() {

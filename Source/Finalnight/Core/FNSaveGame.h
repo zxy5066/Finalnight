@@ -13,6 +13,7 @@ public:
 	UPROPERTY(SaveGame) int32 TotalStars = 0;
 	UPROPERTY(SaveGame) bool bSniper = false;
 	UPROPERTY(SaveGame) bool bAR = false;
+	UPROPERTY(SaveGame) int32 Ammo = 0;          // gemeinsamer Vorrat für Sniper + AR
 	UPROPERTY(SaveGame) int32 ExtraHearts = 0;
 	UPROPERTY(SaveGame) int32 StonePower = 0;
 	UPROPERTY(SaveGame) int32 SniperPower = 0;

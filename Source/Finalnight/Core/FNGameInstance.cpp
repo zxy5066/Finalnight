@@ -29,6 +29,7 @@ int32 UFNGameInstance::ShopCost(EFNShopItem Item) const
 	{
 	case EFNShopItem::Sniper: return FNLevels::SniperCost;
 	case EFNShopItem::AR: return FNLevels::ARCost;
+	case EFNShopItem::Ammo: return FNLevels::AmmoCost;
 	case EFNShopItem::Heart: return FNLevels::HeartCost(Save->ExtraHearts);
 	case EFNShopItem::Stone: return FNLevels::StoneCost(Save->StonePower);
 	case EFNShopItem::SniperPower: return FNLevels::SniperPowerCost(Save->SniperPower);
@@ -42,6 +43,7 @@ bool UFNGameInstance::ShopAvailable(EFNShopItem Item) const
 	{
 	case EFNShopItem::Sniper: return !Save->bSniper;
 	case EFNShopItem::AR: return !Save->bAR;
+	case EFNShopItem::Ammo: return Save->bSniper || Save->bAR;
 	case EFNShopItem::Heart: return Save->ExtraHearts < FNLevels::MaxExtraHearts;
 	case EFNShopItem::Stone: return Save->StonePower < FNLevels::MaxUpgrade;
 	case EFNShopItem::SniperPower: return Save->bSniper && Save->SniperPower < FNLevels::MaxUpgrade;
@@ -57,13 +59,21 @@ bool UFNGameInstance::ShopBuy(EFNShopItem Item)
 	Save->FinalStars -= Cost;
 	switch (Item)
 	{
-	case EFNShopItem::Sniper: Save->bSniper = true; break;
-	case EFNShopItem::AR: Save->bAR = true; break;
+	case EFNShopItem::Sniper: Save->bSniper = true; Save->Ammo += FNLevels::StarterAmmo; break;
+	case EFNShopItem::AR: Save->bAR = true; Save->Ammo += FNLevels::StarterAmmo; break;
+	case EFNShopItem::Ammo: Save->Ammo += FNLevels::AmmoPack; break;
 	case EFNShopItem::Heart: Save->ExtraHearts++; break;
 	case EFNShopItem::Stone: Save->StonePower++; break;
 	case EFNShopItem::SniperPower: Save->SniperPower++; break;
 	}
 	Persist();
+	return true;
+}
+
+bool UFNGameInstance::ConsumeAmmo()
+{
+	if (!Save || Save->Ammo <= 0) return false;
+	Save->Ammo--;
 	return true;
 }
 

@@ -11,7 +11,10 @@ namespace FNLevels
 	FText ThemeName(EFNTheme Theme);
 
 	// Shop
-	constexpr int32 SniperCost = 60;
+	constexpr int32 SniperCost = 1000;
+	constexpr int32 AmmoCost = 200;          // Munitionspaket für Sniper + AR
+	constexpr int32 AmmoPack = 1000;
+	constexpr int32 StarterAmmo = 100;       // beim Kauf einer Waffe dabei
 	constexpr int32 ARCost = 1000;
 	constexpr int32 LevelClearStars = 50;    // pro gewonnenem Level
 	inline int32 HeartCost(int32 Owned) { return 15 * (Owned + 1); }
