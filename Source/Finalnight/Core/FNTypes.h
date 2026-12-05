@@ -1,0 +1,92 @@
+#pragma once
+#include "CoreMinimal.h"
+#include "FNTypes.generated.h"
+
+// Physik der Geschosse (cm, s) – identisch für Flug und Vorschau
+namespace FNBallistics
+{
+	constexpr float Gravity = 1400.f;        // cm/s²
+	constexpr float CurveAccel = 1800.f;      // seitliche Beschleunigung bei voller Bogenspannung
+	constexpr float MinSpeed = 1600.f;
+	constexpr float MaxSpeed = 5200.f;
+	constexpr float SniperSpeed = 14000.f;
+	constexpr float SniperGravity = 250.f;
+	constexpr float SniperCooldown = 1.1f;
+
+	// Ein Integrationsschritt. Kurve = reine Richtungsänderung in der Horizontalen (Kreisbogen,
+	// Radius = v² / (Curve * CurveAccel)) -> "Spannung als Bogenradius".
+	inline void Step(FVector& Pos, FVector& Vel, float Curve, float Grav, float Dt)
+	{
+		const float H = FMath::Sqrt(Vel.X * Vel.X + Vel.Y * Vel.Y);
+		if (!FMath::IsNearlyZero(Curve) && H > 1.f)
+		{
+			// Unreal: X vorwärts, Y rechts, Z oben. Rechts von (vx,vy) ist (-vy, vx).
+			const float A = Curve * CurveAccel;
+			const float VX = Vel.X, VY = Vel.Y;
+			Vel.X += (-VY / H) * A * Dt;
+			Vel.Y += (VX / H) * A * Dt;
+			const float NH = FMath::Sqrt(Vel.X * Vel.X + Vel.Y * Vel.Y);
+			Vel.X *= H / NH;
+			Vel.Y *= H / NH;
+		}
+		Vel.Z -= Grav * Dt;
+		Pos += Vel * Dt;
+	}
+}
+
+UENUM(BlueprintType)
+enum class EFNWeapon : uint8 { Slingshot, Sniper };
+
+UENUM(BlueprintType)
+enum class EFNAirState : uint8 { None, InBus, Skydive, Parachute };
+
+UENUM(BlueprintType)
+enum class EFNTeam : uint8 { Player, Enemy };
+
+UENUM(BlueprintType)
+enum class EFNEnemyType : uint8 { Wichtel, Flitzer, Dicker, Spaeher, Boss };
+
+UENUM(BlueprintType)
+enum class EFNEnemyMode : uint8 { Walk, Static, Boat, Fly };
+
+// Kategorien der im Level platzierten Spawn-Punkte
+UENUM(BlueprintType)
+enum class EFNSpotType : uint8 { Street, Arcade, Roof, Bridge, Bank, Square, Tower };
+
+UENUM(BlueprintType)
+enum class EFNTheme : uint8 { Kramgasse, Lauben, Daecher, Zytglogge, Aare, Bruecken, Luftschiff, Muenster };
+
+USTRUCT(BlueprintType)
+struct FFNScaling
+{
+	GENERATED_BODY()
+	UPROPERTY(BlueprintReadOnly) float EnemyHearts = 1.f;   // Herzen eines normalen Gegners
+	UPROPERTY(BlueprintReadOnly) float EnemyDamage = 0.5f;  // Schaden pro Treffer (in Herzen)
+	UPROPERTY(BlueprintReadOnly) float Accuracy = 1.f;      // Streufaktor (kleiner = genauer)
+	UPROPERTY(BlueprintReadOnly) float FireRate = 1.f;
+	UPROPERTY(BlueprintReadOnly) float SpeedMul = 1.f;
+	UPROPERTY(BlueprintReadOnly) float RangeMul = 1.f;
+};
+
+USTRUCT(BlueprintType)
+struct FFNLevelDef
+{
+	GENERATED_BODY()
+	UPROPERTY(BlueprintReadOnly) int32 Level = 1;
+	UPROPERTY(BlueprintReadOnly) int32 Round = 1;
+	UPROPERTY(BlueprintReadOnly) EFNTheme Theme = EFNTheme::Kramgasse;
+	UPROPERTY(BlueprintReadOnly) FText Name;
+	UPROPERTY(BlueprintReadOnly) FText BossName;
+	UPROPERTY(BlueprintReadOnly) FText Intro;
+	UPROPERTY(BlueprintReadOnly) int32 EnemyCount = 4;
+	UPROPERTY(BlueprintReadOnly) TArray<EFNEnemyType> AllowedTypes;
+	UPROPERTY(BlueprintReadOnly) TArray<EFNSpotType> SpotMix;
+	UPROPERTY(BlueprintReadOnly) int32 ForceSpaeher = 0;
+	UPROPERTY(BlueprintReadOnly) EFNEnemyMode BossMode = EFNEnemyMode::Walk;
+	UPROPERTY(BlueprintReadOnly) int32 BossChambers = 3;
+	UPROPERTY(BlueprintReadOnly) bool bBossMinions = false;
+	UPROPERTY(BlueprintReadOnly) int32 Balloons = 0;
+	UPROPERTY(BlueprintReadOnly) int32 HeartPickups = 2;
+	UPROPERTY(BlueprintReadOnly) int32 Seed = 0;
+	UPROPERTY(BlueprintReadOnly) FFNScaling Scaling;
+};

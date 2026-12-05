@@ -1,3 +1,20 @@
+# Unreal
+Binaries/
+Intermediate/
+Saved/
+DerivedDataCache/
+.vs/
+.vscode/
+.idea/
+*.sln
+*.xcworkspace
+*.xcodeproj
+Content/Developers/
+Plugins/*/Binaries/
+Plugins/*/Intermediate/
+# Rohdaten swisstopo (gross) – nicht ins Repo
+Data/swisstopo/raw/
+# Prototyp
 node_modules/
-dist/
+prototype/dist/
 .DS_Store
