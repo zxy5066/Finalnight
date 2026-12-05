@@ -28,6 +28,7 @@ int32 UFNGameInstance::ShopCost(EFNShopItem Item) const
 	switch (Item)
 	{
 	case EFNShopItem::Sniper: return FNLevels::SniperCost;
+	case EFNShopItem::AR: return FNLevels::ARCost;
 	case EFNShopItem::Heart: return FNLevels::HeartCost(Save->ExtraHearts);
 	case EFNShopItem::Stone: return FNLevels::StoneCost(Save->StonePower);
 	case EFNShopItem::SniperPower: return FNLevels::SniperPowerCost(Save->SniperPower);
@@ -40,6 +41,7 @@ bool UFNGameInstance::ShopAvailable(EFNShopItem Item) const
 	switch (Item)
 	{
 	case EFNShopItem::Sniper: return !Save->bSniper;
+	case EFNShopItem::AR: return !Save->bAR;
 	case EFNShopItem::Heart: return Save->ExtraHearts < FNLevels::MaxExtraHearts;
 	case EFNShopItem::Stone: return Save->StonePower < FNLevels::MaxUpgrade;
 	case EFNShopItem::SniperPower: return Save->bSniper && Save->SniperPower < FNLevels::MaxUpgrade;
@@ -56,6 +58,7 @@ bool UFNGameInstance::ShopBuy(EFNShopItem Item)
 	switch (Item)
 	{
 	case EFNShopItem::Sniper: Save->bSniper = true; break;
+	case EFNShopItem::AR: Save->bAR = true; break;
 	case EFNShopItem::Heart: Save->ExtraHearts++; break;
 	case EFNShopItem::Stone: Save->StonePower++; break;
 	case EFNShopItem::SniperPower: Save->SniperPower++; break;
@@ -66,6 +69,7 @@ bool UFNGameInstance::ShopBuy(EFNShopItem Item)
 
 float UFNGameInstance::StoneDamage() const { return FNLevels::StoneDamage(Save->StonePower); }
 float UFNGameInstance::SniperDamage() const { return FNLevels::SniperDamage(Save->SniperPower); }
+float UFNGameInstance::ARDamage() const { return FNLevels::ARDamage(Save->StonePower); }
 
 void UFNGameInstance::OpenGameMap()
 {

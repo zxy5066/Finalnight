@@ -71,7 +71,7 @@ export class Input {
       curveLeft: false, curveRight: false, curveReset: false, curveWheel: 0,
       interact: false, sprint: false, pause: false, ascend: false, descend: false,
       menuUp: false, menuDown: false, menuLeft: false, menuRight: false, confirm: false, back: false,
-      toggleMusic: false, anyKey: false, weaponSwitch: false, weapon1: false, weapon2: false,
+      toggleMusic: false, anyKey: false, weaponSwitch: false, weapon1: false, weapon2: false, weapon3: false,
     };
   }
 
@@ -122,6 +122,7 @@ export class Input {
     s.weaponSwitch = kp.has('Tab');
     s.weapon1 = kp.has('Digit1');
     s.weapon2 = kp.has('Digit2');
+    s.weapon3 = kp.has('Digit3');
     s.anyKey = kp.size > 0;
     s.mouseLookX = this.mouseDX * this.mouseSensitivity;
     s.mouseLookY = this.mouseDY * this.mouseSensitivity;

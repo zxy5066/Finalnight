@@ -10,9 +10,10 @@ import { Balloon } from './balloon.js';
 import { FollowCamera } from './camera.js';
 import { UI } from './ui.js';
 import { makeHeart } from './models.js';
-import { LEVEL_COUNT, levelDef, scaling, loadSave, storeSave, stoneDamage, sniperDamage } from './levels.js';
+import { LEVEL_COUNT, levelDef, scaling, loadSave, storeSave, stoneDamage, sniperDamage, arDamage, LEVEL_CLEAR_STARS } from './levels.js';
 
 const SNIPER_SPEED = 140, SNIPER_GRAV = 2.5, SNIPER_CD = 1.1;
+const AR_SPEED = 60, AR_GRAV = 9, AR_INTERVAL = 0.125, AR_SPREAD = 0.03;
 
 function seeded(seed) {
   let s = seed >>> 0;
@@ -254,7 +255,7 @@ class Game {
     let extra = 0;
     let newBest = false;
     if (won) {
-      const clear = 5 + Math.floor(L / 5);
+      const clear = LEVEL_CLEAR_STARS;
       lines.push(['Level geschafft', clear]);
       extra += clear;
       if (!this.damageTaken) { lines.push(['Ohne einen Treffer', 5]); extra += 5; }
@@ -282,11 +283,21 @@ class Game {
     if (inp.toggleMusic) { this.save.music = !this.save.music; this.audio.setMusic(this.save.music); this.persist(); this.ui.toast(`Musik ${this.save.music ? 'an' : 'aus'}`); }
 
     // Waffe
-    if (this.save.sniper && (inp.weaponSwitch || inp.weapon1 || inp.weapon2)) {
-      const w = inp.weapon1 ? 'sling' : inp.weapon2 ? 'sniper' : this.weapon === 'sling' ? 'sniper' : 'sling';
-      if (w !== this.weapon) { this.weapon = w; this.tension = 0; this.ui.toast(w === 'sniper' ? '🎯 Sniper-Schleuder' : '🪃 Steinschleuder', 1); this.audio.click(); }
-    } else if (!this.save.sniper && (inp.weaponSwitch || inp.weapon2)) {
-      this.ui.toast('Sniper im Shop kaufen (60 ⭐)', 1.5);
+    if (inp.weaponSwitch || inp.weapon1 || inp.weapon2 || inp.weapon3) {
+      const owned = ['sling'];
+      if (this.save.sniper) owned.push('sniper');
+      if (this.save.ar) owned.push('ar');
+      let w = this.weapon;
+      if (inp.weapon1) w = 'sling';
+      else if (inp.weapon2) w = 'sniper';
+      else if (inp.weapon3) w = 'ar';
+      else w = owned[(owned.indexOf(this.weapon) + 1) % owned.length];
+      if (!owned.includes(w)) this.ui.toast(w === 'ar' ? 'AR im Shop kaufen (1000 ⭐)' : 'Sniper im Shop kaufen (60 ⭐)', 1.5);
+      else if (w !== this.weapon) {
+        this.weapon = w; this.tension = 0;
+        this.ui.toast(w === 'sniper' ? '🎯 Sniper-Schleuder' : w === 'ar' ? '⚡ AR – Schnellfeuer' : '🪃 Steinschleuder', 1);
+        this.audio.click();
+      }
     }
 
     const alive = P.alive && this.winT <= 0;
@@ -313,6 +324,8 @@ class Game {
     }
     this.sniperCd -= dt;
     if (alive && this.weapon === 'sniper' && inp.fire && !this.fireHeld && this.sniperCd <= 0) this.shootSniper(scope);
+    this.arCd = (this.arCd || 0) - dt;
+    if (alive && this.weapon === 'ar' && inp.fire && this.arCd <= 0) { this.shootAR(); this.arCd = AR_INTERVAL; }
     this.fireHeld = inp.fire;
 
     // Ballon ein-/aussteigen
@@ -371,7 +384,7 @@ class Game {
             const far = p.pos.distanceTo(p.start);
             if (p.curve !== 0 && Math.abs(p.curve) > 0.2) { dmg *= 1.25; this.ui.toast('Kurvenschuss! ×1.25', 1); }
             else if (far > 55) this.ui.toast(`Weitschuss! ${Math.round(far)} m`, 1);
-            dmg = Math.max(0.5, Math.round(dmg * 2) / 2);
+            dmg = Math.max(0.25, Math.round(dmg * 4) / 4);
             e.applyHit(c, dmg, p.vel);
             return true;
           }
@@ -424,7 +437,7 @@ class Game {
       stars: this.save.stars, enemiesLeft: this.enemies.filter((e) => e.alive && !e.isBoss).length, time: this.levelTime,
       boss: bossAlive ? { name: this.level.bossName, hearts: this.boss.hearts, max: this.boss.maxHearts } : null,
       tension: this.weapon === 'sling' ? this.tension : Math.max(0, 1 - this.sniperCd / SNIPER_CD), curve: this.curve,
-      weapon: this.weapon, dmg: this.weapon === 'sniper' ? sniperDamage(this.save) : stoneDamage(this.save),
+      weapon: this.weapon, dmg: this.weapon === 'sniper' ? sniperDamage(this.save) : this.weapon === 'ar' ? arDamage(this.save) : stoneDamage(this.save),
       scope, battery: P.balloon ? P.balloon.battery : null, prompt, device: this.input.lastDevice,
     });
   }
@@ -432,6 +445,10 @@ class Game {
   launchParams(t) {
     const P = this.player;
     const fwd = this.cam.forward.clone();
+    if (this.weapon === 'ar') {
+      const origin = P.balloon ? P.balloon.pos.clone().add(new THREE.Vector3(0, 2, 0)) : P.handPos();
+      return { origin, vel: fwd.multiplyScalar(AR_SPEED), curve: 0, grav: AR_GRAV };
+    }
     if (this.weapon === 'sniper') {
       const origin = this.cam.cam.position.clone().addScaledVector(fwd, 1.0);
       if (!(this.cam.fov < 30)) origin.copy(P.handPos());
@@ -453,6 +470,18 @@ class Game {
     this.audio.shoot(t);
     this.input.rumble(0.2, 0.5, 90);
     this.cam.shake = 0.15;
+  }
+
+  shootAR() {
+    const { origin, vel, grav } = this.launchParams(1);
+    vel.x += (Math.random() - 0.5) * AR_SPREAD * AR_SPEED;
+    vel.y += (Math.random() - 0.5) * AR_SPREAD * AR_SPEED;
+    vel.z += (Math.random() - 0.5) * AR_SPREAD * AR_SPEED;
+    const p = this.projectiles.spawn('player', origin, vel, 0, grav);
+    p.damage = arDamage(this.save);
+    this.audio.shoot(0.4);
+    this.input.rumble(0.15, 0.3, 50);
+    this.cam.shake = Math.max(this.cam.shake, 0.08);
   }
 
   shootSniper(scope) {

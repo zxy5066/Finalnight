@@ -106,7 +106,7 @@ export function levelDef(L) {
 const KEY = 'finalnight-save-v1';
 
 export function loadSave() {
-  const def = { unlocked: 1, stars: 0, sniper: false, extraHearts: 0, stonePower: 0, sniperPower: 0, best: {}, music: true, totalStars: 0 };
+  const def = { unlocked: 1, stars: 0, sniper: false, ar: false, extraHearts: 0, stonePower: 0, sniperPower: 0, best: {}, music: true, totalStars: 0 };
   try {
     const s = JSON.parse(localStorage.getItem(KEY) || '{}');
     return { ...def, ...s };
@@ -122,6 +122,11 @@ export const SHOP = [
     id: 'sniper', name: 'Sniper-Schleuder', icon: '🎯',
     desc: 'Präzisionsschleuder mit Zielfernrohr: flache, schnelle Flugbahn, hoher Schaden. Wechseln mit D-Pad ↑ / Taste 2.',
     cost: () => 60, owned: (s) => s.sniper, can: (s) => !s.sniper, buy: (s) => { s.sniper = true; },
+  },
+  {
+    id: 'ar', name: 'AR – Schnellfeuer-Schleuder', icon: '⚡',
+    desc: 'Automatisch: RT/Maustaste halten = 8 Steine pro Sekunde. Wechseln mit D-Pad ↑ / Taste 3.',
+    cost: () => 1000, owned: (s) => s.ar, can: (s) => !s.ar, buy: (s) => { s.ar = true; },
   },
   {
     id: 'heart', name: 'Herzcontainer', icon: '❤️',
@@ -142,3 +147,5 @@ export const SHOP = [
 
 export function stoneDamage(s) { return 1 + 0.5 * s.stonePower; }
 export function sniperDamage(s) { return 3 + s.sniperPower; }
+export function arDamage(s) { return 0.5 + 0.25 * s.stonePower; }
+export const LEVEL_CLEAR_STARS = 50;

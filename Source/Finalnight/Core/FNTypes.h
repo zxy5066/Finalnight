@@ -12,6 +12,11 @@ namespace FNBallistics
 	constexpr float SniperSpeed = 14000.f;
 	constexpr float SniperGravity = 250.f;
 	constexpr float SniperCooldown = 1.1f;
+	// AR: automatische Schnellfeuer-Schleuder (RT halten)
+	constexpr float ARSpeed = 6000.f;
+	constexpr float ARGravity = 900.f;
+	constexpr float ARInterval = 0.125f;     // 8 Schuss/s
+	constexpr float ARSpreadDeg = 1.8f;
 
 	// Ein Integrationsschritt. Kurve = reine Richtungsänderung in der Horizontalen (Kreisbogen,
 	// Radius = v² / (Curve * CurveAccel)) -> "Spannung als Bogenradius".
@@ -35,7 +40,7 @@ namespace FNBallistics
 }
 
 UENUM(BlueprintType)
-enum class EFNWeapon : uint8 { Slingshot, Sniper };
+enum class EFNWeapon : uint8 { Slingshot, Sniper, AR };
 
 UENUM(BlueprintType)
 enum class EFNAirState : uint8 { None, InBus, Skydive, Parachute };

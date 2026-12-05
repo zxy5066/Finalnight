@@ -12,6 +12,8 @@ namespace FNLevels
 
 	// Shop
 	constexpr int32 SniperCost = 60;
+	constexpr int32 ARCost = 1000;
+	constexpr int32 LevelClearStars = 50;    // pro gewonnenem Level
 	inline int32 HeartCost(int32 Owned) { return 15 * (Owned + 1); }
 	inline int32 StoneCost(int32 Lvl) { return 20 * (Lvl + 1); }
 	inline int32 SniperPowerCost(int32 Lvl) { return 25 * (Lvl + 1); }
@@ -19,4 +21,5 @@ namespace FNLevels
 	constexpr int32 MaxUpgrade = 8;
 	inline float StoneDamage(int32 Lvl) { return 1.f + 0.5f * Lvl; }
 	inline float SniperDamage(int32 Lvl) { return 3.f + Lvl; }
+	inline float ARDamage(int32 StoneLvl) { return 0.5f + 0.25f * StoneLvl; }
 }

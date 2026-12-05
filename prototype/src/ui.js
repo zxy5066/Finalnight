@@ -167,7 +167,7 @@ export class UI {
         <span>Zielmodus / Sniper-Zoom</span><span>LT</span><span>Rechte Maustaste</span>
         <span>Kurve links / rechts spannen</span><span>LB / RB halten</span><span>Q / E, Mausrad</span>
         <span>Kurve zurücksetzen</span><span>Rechter Stick drücken</span><span>R</span>
-        <span>Waffe wechseln</span><span>D-Pad ↑</span><span>1 / 2 / Tab</span>
+        <span>Waffe wechseln</span><span>D-Pad ↑</span><span>1 / 2 / 3 / Tab</span>
         <span>Ballon ein-/aussteigen</span><span>Y</span><span>F</span>
         <span>Ballon steigen / sinken</span><span>A / B</span><span>Leertaste / C</span>
         <span>Pause</span><span>Menü-Taste</span><span>Esc / P</span>
@@ -286,8 +286,8 @@ export class UI {
     h.cfill.style.width = `${Math.abs(c) * 50}%`;
     h.cfill.style.background = c < 0 ? '#8ecae6' : '#ffd166';
     h.clabel.textContent = c === 0 ? 'Kurve: gerade' : `Kurve: ${c < 0 ? '◀ links' : 'rechts ▶'} ${Math.round(Math.abs(c) * 100)}%`;
-    h.weapon.textContent = st.weapon === 'sniper' ? `🎯 Sniper (${st.dmg} ❤)` : `🪃 Schleuder (${st.dmg} ❤)`;
-    h.cfill.parentElement.parentElement.style.opacity = st.weapon === 'sniper' ? 0.35 : 1;
+    h.weapon.textContent = st.weapon === 'sniper' ? `🎯 Sniper (${st.dmg} ❤)` : st.weapon === 'ar' ? `⚡ AR (${st.dmg} ❤)` : `🪃 Schleuder (${st.dmg} ❤)`;
+    h.cfill.parentElement.parentElement.style.opacity = st.weapon === 'sling' ? 1 : 0.35;
     h.scope.style.display = st.scope ? 'block' : 'none';
     h.cross.style.display = st.scope ? 'none' : 'block';
     h.aim.style.display = st.scope ? 'none' : 'flex';
