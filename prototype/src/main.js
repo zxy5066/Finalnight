@@ -4,7 +4,7 @@ import { Audio } from './audio.js';
 import { World } from './world.js';
 import { Particles } from './particles.js';
 import { Projectiles, AimPreview, MIN_SPEED, MAX_SPEED, G_PROJ } from './projectiles.js';
-import { Player } from './player.js';
+import { Player, SWING_T } from './player.js';
 import { Enemy, TYPES } from './enemies.js';
 import { Balloon } from './balloon.js';
 import { FollowCamera } from './camera.js';
@@ -16,6 +16,7 @@ import { LEVEL_COUNT, levelDef, scaling, loadSave, storeSave, stoneDamage, LEVEL
 const SNIPER_SPEED = 140, SNIPER_GRAV = 2.5, SNIPER_CD = 1.1;
 const SNIPER_ZONE = { head: 1, body: 0.5, legs: 0.2 };
 const AR_HITS_TO_POP = 8;
+const SWORD_CD = 0.4, SWORD_RANGE = 2.6;
 // Steinschleuder: Schüsse bis zum Platzen. Level-1-Stein / Level-2-Stein
 const SLING_SHOTS = { normal: [5, 3], boss: [50, 20] };
 const AR_SPEED = 60, AR_GRAV = 9, AR_INTERVAL = 0.125, AR_SPREAD = 0.03;
@@ -65,7 +66,7 @@ class Game {
     this.balloons = [];
     this.pickups = [];
     this.state = 'title';
-    this.weapon = 'sling';
+    this.weapon = 'sword';
     this.tension = 0;
     this.curve = 0;
     this.fireHeld = false;
@@ -177,7 +178,7 @@ class Game {
     this.player.model.visible = true;
     this.cam.yaw = syaw;
     this.cam.pitch = -0.12;
-    this.tension = 0; this.curve = 0; this.weapon = 'sling'; this.sniperCd = 0;
+    this.tension = 0; this.curve = 0; this.weapon = 'sword'; this.sniperCd = 0; this.swordCd = 0;
     this.levelTime = 0; this.levelStars = 0; this.popped = 0; this.damageTaken = false;
     this.winT = 0; this.loseT = 0;
 
@@ -337,19 +338,20 @@ class Game {
     if (inp.toggleMusic) { this.save.music = !this.save.music; this.audio.setMusic(this.save.music); this.persist(); this.ui.toast(`Musik ${this.save.music ? 'an' : 'aus'}`); }
 
     // Waffe
-    if (inp.weaponSwitch || inp.weapon1 || inp.weapon2 || inp.weapon3) {
-      const owned = ['sling'];
+    if (inp.weaponSwitch || inp.weapon1 || inp.weapon2 || inp.weapon3 || inp.weapon4) {
+      const owned = ['sword', 'sling'];
       if (this.save.sniper) owned.push('sniper');
       if (this.save.ar) owned.push('ar');
       let w = this.weapon;
-      if (inp.weapon1) w = 'sling';
-      else if (inp.weapon2) w = 'sniper';
-      else if (inp.weapon3) w = 'ar';
+      if (inp.weapon1) w = 'sword';
+      else if (inp.weapon2) w = 'sling';
+      else if (inp.weapon3) w = 'sniper';
+      else if (inp.weapon4) w = 'ar';
       else w = owned[(owned.indexOf(this.weapon) + 1) % owned.length];
       if (!owned.includes(w)) this.ui.toast(w === 'ar' ? 'AR im Shop kaufen (1000 ⭐)' : 'Sniper im Shop kaufen (1000 ⭐)', 1.5);
       else if (w !== this.weapon) {
         this.weapon = w; this.tension = 0;
-        this.ui.toast(w === 'sniper' ? '🎯 Sniper-Schleuder' : w === 'ar' ? '⚡ AR – Schnellfeuer' : '🪃 Steinschleuder', 1);
+        this.ui.toast(w === 'sniper' ? '🎯 Sniper-Schleuder' : w === 'ar' ? '⚡ AR – Schnellfeuer' : w === 'sword' ? '🗡️ Schwert' : '🪃 Steinschleuder', 1);
         this.audio.click();
       }
     }
@@ -380,6 +382,8 @@ class Game {
     if (alive && this.weapon === 'sniper' && inp.fire && !this.fireHeld && this.sniperCd <= 0 && this.useAmmo()) this.shootSniper(scope);
     this.arCd = (this.arCd || 0) - dt;
     if (alive && this.weapon === 'ar' && inp.fire && this.arCd <= 0) { this.arCd = AR_INTERVAL; if (this.useAmmo()) this.shootAR(); }
+    this.swordCd = (this.swordCd || 0) - dt;
+    if (alive && this.weapon === 'sword' && inp.fire && !this.fireHeld && this.swordCd <= 0 && !P.balloon) this.swingSword();
     this.fireHeld = inp.fire;
 
     // Ballon ein-/aussteigen
@@ -416,12 +420,13 @@ class Game {
     const balloonInput = P.balloon ? inp : null;
     for (const b of this.balloons) b.update(dt, b === P.balloon ? balloonInput : null, this.cam.yaw);
     if (P.balloon) P.balloon.seat(P.pos);
+    P.weapon = this.weapon;
     P.update(dt, alive ? inp : { ...inp, moveX: 0, moveY: 0, jump: false }, this.cam.yaw, aiming && !scope, this.tension);
     P.model.visible = !(mode === 'scope');
     this.cam.update(dt, P.pos, inp, mode, 1);
 
     // Zielvorschau
-    const showPreview = alive && !scope && (aiming || this.tension > 0);
+    const showPreview = alive && !scope && this.weapon !== 'sword' && (aiming || this.tension > 0);
     this.preview.setVisible(showPreview);
     if (showPreview) {
       const { origin, vel, curve, grav } = this.launchParams(this.weapon === 'sling' ? this.tension : 1);
@@ -466,15 +471,7 @@ class Game {
       const pc = P.center(this._pc || (this._pc = new THREE.Vector3()));
       if (P.balloon) pc.y = P.balloon.pos.y + 1.4;
       if (P.alive && p.pos.distanceToSquared(pc) < 0.7) {
-        if (P.hit(p.damage)) {
-          this.damageTaken = true;
-          this.audio.hurt();
-          this.ui.hurtFlash();
-          this.input.rumble(0.8, 0.4, 200);
-          this.cam.shake = 0.6;
-          this.particles.puff(p.pos, new THREE.Vector3(0, 2, 0), 0.6, 0.5, '#ffc2d1');
-          if (!P.alive) { this.loseT = 3; this.audio.lose(); this.preview.setVisible(false); }
-        }
+        this.hurtPlayer(p.damage, p.pos);
         return true;
       }
       return false;
@@ -518,8 +515,8 @@ class Game {
       hearts: P.hearts, maxHearts: P.maxHearts, levelName: `Level ${this.level.L}: ${this.level.name}`,
       stars: this.save.stars, enemiesLeft: this.enemies.filter((e) => e.alive && !e.isBoss).length, time: this.levelTime,
       boss: bossAlive ? { name: this.level.bossName, hearts: this.boss.hearts, max: this.boss.maxHearts } : null,
-      tension: this.weapon === 'sling' ? this.tension : Math.max(0, 1 - this.sniperCd / SNIPER_CD), curve: this.curve,
-      ammo: this.weapon === 'sling' ? null : this.save.ammo, stone: this.stone, stoneCount: this.stone === 'kiesel' ? null : this.save.stones[this.stone], stones: this.save.stones, wheel: this.wheelOpen ? this.wheelSel : null, weapon: this.weapon, dmg: this.save.stonePower > 0 ? 2 : 1,
+      tension: this.weapon === 'sling' ? this.tension : this.weapon === 'sniper' ? Math.max(0, 1 - this.sniperCd / SNIPER_CD) : 0, curve: this.curve,
+      ammo: this.weapon === 'sling' || this.weapon === 'sword' ? null : this.save.ammo, stone: this.stone, stoneCount: this.stone === 'kiesel' ? null : this.save.stones[this.stone], stones: this.save.stones, wheel: this.wheelOpen ? this.wheelSel : null, weapon: this.weapon, dmg: this.save.stonePower > 0 ? 2 : 1,
       scope, battery: P.balloon ? P.balloon.battery : null, prompt, device: this.input.lastDevice,
     });
   }
@@ -560,6 +557,53 @@ class Game {
     this.audio.shoot(t);
     this.input.rumble(0.2, 0.5, 90);
     this.cam.shake = 0.15;
+  }
+
+  // Schwert: trifft alles in Reichweite vor dem Helden. Normale Gegner: 1 Hieb. Bosse: 1 Luftkammer pro Hieb.
+  swingSword() {
+    const P = this.player;
+    this.swordCd = SWORD_CD;
+    P.swingT = SWING_T;
+    this.audio.shoot(0.35);
+    // Ziel suchen: nächster Gegner in Reichweite, grosszügiger Winkel
+    const fwd = this.cam.forward.clone().setY(0).normalize();
+    let best = null, bd = Infinity;
+    for (const e of this.enemies) {
+      if (!e.alive || e.state === 'flee') continue;
+      const dx = e.pos.x - P.pos.x, dz = e.pos.z - P.pos.z;
+      const d = Math.hypot(dx, dz) - 0.55 * e.scale;
+      const dy = (P.pos.y + 1) - (e.pos.y + 1.1 * e.scale);
+      if (d > SWORD_RANGE || Math.abs(dy) > 1.6 * e.scale + 0.8) continue;
+      const dot = (dx * fwd.x + dz * fwd.z) / (Math.hypot(dx, dz) || 1);
+      if (dot < -0.3 && d > 0.8) continue;
+      if (d < bd) { bd = d; best = e; }
+    }
+    if (!best) return;
+    P.yaw = Math.atan2(best.pos.x - P.pos.x, best.pos.z - P.pos.z);
+    const dir = new THREE.Vector3(best.pos.x - P.pos.x, 0, best.pos.z - P.pos.z).normalize().multiplyScalar(8);
+    if (best.isBoss) {
+      const c = best.chambers.find((c) => c.alive);
+      if (c) best.applyHit(c, c.hp + 1, dir);
+    } else {
+      for (const c of best.chambers) if (c.alive && best.alive) best.applyHit(c, c.hp + 1, dir);
+    }
+    this.ui.toast(best.isBoss ? '⚔️ Treffer!' : '⚔️ Ein Hieb!', 0.8);
+    this.input.rumble(0.6, 0.6, 120);
+    this.cam.shake = 0.25;
+  }
+
+  // Spieler wird getroffen (Fernwurf oder Nahkampf)
+  hurtPlayer(dmg, at) {
+    const P = this.player;
+    if (!P.alive || !P.hit(dmg)) return false;
+    this.damageTaken = true;
+    this.audio.hurt();
+    this.ui.hurtFlash();
+    this.input.rumble(0.8, 0.4, 200);
+    this.cam.shake = 0.6;
+    this.particles.puff(at, new THREE.Vector3(0, 2, 0), 0.6, 0.5, '#ffc2d1');
+    if (!P.alive) { this.loseT = 3; this.audio.lose(); this.preview.setVisible(false); }
+    return true;
   }
 
   // Magnetstein: nächstes Ziel vor dem Stein

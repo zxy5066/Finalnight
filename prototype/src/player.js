@@ -22,7 +22,7 @@ export class Player {
     this.model.userData.armR.add(this.sword);
     this.sword.position.set(0, -0.72, 0.08);
     this.sword.rotation.x = 0.52;
-    this.weapon = 'sling'; // wird später vom Spiel gesetzt (Schwert in Arbeit)
+    this.weapon = 'sword';
     this.swingT = 0;
     this.maxHearts = 6;
     this.pos = new THREE.Vector3();

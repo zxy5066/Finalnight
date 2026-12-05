@@ -4,6 +4,9 @@ import { WATER_Y, currentAt, terrainHeight } from './world.js';
 import { G_PROJ } from './projectiles.js';
 import { lerpAngle } from './player.js';
 
+// Nahkampf: Ausholzeit (Zeit zum Ausweichen) und Pause zwischen Schlägen
+const MELEE_WIND = 0.55, MELEE_CD = 1.4;
+
 const ARMOR = ['#ffd166', '#06d6a0', '#ef476f', '#118ab2', '#ff9f1c', '#c77dff', '#70e000', '#ff70a6'];
 const HATS = ['#e63946', '#2a9d8f', '#f4a261', '#264653', '#8338ec', '#fb5607'];
 const CLOTH = ['#5c7cfa', '#2b9348', '#9d4edd', '#e76f51', '#457b9d'];
@@ -295,8 +298,32 @@ export class Enemy {
 
     if (this.flinch > 0) this.flinch -= dt;
 
-    // Schiessen
-    if (this.state === 'fight' && player.alive) {
+    // Nahkampf (laufende Gegner): ausholen, dann mit der Gummikeule zuschlagen
+    const melee = this.mode === 'walk';
+    if (melee && this.state === 'fight' && player.alive) {
+      this.meleeCd = (this.meleeCd || 0) - mdt;
+      const reach = this.meleeReach();
+      const dy = Math.abs(player.pos.y - this.pos.y);
+      if (this.windT > 0) {
+        this.windT -= mdt;
+        this.u.armR.rotation.x = -2.8;
+        if (this.windT <= 0) {
+          this.throwT = 1;
+          this.meleeCd = MELEE_CD / g.scaling.fireRate;
+          if (flatDist < reach + 0.4 && dy < 1.8 * this.scale) {
+            g.hurtPlayer(this.damage, player.center());
+            const k = new THREE.Vector3(toP.x, 0, toP.z).normalize().multiplyScalar(7);
+            player.vel.x += k.x; player.vel.z += k.z; player.vel.y += 4;
+          }
+          g.audio.squeak(dist);
+        }
+      } else if (this.meleeCd <= 0 && flatDist < reach && dy < 1.8 * this.scale && this.flinch <= 0) {
+        this.windT = MELEE_WIND;
+      }
+    }
+
+    // Schiessen (nur Gegner, die nicht laufen können; Boss auch aus der Ferne)
+    if (this.state === 'fight' && player.alive && (!melee || (this.isBoss && flatDist > 10))) {
       this.cooldown -= mdt * (this.flinch > 0 ? 0.3 : 1);
       if (this.cooldown <= 0 && dist < this.cfg.range * (g.scaling.rangeMul || 1)) {
         if (this.tryShoot(dist)) this.cooldown = this.cfg.cd[0] + Math.random() * (this.cfg.cd[1] - this.cfg.cd[0]);
@@ -319,11 +346,13 @@ export class Enemy {
         }
       }
     }
-    // Arm-Animation beim Werfen
+    // Arm-Animation beim Werfen / Zuschlagen
     this.throwT = Math.max(0, (this.throwT || 0) - dt * 3);
-    this.u.armR.rotation.x = -this.throwT * 2.5;
+    if (!(this.windT > 0)) this.u.armR.rotation.x = -this.throwT * 2.5;
     this.sync();
   }
+
+  meleeReach() { return 1.3 + 0.55 * this.scale; }
 
   animateLegs(dt, speed) {
     const s = Math.sin(this.t * (4 + speed * 1.5)) * Math.min(1, speed / 3) * 0.8;
@@ -337,12 +366,14 @@ export class Enemy {
     const speed = this.cfg.speed * (g.scaling.speedMul || 1);
     if (this.state === 'fight') {
       const dirx = toP.x / (flatDist || 1), dirz = toP.z / (flatDist || 1);
-      const pref = this.isBoss ? 18 : 14;
+      // Nahkampf: direkt auf den Helden zu
+      const pref = this.meleeReach() * 0.8;
       let f = 0;
-      if (flatDist > pref + 4) f = 1; else if (flatDist < pref - 5) f = -0.8;
+      if (flatDist > pref) f = 1; else if (flatDist < pref * 0.5) f = -0.5;
       if (Math.sin(this.t * 0.4) > 0.9) this.strafe *= -1;
-      tx = dirx * f + -dirz * this.strafe * 0.6;
-      tz = dirz * f + dirx * this.strafe * 0.6;
+      const st = flatDist > 6 ? this.strafe * 0.35 : 0;
+      tx = dirx * f + -dirz * st;
+      tz = dirz * f + dirx * st;
       this.yaw = lerpAngle(this.yaw, Math.atan2(toP.x, toP.z), dt * 6);
       // nicht zu weit von zu Hause weg (bleibt in seinem Viertel)
       const hx = this.home.x - this.pos.x, hz = this.home.z - this.pos.z;

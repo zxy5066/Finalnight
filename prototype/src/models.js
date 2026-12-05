@@ -179,6 +179,15 @@ export function makeWichtel(opts = {}) {
   const ball = new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 6), std('#ff70a6', 0.6));
   ball.position.y = -0.5;
   armR.add(ball);
+  // Schaumstoff-Keule für den Nahkampf
+  const club = new THREE.Group();
+  const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.3, 8), std('#6b4a2b', 0.8));
+  const foam = new THREE.Mesh(new THREE.CapsuleGeometry(0.11, 0.35, 4, 10), std('#ffd23f', 0.7));
+  foam.position.y = -0.32;
+  club.add(stick, foam);
+  club.position.set(0, -0.52, 0.12);
+  club.rotation.x = 1.25;
+  armR.add(club);
   inner.add(legL, legR, body, armL, armR, head, nose, beardM, eL, eR, hat);
 
   // Gummi-Rüstung (Luftkammern)
