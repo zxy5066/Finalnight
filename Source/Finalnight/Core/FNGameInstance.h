@@ -5,7 +5,7 @@
 #include "FNGameInstance.generated.h"
 
 UENUM(BlueprintType)
-enum class EFNShopItem : uint8 { Sniper, AR, Ammo, Heart, Stone, SniperPower };
+enum class EFNShopItem : uint8 { Sniper, AR, Ammo, Heart, Stone };
 
 UCLASS()
 class FINALNIGHT_API UFNGameInstance : public UGameInstance
@@ -30,8 +30,6 @@ public:
 
 	UFUNCTION(BlueprintPure) int32 MaxHearts() const { return 6 + (Save ? Save->ExtraHearts : 0); }
 	UFUNCTION(BlueprintPure) float StoneDamage() const;
-	UFUNCTION(BlueprintPure) float SniperDamage() const;
-	UFUNCTION(BlueprintPure) float ARDamage() const;
 
 	UFUNCTION(BlueprintCallable) void OpenGameMap();
 

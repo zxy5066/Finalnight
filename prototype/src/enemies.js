@@ -144,15 +144,35 @@ export class Enemy {
   }
 
   // Treffer-Test für einen Punkt (Geschoss). Gibt die Kammer zurück.
+  // Treffer-Test: liefert { chamber, zone } mit zone = 'head' | 'body' | 'legs'.
+  // Kopf und Beine werden zuerst geprüft (sie ragen aus der Gummi-Rüstung).
   testHit(p, extra = 0.12) {
     if (!this.alive) return null;
     if (p.distanceToSquared(this.pos) > 64 * this.scale * this.scale) return null;
     const tmp = this._tmp || (this._tmp = new THREE.Vector3());
+    const local = this.root.worldToLocal(tmp.copy(p));
+    const firstAlive = () => {
+      let best = null, bd = Infinity;
+      const w = new THREE.Vector3();
+      for (const c of this.chambers) {
+        if (!c.alive) continue;
+        const d = this.chamberWorld(c, w).distanceToSquared(p);
+        if (d < bd) { bd = d; best = c; }
+      }
+      return best;
+    };
+    const ex = extra / this.scale;
+    // Kopf (lokal y≈1.3, r≈0.27)
+    const hx = local.x, hy = local.y - 1.32, hz = local.z;
+    if (hx * hx + hy * hy + hz * hz < (0.3 + ex) * (0.3 + ex)) { const c = firstAlive(); return c ? { chamber: c, zone: 'head' } : null; }
+    // Beine (lokal y < 0.42, schmal)
+    if (local.y > -0.1 && local.y < 0.42 && Math.hypot(local.x, local.z) < 0.32 + ex) { const c = firstAlive(); return c ? { chamber: c, zone: 'legs' } : null; }
+    // Bauch / Rüstungskammern
     for (const c of this.chambers) {
       if (!c.alive) continue;
       this.chamberWorld(c, tmp);
       const rr = c.r * this.scale * c.mesh.scale.x + extra;
-      if (tmp.distanceToSquared(p) < rr * rr) return c;
+      if (tmp.distanceToSquared(p) < rr * rr) return { chamber: c, zone: 'body' };
     }
     return null;
   }

@@ -10,9 +10,11 @@ import { Balloon } from './balloon.js';
 import { FollowCamera } from './camera.js';
 import { UI } from './ui.js';
 import { makeHeart } from './models.js';
-import { LEVEL_COUNT, levelDef, scaling, loadSave, storeSave, stoneDamage, sniperDamage, arDamage, LEVEL_CLEAR_STARS } from './levels.js';
+import { LEVEL_COUNT, levelDef, scaling, loadSave, storeSave, stoneDamage, LEVEL_CLEAR_STARS } from './levels.js';
 
 const SNIPER_SPEED = 140, SNIPER_GRAV = 2.5, SNIPER_CD = 1.1;
+const SNIPER_ZONE = { head: 1, body: 0.5, legs: 0.2 };
+const AR_HITS_TO_POP = 8;
 const AR_SPEED = 60, AR_GRAV = 9, AR_INTERVAL = 0.125, AR_SPREAD = 0.03;
 
 function seeded(seed) {
@@ -380,13 +382,25 @@ class Game {
     this.projectiles.update(dt, (p) => {
       if (p.owner === 'player') {
         for (const e of this.enemies) {
-          const c = e.testHit(p.pos);
-          if (c) {
-            let dmg = p.damage;
+          const h = e.testHit(p.pos);
+          if (h) {
+            const c = h.chamber;
             const far = p.pos.distanceTo(p.start);
-            if (p.curve !== 0 && Math.abs(p.curve) > 0.2) { dmg *= 1.25; this.ui.toast('Kurvenschuss! ×1.25', 1); }
-            else if (far > 55) this.ui.toast(`Weitschuss! ${Math.round(far)} m`, 1);
-            dmg = Math.max(0.25, Math.round(dmg * 4) / 4);
+            let dmg;
+            if (p.weapon === 'sniper') {
+              // Kopf = 1 Schuss, Bauch = 2 Schüsse, Bein = 5 Schüsse (bei Bossen pro Luftkammer)
+              dmg = c.maxHp * SNIPER_ZONE[h.zone] + 1e-4;
+              if (h.zone === 'head') this.ui.toast('KOPFTREFFER! 🎯', 1.2);
+              else if (far > 55) this.ui.toast(`Weitschuss! ${Math.round(far)} m`, 1);
+            } else if (p.weapon === 'ar') {
+              // 8 Treffer = 1 Sekunde Dauerfeuer
+              dmg = c.maxHp / AR_HITS_TO_POP + 1e-4;
+            } else {
+              dmg = p.damage;
+              if (p.curve !== 0 && Math.abs(p.curve) > 0.2) { dmg *= 1.25; this.ui.toast('Kurvenschuss! ×1.25', 1); }
+              else if (far > 55) this.ui.toast(`Weitschuss! ${Math.round(far)} m`, 1);
+              dmg = Math.max(0.25, Math.round(dmg * 4) / 4);
+            }
             e.applyHit(c, dmg, p.vel);
             return true;
           }
@@ -439,7 +453,7 @@ class Game {
       stars: this.save.stars, enemiesLeft: this.enemies.filter((e) => e.alive && !e.isBoss).length, time: this.levelTime,
       boss: bossAlive ? { name: this.level.bossName, hearts: this.boss.hearts, max: this.boss.maxHearts } : null,
       tension: this.weapon === 'sling' ? this.tension : Math.max(0, 1 - this.sniperCd / SNIPER_CD), curve: this.curve,
-      ammo: this.weapon === 'sling' ? null : this.save.ammo, weapon: this.weapon, dmg: this.weapon === 'sniper' ? sniperDamage(this.save) : this.weapon === 'ar' ? arDamage(this.save) : stoneDamage(this.save),
+      ammo: this.weapon === 'sling' ? null : this.save.ammo, weapon: this.weapon, dmg: stoneDamage(this.save),
       scope, battery: P.balloon ? P.balloon.battery : null, prompt, device: this.input.lastDevice,
     });
   }
@@ -494,7 +508,7 @@ class Game {
     vel.y += (Math.random() - 0.5) * AR_SPREAD * AR_SPEED;
     vel.z += (Math.random() - 0.5) * AR_SPREAD * AR_SPEED;
     const p = this.projectiles.spawn('player', origin, vel, 0, grav);
-    p.damage = arDamage(this.save);
+    p.weapon = 'ar';
     this.audio.shoot(0.4);
     this.input.rumble(0.15, 0.3, 50);
     this.cam.shake = Math.max(this.cam.shake, 0.08);
@@ -503,7 +517,7 @@ class Game {
   shootSniper(scope) {
     const { origin, vel, grav } = this.launchParams(1);
     const p = this.projectiles.spawn('player', origin, vel, 0, grav);
-    p.damage = sniperDamage(this.save);
+    p.weapon = 'sniper';
     p.sniper = true;
     this.sniperCd = SNIPER_CD;
     this.audio.shoot(1);

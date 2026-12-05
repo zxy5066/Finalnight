@@ -42,6 +42,31 @@ namespace FNBallistics
 UENUM(BlueprintType)
 enum class EFNWeapon : uint8 { Slingshot, Sniper, AR };
 
+// Trefferzone (Kopf / Bauch inkl. Rüstung / Beine)
+UENUM(BlueprintType)
+enum class EFNHitZone : uint8 { Head, Body, Legs };
+
+// Schaden von Sniper und AR ist als Anteil der Lebenspunkte (Luft) einer Rüstungskammer
+// definiert, damit er in allen 50 Levels gleich bleibt:
+//   Sniper: Kopf 1 Schuss, Bauch 2 Schüsse, Bein 5 Schüsse.  AR: 8 Treffer (= 1 s Dauerfeuer).
+// Bei Bossen gilt das pro Luftkammer.
+namespace FNWeaponDamage
+{
+	inline float SniperFraction(EFNHitZone Z)
+	{
+		switch (Z)
+		{
+		case EFNHitZone::Head: return 1.f;
+		case EFNHitZone::Body: return 0.5f;
+		default: return 0.2f;
+		}
+	}
+	constexpr int32 ARHitsToPop = 8;
+	constexpr float Epsilon = 1e-4f;
+	inline float Sniper(EFNHitZone Z, float ChamberMaxHp) { return ChamberMaxHp * SniperFraction(Z) + Epsilon; }
+	inline float AR(float ChamberMaxHp) { return ChamberMaxHp / ARHitsToPop + Epsilon; }
+}
+
 UENUM(BlueprintType)
 enum class EFNAirState : uint8 { None, InBus, Skydive, Parachute };
 

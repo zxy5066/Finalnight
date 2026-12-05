@@ -120,12 +120,12 @@ export function storeSave(s) {
 export const SHOP = [
   {
     id: 'sniper', name: 'Sniper-Schleuder', icon: '🎯',
-    desc: 'Präzisionsschleuder mit Zielfernrohr: flache, schnelle Flugbahn, hoher Schaden. Inkl. 100 Schuss. Wechseln mit D-Pad ↑ / Taste 2.',
+    desc: 'Zielfernrohr, flache Flugbahn. Kopf = 1 Schuss, Bauch = 2, Bein = 5. Inkl. 100 Schuss. D-Pad ↑ / Taste 2.',
     cost: () => 1000, owned: (s) => s.sniper, can: (s) => !s.sniper, buy: (s) => { s.sniper = true; s.ammo += 100; },
   },
   {
     id: 'ar', name: 'AR – Schnellfeuer-Schleuder', icon: '⚡',
-    desc: 'Automatisch: RT/Maustaste halten = 8 Steine pro Sekunde. Inkl. 100 Schuss. Wechseln mit D-Pad ↑ / Taste 3.',
+    desc: 'Automatisch, 8 Schuss/s: 1 Sekunde draufhalten lässt jeden Wichtel platzen. Inkl. 100 Schuss. D-Pad ↑ / Taste 3.',
     cost: () => 1000, owned: (s) => s.ar, can: (s) => !s.ar, buy: (s) => { s.ar = true; s.ammo += 100; },
   },
   {
@@ -142,11 +142,6 @@ export const SHOP = [
     id: 'stone', name: 'Härtere Steine', icon: '🪨',
     desc: '+½ Schaden für die Steinschleuder.',
     cost: (s) => 20 * (s.stonePower + 1), level: (s) => `Stufe ${s.stonePower}/8`, can: (s) => s.stonePower < 8, buy: (s) => { s.stonePower++; },
-  },
-  {
-    id: 'sniperPower', name: 'Sniper-Kaliber', icon: '💥',
-    desc: '+1 Schaden für die Sniper-Schleuder.',
-    cost: (s) => 25 * (s.sniperPower + 1), level: (s) => `Stufe ${s.sniperPower}/8`, can: (s) => s.sniper && s.sniperPower < 8, buy: (s) => { s.sniperPower++; },
   },
 ];
 
