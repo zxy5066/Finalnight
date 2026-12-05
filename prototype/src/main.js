@@ -76,7 +76,7 @@ class Game {
 
     canvas.addEventListener('click', () => {
       this.audio.init();
-      if (this.state === 'playing') this.input.requestPointerLock();
+      if (this.state === 'playing' && this.input.lastDevice !== 'touch') this.input.requestPointerLock();
     });
 
     document.getElementById('loading').remove();
@@ -334,6 +334,17 @@ class Game {
       else this.ui.toast(`Keine ${STONES[s].name}e – Shop oder Steinhaufen suchen`, 1.6);
     }
     this.levelTime += dt;
+    // Touch: Steinsorte durchschalten (nur vorhandene)
+    if (inp.stoneCycle && this.weapon === 'sling') {
+      let i = STONE_ORDER.indexOf(this.stone);
+      for (let k = 0; k < STONE_ORDER.length; k++) {
+        i = (i + 1) % STONE_ORDER.length;
+        const s = STONE_ORDER[i];
+        if (s === 'kiesel' || this.save.stones[s] > 0) { this.stone = s; break; }
+      }
+      this.ui.toast(`${STONES[this.stone].icon} ${STONES[this.stone].name}`, 1);
+      this.audio.click();
+    }
     if (inp.pause) { this.pause(); return; }
     if (inp.toggleMusic) { this.save.music = !this.save.music; this.audio.setMusic(this.save.music); this.persist(); this.ui.toast(`Musik ${this.save.music ? 'an' : 'aus'}`); }
 
@@ -405,7 +416,7 @@ class Game {
     } else if (alive) {
       const near = this.balloons.find((b) => !b.occupied && Math.hypot(b.pos.x - P.pos.x, b.pos.z - P.pos.z) < 4.2 && Math.abs(b.pos.y - P.pos.y) < 3);
       if (near) {
-        prompt = `${this.input.lastDevice === 'gamepad' ? 'Y' : 'F'}: In den Heissluftballon steigen`;
+        prompt = `${this.input.lastDevice === 'gamepad' ? 'Y' : this.input.lastDevice === 'touch' ? '🎈' : 'F'}: In den Heissluftballon steigen`;
         if (inp.interact) {
           near.occupied = true;
           P.balloon = near;
@@ -421,6 +432,7 @@ class Game {
     for (const b of this.balloons) b.update(dt, b === P.balloon ? balloonInput : null, this.cam.yaw);
     if (P.balloon) P.balloon.seat(P.pos);
     P.weapon = this.weapon;
+    this.input.touch.setContext({ weapon: this.weapon, balloon: !!P.balloon });
     P.update(dt, alive ? inp : { ...inp, moveX: 0, moveY: 0, jump: false }, this.cam.yaw, aiming && !scope, this.tension);
     P.model.visible = !(mode === 'scope');
     this.cam.update(dt, P.pos, inp, mode, 1);
@@ -566,7 +578,6 @@ class Game {
     P.swingT = SWING_T;
     this.audio.shoot(0.35);
     // Ziel suchen: nächster Gegner in Reichweite, grosszügiger Winkel
-    const fwd = this.cam.forward.clone().setY(0).normalize();
     let best = null, bd = Infinity;
     for (const e of this.enemies) {
       if (!e.alive || e.state === 'flee') continue;
@@ -574,8 +585,6 @@ class Game {
       const d = Math.hypot(dx, dz) - 0.55 * e.scale;
       const dy = (P.pos.y + 1) - (e.pos.y + 1.1 * e.scale);
       if (d > SWORD_RANGE || Math.abs(dy) > 1.6 * e.scale + 0.8) continue;
-      const dot = (dx * fwd.x + dz * fwd.z) / (Math.hypot(dx, dz) || 1);
-      if (dot < -0.3 && d > 0.8) continue;
       if (d < bd) { bd = d; best = e; }
     }
     if (!best) return;
@@ -674,6 +683,7 @@ class Game {
     requestAnimationFrame(() => this.loop());
     const dt = Math.min(0.05, this.clock.getDelta());
     this.time += dt;
+    this.input.touch.setVisible(this.state === 'playing');
     const inp = this.input.update();
 
     if (this.state === 'title') {

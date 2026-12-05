@@ -2,6 +2,8 @@
 // Xbox-Standard-Mapping: 0 A, 1 B, 2 X, 3 Y, 4 LB, 5 RB, 6 LT, 7 RT, 8 View, 9 Menu,
 // 10 LS-Klick, 11 RS-Klick, 12-15 D-Pad (oben, unten, links, rechts). Achsen: 0/1 LS, 2/3 RS.
 
+import { Touch } from './touch.js';
+
 const DEADZONE = 0.18;
 
 function dz(x, y) {
@@ -27,6 +29,7 @@ export class Input {
     this.state = this.blank();
     this.lastDevice = 'keyboard';
     this.mouseSensitivity = 0.0025;
+    this.touch = new Touch();
 
     window.addEventListener('keydown', (e) => {
       if (!this.keys.has(e.code)) this.keysPressed.add(e.code);
@@ -131,6 +134,7 @@ export class Input {
     s.anyKey = kp.size > 0;
     s.mouseLookX = this.mouseDX * this.mouseSensitivity;
     s.mouseLookY = this.mouseDY * this.mouseSensitivity;
+    if (this.touch.apply(s)) { this.lastDevice = 'touch'; document.body.classList.add('touchmode'); }
 
     // Gamepad
     const p = this.getPad();

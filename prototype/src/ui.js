@@ -307,7 +307,7 @@ export class UI {
     h.battery.style.display = st.battery !== null ? 'block' : 'none';
     if (st.battery !== null) h.bat.style.width = `${st.battery * 100}%`;
     if (st.prompt) { h.prompt.style.display = 'block'; h.prompt.textContent = st.prompt; } else h.prompt.style.display = 'none';
-    h.mini.textContent = st.device === 'gamepad' ? '🎮 Controller' : '⌨️ Tastatur/Maus – Klick ins Bild für Maussteuerung';
+    h.mini.textContent = st.device === 'touch' ? '' : st.device === 'gamepad' ? '🎮 Controller' : '⌨️ Tastatur/Maus – Klick ins Bild für Maussteuerung';
     if (this.toastT > 0) { this.toastT -= dt; if (this.toastT <= 0) h.toast.style.opacity = 0; }
     if (this.bannerT > 0) { this.bannerT -= dt; if (this.bannerT <= 0) h.banner.style.opacity = 0; }
   }
