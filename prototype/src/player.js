@@ -1,10 +1,11 @@
 import * as THREE from 'three';
-import { makeHero, makeSlingshot, setSlingshotTension } from './models.js';
+import { makeHero, makeSlingshot, setSlingshotTension, makeSword } from './models.js';
 import { WATER_Y, currentAt } from './world.js';
 
 const GRAVITY = 30;
 const JUMP_V = 10.5, DOUBLE_JUMP_V = 9.5;
 const TRAMPOLINE_V = 31, TRAMPOLINE_BOOST_V = 36;
+export const SWING_T = 0.3;
 const RADIUS = 0.45, HEIGHT = 2.2, STEP = 0.55;
 
 export class Player {
@@ -17,6 +18,12 @@ export class Player {
     this.sling = makeSlingshot();
     this.model.userData.armR.add(this.sling);
     this.sling.position.set(0, -0.72, 0.06);
+    this.sword = makeSword();
+    this.model.userData.armR.add(this.sword);
+    this.sword.position.set(0, -0.72, 0.08);
+    this.sword.rotation.x = 0.52;
+    this.weapon = 'sling'; // wird später vom Spiel gesetzt (Schwert in Arbeit)
+    this.swingT = 0;
     this.maxHearts = 6;
     this.pos = new THREE.Vector3();
     this.vel = new THREE.Vector3();
@@ -183,7 +190,18 @@ export class Player {
     u.armL.rotation.x = -swing * 0.6;
     if (!this.grounded && !this.swimming && !this.balloon) { u.legL.rotation.x = -0.5; u.legR.rotation.x = 0.3; }
     // Schleuderarm: beim Spannen nach vorne halten
-    if (aiming || tension > 0) {
+    this.sword.visible = this.weapon === 'sword';
+    this.sling.visible = this.weapon !== 'sword';
+    if (this.swingT > 0) {
+      // Schwerthieb: von oben-hinten nach vorne-unten
+      this.swingT = Math.max(0, this.swingT - dt);
+      const p = 1 - this.swingT / SWING_T;
+      const e = p < 0.25 ? p / 0.25 : 1 - (p - 0.25) / 0.75 * 0.4;
+      u.armR.rotation.set(-2.7 + (p < 0.25 ? 0 : (p - 0.25) / 0.75) * 2.3 - (p < 0.25 ? (1 - e) * 0.3 : 0), 0, 0.25 - p * 0.4);
+    } else if (this.weapon === 'sword') {
+      u.armR.rotation.set(swing * 0.6 - 0.35, 0, 0.12);
+      u.armL.rotation.z = -0.12;
+    } else if (aiming || tension > 0) {
       u.armR.rotation.set(-Math.PI / 2 + 0.1, 0, 0.1);
       u.armL.rotation.set(-Math.PI / 2 + 0.2, 0, -0.2);
     } else {

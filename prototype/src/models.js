@@ -250,6 +250,28 @@ export function makeBlimp() {
 }
 
 // Steinschleuder: Holzgabel + Gummiband (Linie) + Lederschlaufe.
+// Einfaches Abenteurer-Schwert (Klinge entlang +z, Griff im Ursprung)
+export function makeSword() {
+  const g = new THREE.Group();
+  const steel = new THREE.MeshStandardMaterial({ color: '#dfe6ee', metalness: 0.85, roughness: 0.25 });
+  const brass = new THREE.MeshStandardMaterial({ color: '#c9a227', metalness: 0.7, roughness: 0.35 });
+  const leather = new THREE.MeshStandardMaterial({ color: '#2f6f9f', roughness: 0.8 });
+  const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.2, 8), leather);
+  grip.rotation.x = Math.PI / 2;
+  const pommel = new THREE.Mesh(new THREE.SphereGeometry(0.05, 10, 8), brass);
+  pommel.position.z = -0.12;
+  const guard = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.05, 0.05), brass);
+  guard.position.z = 0.11;
+  const blade = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.018, 0.85), steel);
+  blade.position.z = 0.56;
+  const tip = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.14, 4), steel);
+  tip.rotation.x = Math.PI / 2; tip.rotation.y = Math.PI / 4; tip.scale.set(1, 1, 0.26);
+  tip.position.z = 1.05;
+  g.add(grip, pommel, guard, blade, tip);
+  g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+  return g;
+}
+
 export function makeSlingshot() {
   const g = new THREE.Group();
   const wood = new THREE.MeshStandardMaterial({ color: '#8a5a2b', roughness: 0.8 });
