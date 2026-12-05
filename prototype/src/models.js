@@ -1,0 +1,481 @@
+import * as THREE from 'three';
+import { balloonTexture, woodTexture } from './textures.js';
+
+export function rubberMat(color) {
+  return new THREE.MeshStandardMaterial({ color, roughness: 0.32, metalness: 0.0 });
+}
+
+function eye(size) {
+  const g = new THREE.Group();
+  const white = new THREE.Mesh(new THREE.SphereGeometry(size, 14, 10), new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.2 }));
+  const pupil = new THREE.Mesh(new THREE.SphereGeometry(size * 0.5, 10, 8), new THREE.MeshBasicMaterial({ color: '#1b1b1b' }));
+  pupil.position.z = size * 0.62;
+  const shine = new THREE.Mesh(new THREE.SphereGeometry(size * 0.16, 8, 6), new THREE.MeshBasicMaterial({ color: '#ffffff' }));
+  shine.position.set(size * 0.18, size * 0.2, size * 0.98);
+  g.add(white, pupil, shine);
+  g.userData.pupil = pupil;
+  return g;
+}
+
+function std(color, rough = 0.75, extra = {}) {
+  return new THREE.MeshStandardMaterial({ color, roughness: rough, ...extra });
+}
+
+function pivot(x, y, z) { const g = new THREE.Group(); g.position.set(x, y, z); return g; }
+
+// Eigener Abenteurer-Held: Tunika in Bern-Rot, gelber Umhang, Lederstiefel, Gürteltasche.
+// Lokal schaut die Figur in +z. Höhe ca. 2 m.
+export function makeHero() {
+  const root = new THREE.Group();
+  const inner = new THREE.Group();
+  root.add(inner);
+  const skin = std('#f1c27d', 0.6), tunic = std('#c8102e', 0.85), trim = std('#ffcd00', 0.6),
+    pants = std('#6b5a45'), boots = std('#4a3020', 0.7), hair = std('#7a4a22', 0.9),
+    belt = std('#5a3a22', 0.6), metal = std('#e0b84a', 0.3, { metalness: 0.7 });
+  const capeMat = std('#f2b705', 0.9, { side: THREE.DoubleSide });
+
+  // Beine
+  const mkLeg = (x) => {
+    const p = pivot(x, 0.9, 0);
+    const thigh = new THREE.Mesh(new THREE.CapsuleGeometry(0.11, 0.42, 4, 8), pants);
+    thigh.position.y = -0.33;
+    const boot = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.14, 0.36, 10), boots);
+    boot.position.y = -0.7;
+    const toe = new THREE.Mesh(new THREE.SphereGeometry(0.13, 10, 8), boots);
+    toe.scale.set(1, 0.6, 1.4);
+    toe.position.set(0, -0.84, 0.08);
+    const cuff = new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.035, 6, 14), boots);
+    cuff.rotation.x = Math.PI / 2; cuff.position.y = -0.52;
+    p.add(thigh, boot, toe, cuff);
+    return p;
+  };
+  const legL = mkLeg(-0.14), legR = mkLeg(0.14);
+  // Rumpf + Tunika-Rock
+  const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.34, 0.66, 16), tunic);
+  torso.position.y = 1.28;
+  const skirt = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.46, 0.34, 16, 1, true), tunic);
+  skirt.position.y = 0.86;
+  const hem = new THREE.Mesh(new THREE.TorusGeometry(0.46, 0.025, 6, 24), trim);
+  hem.rotation.x = Math.PI / 2; hem.position.y = 0.69;
+  const collar = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.05, 8, 18), trim);
+  collar.rotation.x = Math.PI / 2; collar.position.y = 1.6;
+  const beltM = new THREE.Mesh(new THREE.CylinderGeometry(0.355, 0.355, 0.09, 16), belt);
+  beltM.position.y = 1.0;
+  const buckle = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.1, 0.04), metal);
+  buckle.position.set(0, 1.0, 0.35);
+  const pouch = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.18, 0.12), belt);
+  pouch.position.set(-0.3, 0.9, 0.18);
+  pouch.rotation.y = -0.5;
+  // Schultergurt
+  const strap = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.8, 0.02), belt);
+  strap.position.set(0, 1.3, 0.3);
+  strap.rotation.z = 0.7;
+  // Arme
+  const mkArm = (x) => {
+    const p = pivot(x, 1.52, 0);
+    const up = new THREE.Mesh(new THREE.CapsuleGeometry(0.09, 0.3, 4, 8), tunic);
+    up.position.y = -0.2;
+    const low = new THREE.Mesh(new THREE.CapsuleGeometry(0.075, 0.26, 4, 8), skin);
+    low.position.y = -0.48;
+    const glove = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 8), belt);
+    glove.position.y = -0.66;
+    p.add(up, low, glove);
+    return p;
+  };
+  const armL = mkArm(-0.38), armR = mkArm(0.38);
+  // Kopf
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.27, 20, 16), skin);
+  head.position.y = 1.88;
+  head.scale.set(1, 1.05, 1);
+  const hairCap = new THREE.Mesh(new THREE.SphereGeometry(0.29, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.52), hair);
+  hairCap.position.set(0, 1.9, -0.02);
+  hairCap.rotation.x = -0.25;
+  const hairBack = new THREE.Mesh(new THREE.SphereGeometry(0.27, 14, 10), hair);
+  hairBack.scale.set(1, 1.0, 0.7);
+  hairBack.position.set(0, 1.84, -0.1);
+  const tuftGeo = new THREE.ConeGeometry(0.07, 0.22, 6);
+  const tufts = [];
+  for (let i = -2; i <= 2; i++) {
+    const t = new THREE.Mesh(tuftGeo, hair);
+    t.position.set(i * 0.08, 2.08, 0.2);
+    t.rotation.set(1.9, 0, i * 0.25);
+    tufts.push(t);
+  }
+  const eyeMat = new THREE.MeshBasicMaterial({ color: '#2a1d14' });
+  const eL = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 6), eyeMat);
+  const eR = eL.clone();
+  eL.position.set(-0.095, 1.9, 0.245); eR.position.set(0.095, 1.9, 0.245);
+  const browGeo = new THREE.BoxGeometry(0.09, 0.02, 0.02);
+  const bL = new THREE.Mesh(browGeo, hair), bR = new THREE.Mesh(browGeo, hair);
+  bL.position.set(-0.095, 1.96, 0.245); bR.position.set(0.095, 1.96, 0.245);
+  const nose = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 6), skin);
+  nose.position.set(0, 1.85, 0.27);
+  const mouth = new THREE.Mesh(new THREE.TorusGeometry(0.05, 0.012, 4, 10, Math.PI), eyeMat);
+  mouth.position.set(0, 1.79, 0.245); mouth.rotation.z = Math.PI;
+  // Umhang
+  const capeGeo = new THREE.PlaneGeometry(0.5, 0.85, 2, 6);
+  capeGeo.translate(0, -0.42, 0);
+  const cape = new THREE.Mesh(capeGeo, capeMat);
+  const capePivot = pivot(0, 1.62, -0.3);
+  capePivot.add(cape);
+  capePivot.rotation.x = 0.12;
+  // Steinbeutel am Rücken
+  const bag = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 8), belt);
+  bag.position.set(0.25, 0.95, -0.3);
+
+  inner.add(legL, legR, torso, skirt, hem, collar, beltM, buckle, pouch, strap, armL, armR, head, hairCap, hairBack, ...tufts, eL, eR, bL, bR, nose, mouth, capePivot, bag);
+  root.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+  root.userData = { inner, legL, legR, armL, armR, cape: capePivot, flashMats: [tunic, skin] };
+  return root;
+}
+
+// Wichtel in aufblasbarer Gummi-Rüstung. chambers: [{ pos:[x,y,z], r, color }] (lokal, vor Skalierung)
+export function makeWichtel(opts = {}) {
+  const root = new THREE.Group();
+  const inner = new THREE.Group();
+  root.add(inner);
+  const skin = std('#f4c7a1', 0.6), cloth = std(opts.cloth || '#5c7cfa', 0.85), boots = std('#5a3a22'),
+    beard = std('#f5f5f5', 0.9), hatMat = std(opts.hat || '#e63946', 0.8);
+  const mkLeg = (x) => {
+    const p = pivot(x, 0.5, 0);
+    const l = new THREE.Mesh(new THREE.CapsuleGeometry(0.09, 0.22, 4, 8), cloth);
+    l.position.y = -0.2;
+    const b = new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 6), boots);
+    b.scale.set(1, 0.7, 1.4); b.position.set(0, -0.42, 0.05);
+    p.add(l, b);
+    return p;
+  };
+  const legL = mkLeg(-0.13), legR = mkLeg(0.13);
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.3, 0.55, 12), cloth);
+  body.position.y = 0.78;
+  const mkArm = (x) => {
+    const p = pivot(x, 1.0, 0);
+    const a = new THREE.Mesh(new THREE.CapsuleGeometry(0.07, 0.3, 4, 8), cloth);
+    a.position.y = -0.2;
+    const h = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 6), skin);
+    h.position.y = -0.42;
+    p.add(a, h);
+    return p;
+  };
+  const armL = mkArm(-0.36), armR = mkArm(0.36);
+  armL.rotation.z = -0.5; armR.rotation.z = 0.5;
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.25, 16, 12), skin);
+  head.position.y = 1.3;
+  const nose = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 8), std('#ff8f8f', 0.5));
+  nose.position.set(0, 1.28, 0.25);
+  const beardM = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.42, 12), beard);
+  beardM.rotation.x = Math.PI;
+  beardM.position.set(0, 1.08, 0.13);
+  const eyeMat = new THREE.MeshBasicMaterial({ color: '#1d1d1d' });
+  const eL = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 6), eyeMat), eR = eL.clone();
+  eL.position.set(-0.09, 1.37, 0.22); eR.position.set(0.09, 1.37, 0.22);
+  const hat = new THREE.Mesh(new THREE.ConeGeometry(0.27, 0.7, 14), hatMat);
+  hat.position.y = 1.7;
+  hat.rotation.z = 0.15;
+  const pom = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 6), beard);
+  pom.position.set(-0.05, 0.36, 0);
+  hat.add(pom);
+  // Wurfschleuder (Schaumball-Werfer) in der Hand
+  const ball = new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 6), std('#ff70a6', 0.6));
+  ball.position.y = -0.5;
+  armR.add(ball);
+  inner.add(legL, legR, body, armL, armR, head, nose, beardM, eL, eR, hat);
+
+  // Gummi-Rüstung (Luftkammern)
+  const chambers = (opts.chambers || [{ pos: [0, 0.82, 0], r: 0.6 }]).map((c, i) => {
+    const col = c.color || opts.armor || '#ffd166';
+    const mat = new THREE.MeshStandardMaterial({ color: col, roughness: 0.25, metalness: 0.0 });
+    const m = new THREE.Mesh(new THREE.SphereGeometry(c.r, 22, 16), mat);
+    m.position.set(c.pos[0], c.pos[1], c.pos[2]);
+    if (c.squash !== false) m.scale.set(1, 0.92, 1);
+    // Wulst-Streifen wie bei einem Gummiboot
+    const stripe = new THREE.Mesh(new THREE.TorusGeometry(c.r * 0.98, c.r * 0.12, 8, 26), std('#ffffff', 0.3));
+    stripe.rotation.x = Math.PI / 2;
+    m.add(stripe);
+    const valve = new THREE.Mesh(new THREE.CylinderGeometry(c.r * 0.07, c.r * 0.09, c.r * 0.25, 8), std('#333333', 0.4));
+    valve.position.set(c.r * 0.7, c.r * 0.45, c.r * 0.45);
+    valve.rotation.z = -0.8;
+    m.add(valve);
+    m.castShadow = true;
+    inner.add(m);
+    return { mesh: m, mat, local: new THREE.Vector3(...c.pos), r: c.r, hp: c.hp || 1, maxHp: c.hp || 1, alive: true, wobble: 0 };
+  });
+  root.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+  root.userData = { inner, legL, legR, armL, armR, hat, chambers, flashMats: chambers.map((c) => c.mat) };
+  return root;
+}
+
+// Gummiboot (für Fluss-Boss)
+export function makeDinghy(color = '#ffbe0b') {
+  const g = new THREE.Group();
+  const tube = new THREE.Mesh(new THREE.TorusGeometry(1.6, 0.45, 12, 32), rubberMat(color));
+  tube.rotation.x = Math.PI / 2;
+  tube.scale.set(1.5, 1, 1);
+  tube.position.y = 0.45;
+  const floor = new THREE.Mesh(new THREE.CylinderGeometry(1.7, 1.7, 0.1, 24), rubberMat('#333333'));
+  floor.scale.set(1.5, 1, 1);
+  floor.position.y = 0.15;
+  const stripe = new THREE.Mesh(new THREE.TorusGeometry(1.6, 0.47, 6, 32, Math.PI * 2), rubberMat('#ffffff'));
+  stripe.rotation.x = Math.PI / 2; stripe.scale.set(1.5, 1, 0.15); stripe.position.y = 0.45;
+  g.add(tube, floor, stripe);
+  g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+  return g;
+}
+
+// Gummi-Luftschiff (für Luft-Boss)
+export function makeBlimp() {
+  const g = new THREE.Group();
+  const hull = new THREE.Mesh(new THREE.SphereGeometry(4, 28, 18), rubberMat('#c77dff'));
+  hull.scale.set(2.4, 1, 1);
+  hull.position.y = 6;
+  const band = new THREE.Mesh(new THREE.TorusGeometry(4.02, 0.25, 8, 40), rubberMat('#ffe74c'));
+  band.rotation.y = Math.PI / 2; band.position.y = 6;
+  const finMat = rubberMat('#ff70a6');
+  for (const [ry, rx] of [[0, 0], [0, Math.PI / 2]]) {
+    const fin = new THREE.Mesh(new THREE.BoxGeometry(2.5, 3.2, 0.3), finMat);
+    fin.position.set(-9, 6, 0);
+    fin.rotation.x = rx;
+    g.add(fin);
+  }
+  const gondola = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.9, 2), std('#8b5e34'));
+  gondola.position.y = 0.45;
+  g.add(hull, band, gondola);
+  for (const x of [-1.4, 1.4]) for (const z of [-0.9, 0.9]) {
+    const geo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(x, 0.9, z), new THREE.Vector3(x * 1.5, 2.5, z * 1.5)]);
+    g.add(new THREE.Line(geo, new THREE.LineBasicMaterial({ color: '#333' })));
+  }
+  g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+  g.userData = { hull };
+  return g;
+}
+
+// Steinschleuder: Holzgabel + Gummiband (Linie) + Lederschlaufe.
+export function makeSlingshot() {
+  const g = new THREE.Group();
+  const wood = new THREE.MeshStandardMaterial({ color: '#8a5a2b', roughness: 0.8 });
+  const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.04, 0.28, 8), wood);
+  handle.position.y = -0.14;
+  const armA = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.035, 0.24, 8), wood);
+  armA.position.set(-0.07, 0.09, 0); armA.rotation.z = 0.5;
+  const armB = armA.clone(); armB.position.x = 0.07; armB.rotation.z = -0.5;
+  g.add(handle, armA, armB);
+  const tipL = new THREE.Vector3(-0.13, 0.19, 0), tipR = new THREE.Vector3(0.13, 0.19, 0);
+  const bandGeo = new THREE.BufferGeometry().setFromPoints([tipL, new THREE.Vector3(0, 0.19, 0), tipR]);
+  const band = new THREE.Line(bandGeo, new THREE.LineBasicMaterial({ color: '#ff3d7f', linewidth: 2 }));
+  g.add(band);
+  const pouch = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 6), new THREE.MeshStandardMaterial({ color: '#5b3a1e' }));
+  pouch.position.set(0, 0.19, 0);
+  g.add(pouch);
+  const stone = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 6), new THREE.MeshStandardMaterial({ color: '#9c9c9c', roughness: 0.9 }));
+  pouch.add(stone);
+  g.userData = { band, bandGeo, pouch, tipL, tipR, stone };
+  g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+  return g;
+}
+
+export function setSlingshotTension(sling, t) {
+  const u = sling.userData;
+  const back = -0.05 - t * 0.55;
+  u.pouch.position.set(0, 0.19 - t * 0.05, back);
+  const arr = u.bandGeo.attributes.position.array;
+  arr[3] = 0; arr[4] = 0.19 - t * 0.05; arr[5] = back;
+  u.bandGeo.attributes.position.needsUpdate = true;
+  u.stone.visible = t > 0.02;
+}
+
+// Heissluftballon mit Laubbläser-Antrieb.
+export function makeBalloon(colors) {
+  const g = new THREE.Group();
+  // Hülle: Lathe (Tropfenform)
+  const pts = [];
+  for (let i = 0; i <= 24; i++) {
+    const t = i / 24;
+    const a = t * Math.PI;
+    const r = Math.max(Math.sin(a) * 6.2 * (0.7 + 0.3 * t), t < 0.35 ? 1.0 : 0.01);
+    const y = -Math.cos(a) * 7.5;
+    pts.push(new THREE.Vector2(r, y));
+  }
+  const envGeo = new THREE.LatheGeometry(pts, 32);
+  const env = new THREE.Mesh(envGeo, new THREE.MeshStandardMaterial({ map: balloonTexture(colors), roughness: 0.55, side: THREE.DoubleSide }));
+  env.position.y = 13.5;
+  g.add(env);
+  // Korb
+  const wood = new THREE.MeshStandardMaterial({ map: woodTexture(), roughness: 0.9 });
+  const basket = new THREE.Mesh(new THREE.BoxGeometry(2.4, 1.2, 2.4), wood);
+  basket.position.y = 0.6;
+  g.add(basket);
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(1.7, 0.1, 6, 4), new THREE.MeshStandardMaterial({ color: '#6b4423' }));
+  rim.rotation.x = Math.PI / 2; rim.rotation.z = Math.PI / 4;
+  rim.position.y = 1.2;
+  g.add(rim);
+  // Seile
+  const ropeMat = new THREE.LineBasicMaterial({ color: '#4a3b2a' });
+  for (const [x, z] of [[-1.15, -1.15], [1.15, -1.15], [1.15, 1.15], [-1.15, 1.15]]) {
+    const geo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(x, 1.2, z), new THREE.Vector3(x * 1.8, 6.4, z * 1.8)]);
+    g.add(new THREE.Line(geo, ropeMat));
+  }
+  // Brenner + Flamme
+  const burner = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.35, 0.5, 12), new THREE.MeshStandardMaterial({ color: '#9aa0a6', metalness: 0.7, roughness: 0.3 }));
+  burner.position.y = 4.2;
+  g.add(burner);
+  const flame = new THREE.Mesh(new THREE.ConeGeometry(0.4, 1.6, 10), new THREE.MeshBasicMaterial({ color: '#ffb703', transparent: true, opacity: 0.85 }));
+  flame.position.y = 5.2;
+  flame.visible = false;
+  g.add(flame);
+  // Laubbläser am Korb (zeigt nach hinten, lokal -z)
+  const blower = makeLeafBlower(1.3);
+  blower.position.set(0, 1.0, -1.6);
+  g.add(blower);
+  const fan = blower.userData.fan;
+  g.traverse((o) => { if (o.isMesh) { o.castShadow = true; } });
+  g.userData = { env, flame, blower, fan, nozzleLocal: new THREE.Vector3(0, 1.0, -5.2) };
+  return g;
+}
+
+export function makeHeart() {
+  const s = new THREE.Shape();
+  s.moveTo(0, -0.35);
+  s.bezierCurveTo(-0.1, -0.2, -0.45, -0.05, -0.4, 0.18);
+  s.bezierCurveTo(-0.35, 0.4, -0.08, 0.4, 0, 0.22);
+  s.bezierCurveTo(0.08, 0.4, 0.35, 0.4, 0.4, 0.18);
+  s.bezierCurveTo(0.45, -0.05, 0.1, -0.2, 0, -0.35);
+  const geo = new THREE.ExtrudeGeometry(s, { depth: 0.14, bevelEnabled: true, bevelSize: 0.05, bevelThickness: 0.05, bevelSegments: 3 });
+  geo.center();
+  const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: '#ff2e63', roughness: 0.3, emissive: '#5a0010' }));
+  m.castShadow = true;
+  const g = new THREE.Group();
+  g.add(m);
+  m.position.y = 1;
+  m.scale.setScalar(1.3);
+  return g;
+}
+
+// Akku-Laubbläser: rotes Gehäuse mit Griffbügel, langes schwarzes Blasrohr (zeigt lokal nach -z).
+export function makeLeafBlower(scale = 1) {
+  const g = new THREE.Group();
+  const red = new THREE.MeshStandardMaterial({ color: '#d7261e', roughness: 0.45 });
+  const black = new THREE.MeshStandardMaterial({ color: '#1e1e1e', roughness: 0.5 });
+  const grey = new THREE.MeshStandardMaterial({ color: '#3a3a3a', roughness: 0.6 });
+  // Gehäuse
+  const body = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.55, 0.9), red);
+  const snail = new THREE.Mesh(new THREE.CylinderGeometry(0.33, 0.33, 0.52, 20), red);
+  snail.rotation.z = Math.PI / 2;
+  snail.position.set(0, -0.08, 0.15);
+  const intake = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.54, 16), grey);
+  intake.rotation.z = Math.PI / 2;
+  intake.position.copy(snail.position);
+  // Griffbügel
+  const handle = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.06, 8, 16, Math.PI * 1.1), red);
+  handle.rotation.y = Math.PI / 2;
+  handle.position.set(0, 0.25, 0.35);
+  const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.36, 10), black);
+  grip.rotation.x = Math.PI / 2;
+  grip.position.set(0, 0.52, 0.38);
+  // Akku
+  const battery = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.18, 0.5), black);
+  battery.position.set(0, -0.36, 0.42);
+  // Rohr
+  const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.15, 2.2, 16), black);
+  tube.rotation.x = Math.PI / 2;
+  tube.position.z = -1.5;
+  const ringM = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.12, 16), black);
+  ringM.rotation.x = Math.PI / 2;
+  ringM.position.z = -0.45;
+  const lip = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.03, 6, 16), black);
+  lip.position.z = -2.6;
+  // Lüfterrad sichtbar im Ansaugstutzen
+  const fan = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.3, 0.05), new THREE.MeshStandardMaterial({ color: '#555' }));
+  fan.rotation.y = Math.PI / 2;
+  fan.position.copy(snail.position);
+  g.add(body, snail, intake, handle, grip, battery, tube, ringM, lip, fan);
+  g.scale.setScalar(scale);
+  g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+  g.userData = { fan, nozzle: new THREE.Vector3(0, 0, -2.7) };
+  return g;
+}
+
+// Luftbus: fliegender Berner Bus mit vier Laubbläsern als Antrieb. Fährt lokal in +z.
+export function makeAirBus() {
+  const g = new THREE.Group();
+  const red = new THREE.MeshStandardMaterial({ color: '#e2231a', roughness: 0.4 });
+  const yellow = new THREE.MeshStandardMaterial({ color: '#ffcd00', roughness: 0.45 });
+  const glass = new THREE.MeshStandardMaterial({ color: '#9fd8ff', roughness: 0.1, metalness: 0.2 });
+  const dark = new THREE.MeshStandardMaterial({ color: '#2b2d42', roughness: 0.6 });
+  const L = 12, W = 3.2, H = 3.2;
+  const body = new THREE.Mesh(new THREE.BoxGeometry(W, H, L), red);
+  body.position.y = H / 2;
+  const stripe = new THREE.Mesh(new THREE.BoxGeometry(W + 0.05, 0.5, L + 0.05), yellow);
+  stripe.position.y = 0.9;
+  const roof = new THREE.Mesh(new THREE.CylinderGeometry(W / 2, W / 2, L, 16, 1, false, 0, Math.PI), red);
+  roof.rotation.set(Math.PI / 2, 0, Math.PI / 2);
+  roof.scale.set(1, 1, 0.35);
+  roof.position.y = H;
+  // Fenster
+  for (let i = 0; i < 5; i++) {
+    for (const s of [-1, 1]) {
+      const w = new THREE.Mesh(new THREE.BoxGeometry(0.06, 1.1, 1.6), glass);
+      w.position.set(s * (W / 2 + 0.01), 2.2, -L / 2 + 1.6 + i * 2.1);
+      g.add(w);
+    }
+  }
+  const front = new THREE.Mesh(new THREE.BoxGeometry(W - 0.4, 1.4, 0.06), glass);
+  front.position.set(0, 2.2, L / 2 + 0.01);
+  // Tür offen (rechte Seite hinten) – hier springt man ab
+  const door = new THREE.Mesh(new THREE.BoxGeometry(0.08, 2.4, 1.4), dark);
+  door.position.set(W / 2 + 0.02, 1.3, -L / 2 + 1.4);
+  // Scheinwerfer
+  for (const s of [-1, 1]) {
+    const l = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.25, 0.1, 12), new THREE.MeshBasicMaterial({ color: '#fff6b0' }));
+    l.rotation.x = Math.PI / 2;
+    l.position.set(s * 1.05, 0.9, L / 2 + 0.05);
+    g.add(l);
+  }
+  // Stummelflügel mit Laubbläsern
+  const blowers = [];
+  for (const s of [-1, 1]) {
+    const wing = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.2, 2.4), yellow);
+    wing.position.set(s * (W / 2 + 1.2), 1.4, 0);
+    g.add(wing);
+    for (const z of [-2.8, 2.6]) {
+      const b = makeLeafBlower(1.5);
+      b.position.set(s * (W / 2 + 2.0), 1.0, z + 1.5);
+      b.rotation.z = s * 0.1;
+      g.add(b);
+      blowers.push(b);
+    }
+  }
+  // Fahrwerk eingeklappt
+  for (const z of [-4, 4]) for (const s of [-1, 1]) {
+    const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 0.4, 14), dark);
+    wheel.rotation.z = Math.PI / 2;
+    wheel.position.set(s * 1.4, 0.1, z);
+    g.add(wheel);
+  }
+  g.add(body, stripe, roof, front, door);
+  g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+  g.userData = { blowers, doorLocal: new THREE.Vector3(W / 2 + 0.6, 0.2, -L / 2 + 1.4) };
+  return g;
+}
+
+// Fallschirm (Kappe + Leinen). Befestigungspunkt bei y=0.
+export function makeParachute() {
+  const g = new THREE.Group();
+  const cols = ['#ff5964', '#ffffff', '#ffe74c', '#35a7ff'];
+  const n = 12;
+  for (let i = 0; i < n; i++) {
+    const seg = new THREE.Mesh(new THREE.SphereGeometry(3.2, 3, 8, (i / n) * Math.PI * 2, (Math.PI * 2) / n, 0, Math.PI * 0.4),
+      new THREE.MeshStandardMaterial({ color: cols[i % cols.length], roughness: 0.7, side: THREE.DoubleSide }));
+    seg.scale.set(1, 0.6, 1);
+    seg.position.y = 2.6;
+    g.add(seg);
+  }
+  const lineMat = new THREE.LineBasicMaterial({ color: '#444' });
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2;
+    const r = 3.2 * Math.sin(Math.PI * 0.4);
+    const geo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0, 0), new THREE.Vector3(Math.cos(a) * r, 2.6 + 3.2 * 0.6 * Math.cos(Math.PI * 0.4), Math.sin(a) * r)]);
+    g.add(new THREE.Line(geo, lineMat));
+  }
+  g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+  return g;
+}

@@ -1,0 +1,211 @@
+import * as THREE from 'three';
+import { makeHero, makeSlingshot, setSlingshotTension } from './models.js';
+import { WATER_Y, currentAt } from './world.js';
+
+const GRAVITY = 30;
+const JUMP_V = 10.5, DOUBLE_JUMP_V = 9.5;
+const TRAMPOLINE_V = 31, TRAMPOLINE_BOOST_V = 36;
+const RADIUS = 0.45, HEIGHT = 2.2, STEP = 0.55;
+
+export class Player {
+  constructor(scene, world, audio, particles) {
+    this.world = world;
+    this.audio = audio;
+    this.particles = particles;
+    this.model = makeHero();
+    scene.add(this.model);
+    this.sling = makeSlingshot();
+    this.model.userData.armR.add(this.sling);
+    this.sling.position.set(0, -0.72, 0.06);
+    this.maxHearts = 6;
+    this.pos = new THREE.Vector3();
+    this.vel = new THREE.Vector3();
+    this.reset(new THREE.Vector3(), 0);
+  }
+
+  reset(pos, yaw) {
+    this.pos.copy(pos);
+    this.vel.set(0, 0, 0);
+    this.yaw = yaw;
+    this.grounded = false;
+    this.jumps = 0;
+    this.hearts = this.maxHearts;
+    this.hurtT = 0;
+    this.regenT = 0;
+    this.swimming = false;
+    this.balloon = null;
+    this.animT = 0;
+    this.dizzy = 0;
+    this.squash = 0;
+    this.model.visible = true;
+    this.model.rotation.set(0, yaw, 0);
+    this.model.userData.inner.scale.set(1, 1, 1);
+  }
+
+  get alive() { return this.hearts > 0; }
+
+  center(out = new THREE.Vector3()) { return out.set(this.pos.x, this.pos.y + 1.2, this.pos.z); }
+
+  handPos(out = new THREE.Vector3()) {
+    this.sling.updateWorldMatrix(true, false);
+    return out.setFromMatrixPosition(this.sling.matrixWorld).add(new THREE.Vector3(0, 0.2, 0));
+  }
+
+  hit(amount = 1) {
+    if (this.hurtT > 0 || this.hearts <= 0) return false;
+    this.hearts = Math.max(0, this.hearts - amount);
+    this.hurtT = 1.0;
+    this.squash = 1;
+    return true;
+  }
+
+  heal(n = 1) { this.hearts = Math.min(this.maxHearts, this.hearts + n); }
+
+  // camYaw: Kamerablickrichtung; aiming: Spieler dreht sich zur Kamera
+  update(dt, input, camYaw, aiming, tension) {
+    const u = this.model.userData;
+    if (this.hurtT > 0) this.hurtT -= dt;
+    // Keine Herzen mehr: Held dreht sich schwindlig und plumpst um (Sterne statt Blut)
+    if (this.hearts <= 0) {
+      this.dizzy += dt;
+      const t = this.dizzy;
+      this.model.rotation.y += dt * Math.max(0, 10 - t * 6);
+      this.model.rotation.x = Math.min(Math.PI / 2, Math.max(0, t - 1.2) * 3);
+      if (Math.random() < 0.3) this.particles.puff(new THREE.Vector3(this.pos.x + Math.sin(t * 8) * 0.5, this.pos.y + 2.3, this.pos.z + Math.cos(t * 8) * 0.5), new THREE.Vector3(0, 0.5, 0), 0.12, 0.5, '#ffe74c');
+      this.model.position.copy(this.pos);
+      return;
+    }
+
+    if (this.balloon) {
+      // Position wird vom Ballon gesetzt
+      this.grounded = true;
+      this.vel.set(0, 0, 0);
+      this.animatePose(dt, 0, aiming, tension, camYaw);
+      return;
+    }
+
+    // Bewegung relativ zur Kamera
+    const fx = -Math.sin(camYaw), fz = -Math.cos(camYaw);
+    const rx = Math.cos(camYaw), rz = -Math.sin(camYaw);
+    let mx = rx * input.moveX + fx * input.moveY;
+    let mz = rz * input.moveX + fz * input.moveY;
+    const ml = Math.hypot(mx, mz);
+    if (ml > 1) { mx /= ml; mz /= ml; }
+    let speed = input.sprint ? 10 : 6.5;
+    if (aiming || tension > 0) speed = 4;
+    if (this.swimming) speed = 3.2;
+    const accel = this.grounded || this.swimming ? 45 : 14;
+    const tvx = mx * speed, tvz = mz * speed;
+    this.vel.x += Math.max(-accel * dt, Math.min(accel * dt, tvx - this.vel.x));
+    this.vel.z += Math.max(-accel * dt, Math.min(accel * dt, tvz - this.vel.z));
+
+    // Springen
+    if (input.jump) {
+      if (this.grounded || this.swimming) {
+        this.vel.y = this.swimming ? 8 : JUMP_V;
+        this.grounded = false;
+        this.jumps = 1;
+        this.audio.jump();
+      } else if (this.jumps < 2) {
+        this.vel.y = DOUBLE_JUMP_V;
+        this.jumps = 2;
+        this.audio.jump();
+        this.particles.dust(this.pos, 6, '#ffffff');
+      }
+    }
+
+    if (!this.swimming) this.vel.y -= GRAVITY * dt;
+    const prevVy = this.vel.y;
+    this.pos.addScaledVector(this.vel, dt);
+
+    // Weltgrenzen
+    this.pos.x = Math.max(-415, Math.min(415, this.pos.x));
+    this.pos.z = Math.max(-295, Math.min(295, this.pos.z));
+
+    // Kollision mit Wänden
+    this.world.collision.resolveCylinder(this.pos, RADIUS, HEIGHT, this.vel, STEP);
+
+    // Boden
+    const wasGrounded = this.grounded;
+    const g = this.world.collision.groundAt(this.pos.x, this.pos.z, this.pos.y, STEP);
+    const snap = wasGrounded ? 0.6 : 0.02;
+    if (this.vel.y <= 0 && this.pos.y <= g.h + snap) {
+      this.pos.y = g.h;
+      if (g.collider && g.collider.tag === 'trampoline') {
+        this.vel.y = input.jumpHeld ? TRAMPOLINE_BOOST_V : TRAMPOLINE_V;
+        this.grounded = false;
+        this.jumps = 1;
+        this.audio.boing();
+        g.collider.data.mesh.userData.wobble = 1;
+        this.squash = 0.8;
+      } else {
+        if (!wasGrounded && prevVy < -8) { this.audio.land(); this.particles.dust(this.pos, 5); this.squash = Math.min(1, -prevVy / 30); }
+        this.vel.y = 0;
+        this.grounded = true;
+        this.jumps = 0;
+      }
+    } else if (this.pos.y > g.h + snap) {
+      this.grounded = false;
+    }
+
+    // Wasser: Gummi schwimmt!
+    this.swimming = false;
+    if (this.world.isInWater(this.pos.x, this.pos.y + 0.5, this.pos.z)) {
+      const target = WATER_Y - 0.9;
+      if (this.pos.y < target + 0.3) {
+        if (!this.wasSwimming && this.vel.y < -4) { this.particles.splash(new THREE.Vector3(this.pos.x, WATER_Y, this.pos.z)); this.audio.splash(0); }
+        this.swimming = true;
+        this.pos.y += (target + Math.sin(this.animT * 3) * 0.08 - this.pos.y) * Math.min(1, dt * 6);
+        if (this.vel.y < 0) this.vel.y *= 0.8;
+        const [cx, cz] = currentAt(this.pos.x, this.pos.z);
+        this.pos.x += cx * dt; this.pos.z += cz * dt;
+        this.grounded = false;
+        this.jumps = 0;
+      }
+    }
+    this.wasSwimming = this.swimming;
+
+    // Blickrichtung
+    if (aiming || tension > 0) {
+      this.yaw = lerpAngle(this.yaw, camYaw + Math.PI, Math.min(1, dt * 18));
+    } else if (ml > 0.1) {
+      this.yaw = lerpAngle(this.yaw, Math.atan2(mx, mz), Math.min(1, dt * 12));
+    }
+    this.animatePose(dt, Math.hypot(this.vel.x, this.vel.z), aiming, tension, camYaw);
+  }
+
+  animatePose(dt, hspeed, aiming, tension, camYaw) {
+    const u = this.model.userData;
+    this.animT += dt * (2 + hspeed * 1.6);
+    const swing = this.grounded && !this.balloon ? Math.sin(this.animT) * Math.min(1, hspeed / 6) * 0.9 : 0;
+    u.legL.rotation.x = swing;
+    u.legR.rotation.x = -swing;
+    u.armL.rotation.x = -swing * 0.6;
+    if (!this.grounded && !this.swimming && !this.balloon) { u.legL.rotation.x = -0.5; u.legR.rotation.x = 0.3; }
+    // Schleuderarm: beim Spannen nach vorne halten
+    if (aiming || tension > 0) {
+      u.armR.rotation.set(-Math.PI / 2 + 0.1, 0, 0.1);
+      u.armL.rotation.set(-Math.PI / 2 + 0.2, 0, -0.2);
+    } else {
+      u.armR.rotation.set(swing * 0.6, 0, 0.12);
+      u.armL.rotation.z = -0.12;
+    }
+    setSlingshotTension(this.sling, tension);
+    // Quetschen bei Landung/Treffer
+    this.squash = Math.max(0, this.squash - dt * 4);
+    const sq = Math.sin(this.squash * Math.PI) * 0.18;
+    u.inner.scale.set(1 + sq, 1 - sq, 1 + sq);
+    const blink = this.hurtT > 0 && Math.floor(this.hurtT * 14) % 2 === 0;
+    for (const m of u.flashMats) m.emissive.setRGB(blink ? 0.5 : 0, blink ? 0.4 : 0, blink ? 0.1 : 0);
+    // Umhang flattert
+    const hv = Math.hypot(this.vel.x, this.vel.z);
+    u.cape.rotation.x = 0.12 + Math.min(0.9, hv * 0.08 + (this.grounded ? 0 : 0.4)) + Math.sin(this.animT * 1.3) * 0.05;
+    this.model.position.copy(this.pos);
+    this.model.rotation.set(0, this.yaw, 0);
+  }
+}
+
+export function lerpAngle(a, b, t) {
+  let d = ((b - a + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI;
+  return a + d * t;
+}

@@ -1,0 +1,424 @@
+import * as THREE from 'three';
+import { makeWichtel, makeDinghy, makeBlimp } from './models.js';
+import { WATER_Y, currentAt, terrainHeight } from './world.js';
+import { G_PROJ } from './projectiles.js';
+import { lerpAngle } from './player.js';
+
+const ARMOR = ['#ffd166', '#06d6a0', '#ef476f', '#118ab2', '#ff9f1c', '#c77dff', '#70e000', '#ff70a6'];
+const HATS = ['#e63946', '#2a9d8f', '#f4a261', '#264653', '#8338ec', '#fb5607'];
+const CLOTH = ['#5c7cfa', '#2b9348', '#9d4edd', '#e76f51', '#457b9d'];
+
+// Grundtypen. Herzen/Schaden kommen aus dem Level (scaling).
+export const TYPES = {
+  wichtel: { scale: 1.0, speed: 3.2, range: 42, cd: [2.2, 3.6], shots: 1, heartMul: 1, stars: 1 },
+  flitzer: { scale: 0.8, speed: 6.5, range: 36, cd: [1.6, 2.6], shots: 1, heartMul: 0.7, stars: 1 },
+  dicker: { scale: 1.35, speed: 2.0, range: 46, cd: [3.0, 4.2], shots: 3, heartMul: 1.8, stars: 2 },
+  spaeher: { scale: 0.9, speed: 0, range: 70, cd: [1.8, 2.8], shots: 1, heartMul: 0.8, stars: 2 },
+  boss: { scale: 2.3, speed: 2.6, range: 90, cd: [1.1, 1.9], shots: 5, heartMul: 2, stars: 10 },
+};
+
+// Herz-Anzeige über dem Kopf (Canvas-Sprite)
+function heartSprite() {
+  const c = document.createElement('canvas');
+  c.width = 256; c.height = 64;
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false }));
+  sp.renderOrder = 10;
+  sp.scale.set(2.4, 0.6, 1);
+  sp.userData = { c, tex, last: -1 };
+  return sp;
+}
+
+function drawHearts(sp, hearts, max) {
+  const u = sp.userData;
+  const key = hearts * 1000 + max;
+  if (u.last === key) return;
+  u.last = key;
+  const g = u.c.getContext('2d');
+  g.clearRect(0, 0, 256, 64);
+  const heart = (x, y, s, fill) => {
+    g.beginPath();
+    g.moveTo(x, y + s * 0.3);
+    g.bezierCurveTo(x, y, x - s * 0.5, y, x - s * 0.5, y + s * 0.3);
+    g.bezierCurveTo(x - s * 0.5, y + s * 0.6, x, y + s * 0.8, x, y + s);
+    g.bezierCurveTo(x, y + s * 0.8, x + s * 0.5, y + s * 0.6, x + s * 0.5, y + s * 0.3);
+    g.bezierCurveTo(x + s * 0.5, y, x, y, x, y + s * 0.3);
+    g.fillStyle = fill; g.fill();
+    g.lineWidth = 3; g.strokeStyle = '#ffffff'; g.stroke();
+  };
+  if (max <= 8) {
+    const s = 26, w = max * (s + 4);
+    for (let i = 0; i < max; i++) {
+      const x = 128 - w / 2 + i * (s + 4) + s / 2;
+      heart(x, 14, s, i < Math.ceil(hearts) ? (i < Math.floor(hearts) ? '#ff2e63' : '#ff9eb5') : 'rgba(60,60,60,0.5)');
+    }
+  } else {
+    heart(80, 10, 40, '#ff2e63');
+    g.font = 'bold 40px sans-serif';
+    g.fillStyle = '#ffffff'; g.strokeStyle = '#000'; g.lineWidth = 6;
+    const txt = `${Math.ceil(hearts)}/${max}`;
+    g.strokeText(txt, 108, 46); g.fillText(txt, 108, 46);
+  }
+  u.tex.needsUpdate = true;
+}
+
+export class Enemy {
+  constructor(game, type, pos, opts = {}) {
+    this.game = game;
+    this.type = type;
+    this.cfg = TYPES[type];
+    this.isBoss = type === 'boss';
+    const sc = game.scaling;
+    this.damage = sc.enemyDamage * (this.isBoss ? 1.5 : type === 'dicker' ? 1.25 : 1);
+    this.accuracy = sc.accuracy;
+    const r = Math.random;
+    const baseHearts = Math.max(1, Math.round(sc.enemyHearts * this.cfg.heartMul));
+    let chambers;
+    if (this.isBoss) {
+      const n = opts.chambers || 3;
+      const all = [
+        { pos: [0, 0.85, 0.15], r: 0.62 },                // Bauch
+        { pos: [0, 1.05, -0.5], r: 0.5 },                  // Rücken (nur mit Kurve gut erreichbar)
+        { pos: [-0.62, 1.2, 0], r: 0.36 },                 // Schulter links
+        { pos: [0.62, 1.2, 0], r: 0.36 },                  // Schulter rechts
+        { pos: [0, 2.25, 0], r: 0.33 },                    // Hutballon
+        { pos: [0, 0.45, -0.45], r: 0.35 },                // Hinten unten
+      ];
+      chambers = all.slice(0, n).map((c, i) => ({ ...c, color: ARMOR[(i * 3) % ARMOR.length], hp: baseHearts }));
+    } else {
+      chambers = [{ pos: [0, 0.82, 0], r: 0.6, hp: baseHearts, color: ARMOR[(r() * ARMOR.length) | 0] }];
+    }
+    this.root = makeWichtel({
+      chambers,
+      hat: this.isBoss ? '#ffd23f' : HATS[(r() * HATS.length) | 0],
+      cloth: this.isBoss ? '#3a0ca3' : CLOTH[(r() * CLOTH.length) | 0],
+    });
+    this.scale = this.cfg.scale * (opts.scale || 1);
+    this.root.scale.setScalar(this.scale);
+    this.u = this.root.userData;
+    this.chambers = this.u.chambers;
+    this.maxHearts = this.chambers.reduce((a, c) => a + c.maxHp, 0);
+    game.scene.add(this.root);
+
+    this.hp = heartSprite();
+    game.scene.add(this.hp);
+    if (this.isBoss) this.hp.visible = false;
+
+    this.pos = pos.clone();
+    this.home = pos.clone();
+    this.vel = new THREE.Vector3();
+    this.yaw = r() * Math.PI * 2;
+    this.mode = opts.mode || (type === 'spaeher' ? 'static' : 'walk');
+    this.cooldown = 1.5 + r() * 2;
+    this.state = 'idle';
+    this.t = r() * 10;
+    this.flinch = 0;
+    this.fleeT = 0;
+    this.removed = false;
+    this.strafe = r() < 0.5 ? 1 : -1;
+    this.minionT = 8;
+    this.opts = opts;
+
+    if (this.mode === 'boat') {
+      this.vehicle = makeDinghy(ARMOR[(r() * ARMOR.length) | 0]);
+      game.scene.add(this.vehicle);
+      this.riverS = opts.riverS ?? 0;
+      this.riverDir = 1;
+    } else if (this.mode === 'fly') {
+      this.vehicle = makeBlimp();
+      game.scene.add(this.vehicle);
+      this.flyCenter = pos.clone();
+      this.flyR = opts.flyR || 45;
+      this.flyH = opts.flyH || 38;
+      this.flyA = 0;
+    }
+  }
+
+  get alive() { return this.state !== 'flee' && this.state !== 'gone'; }
+
+  get hearts() { return this.chambers.reduce((a, c) => a + Math.max(0, c.hp), 0); }
+
+  chamberWorld(c, out) {
+    return c.mesh.getWorldPosition(out);
+  }
+
+  // Treffer-Test für einen Punkt (Geschoss). Gibt die Kammer zurück.
+  testHit(p, extra = 0.12) {
+    if (!this.alive) return null;
+    if (p.distanceToSquared(this.pos) > 64 * this.scale * this.scale) return null;
+    const tmp = this._tmp || (this._tmp = new THREE.Vector3());
+    for (const c of this.chambers) {
+      if (!c.alive) continue;
+      this.chamberWorld(c, tmp);
+      const rr = c.r * this.scale * c.mesh.scale.x + extra;
+      if (tmp.distanceToSquared(p) < rr * rr) return c;
+    }
+    return null;
+  }
+
+  applyHit(chamber, dmg, from) {
+    const g = this.game;
+    chamber.hp -= dmg;
+    chamber.wobble = 1;
+    this.flinch = 0.35;
+    this.state = 'fight';
+    const wp = this.chamberWorld(chamber, new THREE.Vector3());
+    const dist = wp.distanceTo(g.player.pos);
+    if (chamber.hp <= 0) {
+      chamber.alive = false;
+      chamber.mesh.visible = false;
+      g.particles.confetti(wp, this.isBoss ? 140 : 90, this.isBoss ? 12 : 9, [chamber.mat.color.getStyle(), '#ffffff', '#ffe74c', '#ff70a6', '#35a7ff']);
+      g.audio.pop(dist);
+      g.input.rumble(0.4, 0.8, 140);
+      if (!this.chambers.some((c) => c.alive)) this.defeat(from);
+    } else {
+      g.audio.squeak(dist);
+      g.audio.hiss(dist);
+      for (let i = 0; i < 6; i++) g.particles.puff(wp, new THREE.Vector3((Math.random() - 0.5) * 3, 1 + Math.random() * 2, (Math.random() - 0.5) * 3), 0.2, 0.5);
+    }
+    if (from) {
+      const k = from.clone().setY(0).normalize().multiplyScalar(this.isBoss ? 1 : 4);
+      this.vel.x += k.x; this.vel.z += k.z;
+    }
+  }
+
+  defeat() {
+    this.state = 'flee';
+    this.fleeT = this.isBoss ? 3 : 2.2;
+    this.hp.visible = false;
+    this.game.onEnemyDefeated(this);
+  }
+
+  update(dt) {
+    const g = this.game;
+    const player = g.player;
+    this.t += dt;
+    if (this.state === 'gone') return;
+
+    // Kammern: Luftstand anzeigen (je weniger Herzen, desto schlaffer)
+    for (const c of this.chambers) {
+      if (!c.alive) continue;
+      const infl = 0.55 + 0.45 * Math.max(0, c.hp) / c.maxHp;
+      c.wobble = Math.max(0, c.wobble - dt * 3);
+      const w = Math.sin(c.wobble * 20) * c.wobble * 0.15;
+      c.mesh.scale.set(infl * (1 + w), infl * 0.92 * (1 - w), infl * (1 + w));
+    }
+
+    const toP = new THREE.Vector3().subVectors(player.pos, this.pos);
+    const dist = toP.length();
+    const flatDist = Math.hypot(toP.x, toP.z);
+
+    if (this.state === 'flee') {
+      // Verdutzt davonrennen, dann *puff*
+      this.fleeT -= dt;
+      const away = Math.atan2(-toP.x, -toP.z);
+      this.yaw = lerpAngle(this.yaw, away, dt * 8);
+      if (this.mode === 'walk' || this.mode === 'static') {
+        this.pos.x += Math.sin(this.yaw) * 7 * dt;
+        this.pos.z += Math.cos(this.yaw) * 7 * dt;
+        g.world.collision.resolveCylinder(this.pos, 0.5 * this.scale, 1.6 * this.scale, null, 0.5);
+        const gr = g.world.collision.groundAt(this.pos.x, this.pos.z, this.pos.y + 0.5, 0.6);
+        if (gr.h < this.pos.y - 0.1) this.pos.y = Math.max(gr.h, this.pos.y - 9 * dt); else this.pos.y = gr.h;
+      } else if (this.mode === 'fly') {
+        this.pos.y += dt * 6;
+        this.vehicle.position.copy(this.pos).add(new THREE.Vector3(0, -0.2, 0));
+        this.vehicle.userData.hull.scale.y = Math.max(0.2, this.vehicle.userData.hull.scale.y - dt * 0.3);
+      }
+      this.u.armL.rotation.z = -2.6 + Math.sin(this.t * 25) * 0.3;
+      this.u.armR.rotation.z = 2.6 - Math.sin(this.t * 25) * 0.3;
+      this.animateLegs(dt, 7);
+      if (this.fleeT <= 0) {
+        for (let i = 0; i < 18; i++) g.particles.puff(this.pos.clone().add(new THREE.Vector3(0, 1, 0)), new THREE.Vector3((Math.random() - 0.5) * 6, Math.random() * 4, (Math.random() - 0.5) * 6), 0.6, 0.8);
+        this.remove();
+        return;
+      }
+      this.sync();
+      return;
+    }
+
+    const aggro = this.isBoss ? 110 : 60;
+    if (dist < aggro && player.alive) this.state = 'fight';
+
+    // Bewegung
+    if (this.mode === 'walk') this.walk(dt, toP, flatDist);
+    else if (this.mode === 'static') {
+      if (this.state === 'fight') this.yaw = lerpAngle(this.yaw, Math.atan2(toP.x, toP.z), dt * 5);
+      else this.yaw += dt * 0.3;
+    } else if (this.mode === 'boat') this.boat(dt, toP);
+    else if (this.mode === 'fly') this.fly(dt, toP);
+
+    if (this.flinch > 0) this.flinch -= dt;
+
+    // Schiessen
+    if (this.state === 'fight' && player.alive) {
+      this.cooldown -= dt * (this.flinch > 0 ? 0.3 : 1);
+      if (this.cooldown <= 0 && dist < this.cfg.range * (g.scaling.rangeMul || 1)) {
+        if (this.tryShoot(dist)) this.cooldown = this.cfg.cd[0] + Math.random() * (this.cfg.cd[1] - this.cfg.cd[0]);
+        else this.cooldown = 0.5;
+        this.cooldown /= g.scaling.fireRate;
+      }
+      // Boss ruft Helfer
+      if (this.isBoss && this.opts.minions) {
+        this.minionT -= dt;
+        if (this.minionT <= 0) {
+          this.minionT = 14;
+          if (g.enemies.filter((e) => e.alive && !e.isBoss).length < 6) {
+            for (let i = 0; i < 2; i++) {
+              const p = this.pos.clone().add(new THREE.Vector3((Math.random() - 0.5) * 8, 0, (Math.random() - 0.5) * 8));
+              if (this.mode !== 'walk') p.copy(g.world.spots.street[(Math.random() * g.world.spots.street.length) | 0]);
+              p.y = g.world.collision.groundAt(p.x, p.z, p.y + 3, 3).h;
+              g.spawnEnemy('flitzer', p);
+            }
+          }
+        }
+      }
+    }
+    // Arm-Animation beim Werfen
+    this.throwT = Math.max(0, (this.throwT || 0) - dt * 3);
+    this.u.armR.rotation.x = -this.throwT * 2.5;
+    this.sync();
+  }
+
+  animateLegs(dt, speed) {
+    const s = Math.sin(this.t * (4 + speed * 1.5)) * Math.min(1, speed / 3) * 0.8;
+    this.u.legL.rotation.x = s;
+    this.u.legR.rotation.x = -s;
+  }
+
+  walk(dt, toP, flatDist) {
+    const g = this.game;
+    let tx = 0, tz = 0;
+    const speed = this.cfg.speed * (g.scaling.speedMul || 1);
+    if (this.state === 'fight') {
+      const dirx = toP.x / (flatDist || 1), dirz = toP.z / (flatDist || 1);
+      const pref = this.isBoss ? 18 : 14;
+      let f = 0;
+      if (flatDist > pref + 4) f = 1; else if (flatDist < pref - 5) f = -0.8;
+      if (Math.sin(this.t * 0.4) > 0.9) this.strafe *= -1;
+      tx = dirx * f + -dirz * this.strafe * 0.6;
+      tz = dirz * f + dirx * this.strafe * 0.6;
+      this.yaw = lerpAngle(this.yaw, Math.atan2(toP.x, toP.z), dt * 6);
+      // nicht zu weit von zu Hause weg (bleibt in seinem Viertel)
+      const hx = this.home.x - this.pos.x, hz = this.home.z - this.pos.z;
+      if (Math.hypot(hx, hz) > (this.isBoss ? 40 : 30)) { tx = hx; tz = hz; }
+    } else {
+      // gemütlich herumschlendern
+      const a = Math.sin(this.t * 0.3 + this.home.x) * Math.PI;
+      tx = Math.cos(a) * 0.3; tz = Math.sin(a) * 0.3;
+      const hx = this.home.x - this.pos.x, hz = this.home.z - this.pos.z;
+      if (Math.hypot(hx, hz) > 6) { tx = hx * 0.1; tz = hz * 0.1; }
+      if (Math.hypot(tx, tz) > 0.05) this.yaw = lerpAngle(this.yaw, Math.atan2(tx, tz), dt * 3);
+    }
+    const l = Math.hypot(tx, tz);
+    if (l > 1) { tx /= l; tz /= l; }
+    const sp = this.state === 'fight' ? speed : speed * 0.4;
+    this.vel.x += (tx * sp - this.vel.x) * Math.min(1, dt * 5);
+    this.vel.z += (tz * sp - this.vel.z) * Math.min(1, dt * 5);
+    this.vel.y -= 30 * dt;
+    this.pos.addScaledVector(this.vel, dt);
+    const col = g.world.collision;
+    col.resolveCylinder(this.pos, 0.55 * this.scale, 1.7 * this.scale, this.vel, 0.5);
+    const gr = col.groundAt(this.pos.x, this.pos.z, this.pos.y, 0.55);
+    if (this.pos.y <= gr.h + 0.3 && this.vel.y <= 0) { this.pos.y = gr.h; this.vel.y = 0; }
+    // In der Aare: Gummi schwimmt
+    if (g.world.isInWater(this.pos.x, this.pos.y + 0.5, this.pos.z) && this.pos.y < WATER_Y) {
+      this.pos.y = WATER_Y - 0.4 + Math.sin(this.t * 2) * 0.1;
+      this.vel.y = 0;
+      const [cx, cz] = currentAt(this.pos.x, this.pos.z);
+      this.pos.x += cx * dt; this.pos.z += cz * dt;
+      this.home.copy(this.pos);
+    }
+    this.animateLegs(dt, Math.hypot(this.vel.x, this.vel.z));
+  }
+
+  boat(dt, toP) {
+    // Fährt auf der Aare hin und her (Südarm, zwischen sMin und sMax)
+    const o = this.opts;
+    this.riverS += dt * 5 * this.riverDir;
+    if (this.riverS > (o.sMax ?? 120)) this.riverDir = -1;
+    if (this.riverS < (o.sMin ?? -120)) this.riverDir = 1;
+    const z0 = o.side ?? 95;
+    const wob = Math.sin(this.t * 0.5) * 5;
+    this.pos.set(this.riverS, WATER_Y + 0.4, z0 + wob);
+    this.vehicle.position.set(this.pos.x, WATER_Y - 0.1 + Math.sin(this.t * 2) * 0.1, this.pos.z);
+    this.vehicle.rotation.y = this.riverDir > 0 ? Math.PI / 2 : -Math.PI / 2;
+    this.vehicle.rotation.z = Math.sin(this.t * 1.7) * 0.05;
+    this.yaw = lerpAngle(this.yaw, Math.atan2(toP.x, toP.z), dt * 5);
+    this.u.legL.rotation.x = this.u.legR.rotation.x = 0;
+  }
+
+  fly(dt, toP) {
+    this.flyA += dt * (this.isBoss ? 0.12 : 0.18);
+    const c = this.flyCenter;
+    this.pos.set(c.x + Math.cos(this.flyA) * this.flyR, this.flyH + Math.sin(this.t * 0.7) * 4, c.z + Math.sin(this.flyA) * this.flyR * 0.7);
+    this.vehicle.position.set(this.pos.x, this.pos.y - 0.2, this.pos.z);
+    this.vehicle.rotation.y = -this.flyA;
+    this.yaw = lerpAngle(this.yaw, Math.atan2(toP.x, toP.z), dt * 5);
+    this.u.legL.rotation.x = this.u.legR.rotation.x = 0;
+  }
+
+  // Wurfbahn berechnen: direkte Bahn, sonst hoher Bogen. Gibt true zurück, wenn geworfen.
+  tryShoot(dist) {
+    const g = this.game;
+    const col = g.world.collision;
+    const from = this.pos.clone().add(new THREE.Vector3(0, 1.3 * this.scale + 0.6, 0));
+    const target = g.player.center();
+    // Vorhalten
+    const lead = Math.min(1.2, dist / 25);
+    target.addScaledVector(g.player.vel.clone().setY(0), lead * 0.6);
+    const err = (0.6 + dist * 0.045) * this.accuracy;
+    const tryT = [Math.max(0.5, dist / 20), Math.max(1.0, dist / 11), Math.max(1.6, dist / 7)];
+    for (const T of tryT) {
+      const tg = target.clone().add(new THREE.Vector3((Math.random() - 0.5) * err, (Math.random() - 0.5) * err * 0.5, (Math.random() - 0.5) * err));
+      const v = new THREE.Vector3().subVectors(tg, from).divideScalar(T);
+      v.y += 0.5 * G_PROJ * T;
+      // Bahn grob prüfen
+      let ok = true;
+      for (let i = 1; i < 10; i++) {
+        const t = (T * i) / 10;
+        const x = from.x + v.x * t, y = from.y + v.y * t - 0.5 * G_PROJ * t * t, z = from.z + v.z * t;
+        if (col.pointBlocked(x, y, z)) { ok = false; break; }
+      }
+      if (!ok) continue;
+      const n = this.cfg.shots;
+      for (let k = 0; k < n; k++) {
+        const vv = v.clone();
+        if (n > 1) {
+          const spread = (k - (n - 1) / 2) * 0.09;
+          const c = Math.cos(spread), s = Math.sin(spread);
+          vv.set(v.x * c - v.z * s, v.y, v.x * s + v.z * c);
+        }
+        const p = g.projectiles.spawn('enemy', from, vv, 0);
+        p.damage = this.damage;
+      }
+      g.audio.enemyShoot(dist);
+      this.throwT = 1;
+      return true;
+    }
+    return false;
+  }
+
+  sync() {
+    this.root.position.copy(this.pos);
+    if (this.mode === 'boat') this.root.position.y = this.vehicle.position.y + 0.15;
+    if (this.mode === 'fly') this.root.position.y = this.vehicle.position.y + 0.1;
+    this.root.rotation.y = this.yaw;
+    const fl = this.flinch > 0 ? Math.sin(this.flinch * 30) * 0.1 : 0;
+    this.u.inner.rotation.z = fl;
+    this.u.inner.position.y = Math.abs(Math.sin(this.t * 3)) * 0.05;
+    this.hp.position.set(this.pos.x, this.root.position.y + (this.isBoss ? 3.2 : 2.3) * this.scale, this.pos.z);
+    drawHearts(this.hp, this.hearts, this.maxHearts);
+    this.root.updateMatrixWorld(true);
+  }
+
+  remove() {
+    if (this.removed) return;
+    this.removed = true;
+    this.state = 'gone';
+    const s = this.game.scene;
+    s.remove(this.root);
+    s.remove(this.hp);
+    if (this.vehicle) s.remove(this.vehicle);
+  }
+}

@@ -1,0 +1,306 @@
+import { LEVEL_COUNT, SHOP, levelDef } from './levels.js';
+
+const $ = (html) => { const d = document.createElement('div'); d.innerHTML = html.trim(); return d.firstChild; };
+
+// Navigierbare Liste (Controller/Tastatur/Maus)
+class NavList {
+  constructor(items, onSelect, cols = 1) {
+    this.items = items; this.onSelect = onSelect; this.cols = cols; this.i = 0;
+    items.forEach((el, k) => {
+      el.addEventListener('mouseenter', () => { this.i = k; this.render(); });
+      el.addEventListener('click', () => { this.i = k; this.render(); this.onSelect(k); });
+    });
+    this.render();
+  }
+  render() { this.items.forEach((el, k) => el.classList.toggle('sel', k === this.i)); const el = this.items[this.i]; if (el && el.scrollIntoView) el.scrollIntoView({ block: 'nearest' }); }
+  handle(inp) {
+    const n = this.items.length;
+    let moved = false;
+    if (inp.menuDown) { this.i = Math.min(n - 1, this.i + this.cols); moved = true; }
+    if (inp.menuUp) { this.i = Math.max(0, this.i - this.cols); moved = true; }
+    if (this.cols > 1 && inp.menuRight) { this.i = Math.min(n - 1, this.i + 1); moved = true; }
+    if (this.cols > 1 && inp.menuLeft) { this.i = Math.max(0, this.i - 1); moved = true; }
+    if (moved) { this.render(); return 'move'; }
+    if (inp.confirm) { this.onSelect(this.i); return 'select'; }
+    return null;
+  }
+}
+
+export class UI {
+  constructor(game) {
+    this.game = game;
+    this.root = document.getElementById('ui');
+    this.screens = {};
+    this.nav = null;
+    this.toastT = 0;
+    this.bannerT = 0;
+    this.buildHud();
+  }
+
+  screen(name, html) {
+    if (this.screens[name]) this.screens[name].remove();
+    const el = $(`<div class="screen ${html.cls}">${html.body}</div>`);
+    this.root.appendChild(el);
+    this.screens[name] = el;
+    return el;
+  }
+
+  hideAll() {
+    for (const k in this.screens) this.screens[k].classList.remove('show');
+    this.nav = null;
+  }
+
+  show(name) {
+    this.hideAll();
+    if (this.screens[name]) this.screens[name].classList.add('show');
+  }
+
+  handleNav(inp) {
+    if (!this.nav) return null;
+    const r = this.nav.handle(inp);
+    if (r) this.game.audio.click();
+    return r;
+  }
+
+  // ---------- Bildschirme ----------
+  title() {
+    this.screen('title', {
+      cls: 'title', body: `
+      <div class="logo">FINALNIGHT</div>
+      <div class="subtitle">Ein Steinschleuder-Abenteuer in der Altstadt</div>
+      <div class="press">Drücke <b>A</b> / <b>Enter</b> / Klick</div>
+      <div class="hint" id="padinfo"></div>`,
+    });
+    this.show('title');
+    this.screens.title.addEventListener('click', () => this.game.onTitleConfirm());
+  }
+
+  mainMenu() {
+    const s = this.game.save;
+    const items = [
+      ['play', `Spielen – Level ${Math.min(s.unlocked, LEVEL_COUNT)}`],
+      ['levels', 'Levelauswahl'],
+      ['shop', 'Shop'],
+      ['controls', 'Steuerung'],
+      ['music', `Musik: ${s.music ? 'an' : 'aus'}`],
+      ['fullscreen', 'Vollbild'],
+    ];
+    if (window.finalnightDesktop) items.push(['quit', 'Beenden']);
+    const el = this.screen('menu', {
+      cls: 'menu', body: `<h1>FINALNIGHT</h1>
+      <div class="stars" style="font-size:22px;margin-bottom:14px">⭐ ${s.stars} Final Stars</div>
+      ${items.map(([, t]) => `<div class="btn">${t}</div>`).join('')}
+      <div class="hint">A = Auswählen · B = Zurück</div>`,
+    });
+    this.show('menu');
+    this.nav = new NavList([...el.querySelectorAll('.btn')], (i) => this.game.menuAction(items[i][0]));
+  }
+
+  levelSelect() {
+    const s = this.game.save;
+    let html = '';
+    for (let L = 1; L <= LEVEL_COUNT; L++) {
+      const locked = L > s.unlocked;
+      const done = s.best[L] !== undefined;
+      html += `<div class="lv ${locked ? 'locked' : ''} ${done ? 'done' : ''}">${locked ? '🔒' : L}<small>${locked ? '' : levelDef(L).name.split(' ')[0]}</small></div>`;
+    }
+    const el = this.screen('levels', { cls: 'menu', body: `<h1>Levelauswahl</h1><div class="grid">${html}</div><div class="hint" id="lvinfo"></div><div class="hint">B = Zurück</div>` });
+    this.show('levels');
+    const info = el.querySelector('#lvinfo');
+    this.nav = new NavList([...el.querySelectorAll('.lv')], (i) => {
+      if (i + 1 <= s.unlocked) this.game.startLevel(i + 1);
+    }, 10);
+    const origRender = this.nav.render.bind(this.nav);
+    this.nav.render = () => {
+      origRender();
+      const L = this.nav.i + 1;
+      const d = levelDef(L);
+      info.innerHTML = L <= s.unlocked ? `<b>Level ${L}: ${d.name}</b> – Boss: ${d.bossName}${s.best[L] !== undefined ? ` · Bestzeit ${fmtTime(s.best[L])}` : ''}` : 'Noch gesperrt';
+    };
+    this.nav.i = Math.min(s.unlocked, LEVEL_COUNT) - 1;
+    this.nav.render();
+  }
+
+  shop(back) {
+    const s = this.game.save;
+    const el = this.screen('shop', {
+      cls: 'menu', body: `<h1>Shop</h1><div class="stars" style="font-size:24px;margin-bottom:10px">⭐ ${s.stars} Final Stars</div>
+      ${SHOP.map((it) => {
+        const owned = it.owned && it.owned(s);
+        const can = it.can(s);
+        const price = owned ? 'gekauft ✔' : can ? `⭐ ${it.cost(s)}` : '—';
+        return `<div class="shopitem ${!can ? 'dis' : ''}"><div class="ic">${it.icon}</div><div><div class="nm">${it.name} ${it.level ? `<small>(${it.level(s)})</small>` : ''}</div><div class="ds">${it.desc}</div></div><div class="pr">${price}</div></div>`;
+      }).join('')}
+      <div class="btn">Zurück</div>
+      <div class="hint" id="shopmsg">Final Stars bekommst du für geplatzte Gegner, Bosse und geschaffte Levels.</div>`,
+    });
+    this.show('shop');
+    const items = [...el.querySelectorAll('.shopitem, .btn')];
+    this.nav = new NavList(items, (i) => {
+      if (i >= SHOP.length) { back(); return; }
+      const it = SHOP[i];
+      const msg = el.querySelector('#shopmsg');
+      if (!it.can(s)) { msg.textContent = 'Nicht verfügbar.'; return; }
+      const c = it.cost(s);
+      if (s.stars < c) { msg.textContent = `Dir fehlen noch ${c - s.stars} Final Stars.`; return; }
+      s.stars -= c;
+      it.buy(s);
+      this.game.persist();
+      this.game.audio.pickup();
+      const idx = this.nav.i;
+      this.shop(back);
+      this.nav.i = idx; this.nav.render();
+      this.screens.shop.querySelector('#shopmsg').textContent = `${it.name} gekauft!`;
+    });
+  }
+
+  controls() {
+    const el = this.screen('controls', {
+      cls: 'menu', body: `<h1>Steuerung</h1>
+      <div class="controls">
+        <b>Aktion</b><b>Xbox-Controller</b><b>Tastatur / Maus</b>
+        <span>Laufen</span><span>Linker Stick</span><span>W A S D</span>
+        <span>Kamera</span><span>Rechter Stick</span><span>Maus / Pfeiltasten</span>
+        <span>Springen / Doppelsprung</span><span>A</span><span>Leertaste</span>
+        <span>Rennen</span><span>Linker Stick drücken / X</span><span>Shift</span>
+        <span>Schleuder spannen (Kraft)</span><span>RT halten, loslassen = Schuss</span><span>Linke Maustaste</span>
+        <span>Zielmodus / Sniper-Zoom</span><span>LT</span><span>Rechte Maustaste</span>
+        <span>Kurve links / rechts spannen</span><span>LB / RB halten</span><span>Q / E, Mausrad</span>
+        <span>Kurve zurücksetzen</span><span>Rechter Stick drücken</span><span>R</span>
+        <span>Waffe wechseln</span><span>D-Pad ↑</span><span>1 / 2 / Tab</span>
+        <span>Ballon ein-/aussteigen</span><span>Y</span><span>F</span>
+        <span>Ballon steigen / sinken</span><span>A / B</span><span>Leertaste / C</span>
+        <span>Pause</span><span>Menü-Taste</span><span>Esc / P</span>
+        <span>Musik an/aus</span><span>View-Taste</span><span>M</span>
+      </div>
+      <div class="hint">Trampoline schleudern dich auf die Dächer – A halten für extra Höhe!</div>
+      <div class="btn" style="margin-top:16px">Zurück</div>`,
+    });
+    this.show('controls');
+    this.nav = new NavList([...el.querySelectorAll('.btn')], () => this.game.toMenu());
+  }
+
+  pause() {
+    const items = [['resume', 'Weiter'], ['restart', 'Level neu starten'], ['controls', 'Steuerung'], ['menu', 'Hauptmenü']];
+    const el = this.screen('pause', { cls: 'menu', body: `<h1>Pause</h1>${items.map(([, t]) => `<div class="btn">${t}</div>`).join('')}` });
+    this.show('pause');
+    this.nav = new NavList([...el.querySelectorAll('.btn')], (i) => this.game.pauseAction(items[i][0]));
+  }
+
+  result(r) {
+    const items = r.won
+      ? [['next', r.L >= LEVEL_COUNT ? 'Zum Hauptmenü' : `Weiter zu Level ${r.L + 1}`], ['shop', 'Shop'], ['retry', 'Nochmal'], ['menu', 'Hauptmenü']]
+      : [['retry', 'Nochmal versuchen'], ['shop', 'Shop'], ['menu', 'Hauptmenü']];
+    const el = this.screen('result', {
+      cls: 'menu', body: r.won
+        ? `<h1>${r.L >= LEVEL_COUNT ? 'FINALNIGHT GESCHAFFT!' : 'Level geschafft!'}</h1>
+        <h2>${r.bossName} ist geplatzt! 🎉</h2>
+        <div style="font-size:20px;line-height:1.6;margin-bottom:14px;text-align:center">
+          Zeit: <b>${fmtTime(r.time)}</b>${r.newBest ? ' <span class="stars">Neue Bestzeit!</span>' : ''}<br>
+          Gegner geplatzt: <b>${r.popped}</b><br>
+          ${r.lines.map((l) => `${l[0]}: <span class="stars">+${l[1]} ⭐</span>`).join('<br>')}<br>
+          <b>Total: <span class="stars">+${r.stars} ⭐</span></b> (jetzt ${this.game.save.stars})
+        </div>${items.map(([, t]) => `<div class="btn">${t}</div>`).join('')}`
+        : `<h1>Schwindlig!</h1><h2>Dir sind die Herzen ausgegangen.</h2>
+        <div style="font-size:19px;margin-bottom:14px">Gesammelte Sterne bleiben dir: <span class="stars">+${r.stars} ⭐</span>. Tipp: Im Shop gibt es mehr Herzen.</div>
+        ${items.map(([, t]) => `<div class="btn">${t}</div>`).join('')}`,
+    });
+    this.show('result');
+    this.nav = new NavList([...el.querySelectorAll('.btn')], (i) => this.game.resultAction(items[i][0]));
+  }
+
+  // ---------- HUD ----------
+  buildHud() {
+    this.hud = $(`<div id="hud">
+      <div class="hurt"></div>
+      <div class="scope"><div class="dot"></div></div>
+      <div class="hearts"></div>
+      <div class="topright"><div class="lvname"></div><div class="stars starcount"></div><div class="enemies"></div><div class="time"></div></div>
+      <div class="bossbar"><div class="bname"></div><div class="bar"><div class="fill"></div></div></div>
+      <div class="cross"></div>
+      <div class="aimbox">
+        <div class="gauge"><div>Spannung (Kraft)</div><div class="bar"><div class="fill tfill"></div></div></div>
+        <div class="weapon"></div>
+        <div class="gauge"><div class="clabel">Kurve</div><div class="bar"><div class="cfill"></div><div class="mid"></div></div></div>
+      </div>
+      <div class="battery"><div>🎈 Laubbläser-Akku</div><div class="bar"><div class="fill"></div></div></div>
+      <div class="prompt"></div>
+      <div class="toast"></div>
+      <div class="banner"><div class="t1"></div><div class="t2"></div><div class="t3"></div></div>
+      <div class="mini"></div>
+    </div>`);
+    this.root.appendChild(this.hud);
+    const q = (s) => this.hud.querySelector(s);
+    this.h = {
+      hearts: q('.hearts'), lv: q('.lvname'), stars: q('.starcount'), enemies: q('.enemies'), time: q('.time'),
+      boss: q('.bossbar'), bname: q('.bname'), bfill: q('.bossbar .fill'), tfill: q('.tfill'), cfill: q('.cfill'), clabel: q('.clabel'),
+      weapon: q('.weapon'), battery: q('.battery'), bat: q('.battery .fill'), prompt: q('.prompt'), toast: q('.toast'),
+      banner: q('.banner'), b1: q('.banner .t1'), b2: q('.banner .t2'), b3: q('.banner .t3'), scope: q('.scope'), hurt: q('.hurt'),
+      cross: q('.cross'), mini: q('.mini'), aim: q('.aimbox'),
+    };
+    this._lastHearts = '';
+  }
+
+  showHud(v) { this.hud.classList.toggle('show', v); }
+
+  toast(text, t = 1.6) {
+    this.h.toast.textContent = text;
+    this.h.toast.style.opacity = 1;
+    this.toastT = t;
+  }
+
+  banner(a, b, c, t = 5) {
+    this.h.b1.textContent = a; this.h.b2.textContent = b; this.h.b3.textContent = c;
+    this.h.banner.style.opacity = 1;
+    this.bannerT = t;
+  }
+
+  hurtFlash() { this.h.hurt.style.opacity = 1; setTimeout(() => { this.h.hurt.style.opacity = 0; }, 160); }
+
+  updateHud(dt, st) {
+    const h = this.h;
+    // Herzen (halbe Herzen möglich)
+    const key = `${st.hearts}/${st.maxHearts}`;
+    if (key !== this._lastHearts) {
+      this._lastHearts = key;
+      let html = '';
+      for (let i = 0; i < st.maxHearts; i++) {
+        const v = st.hearts - i;
+        html += v >= 1 ? '<span class="h">❤️</span>' : v >= 0.5 ? '<span class="h">💔</span>' : '<span class="h e">🤍</span>';
+        if (i % 10 === 9) html += '<br>';
+      }
+      h.hearts.innerHTML = html;
+    }
+    h.lv.textContent = st.levelName;
+    h.stars.textContent = `⭐ ${st.stars}`;
+    h.enemies.textContent = `Wichtel: ${st.enemiesLeft}`;
+    h.time.textContent = fmtTime(st.time);
+    h.boss.style.display = st.boss ? 'block' : 'none';
+    if (st.boss) {
+      h.bname.textContent = `👑 ${st.boss.name}`;
+      h.bfill.style.width = `${(100 * st.boss.hearts) / st.boss.max}%`;
+    }
+    h.tfill.style.width = `${st.tension * 100}%`;
+    const c = st.curve;
+    h.cfill.style.left = c < 0 ? `${50 + c * 50}%` : '50%';
+    h.cfill.style.width = `${Math.abs(c) * 50}%`;
+    h.cfill.style.background = c < 0 ? '#8ecae6' : '#ffd166';
+    h.clabel.textContent = c === 0 ? 'Kurve: gerade' : `Kurve: ${c < 0 ? '◀ links' : 'rechts ▶'} ${Math.round(Math.abs(c) * 100)}%`;
+    h.weapon.textContent = st.weapon === 'sniper' ? `🎯 Sniper (${st.dmg} ❤)` : `🪃 Schleuder (${st.dmg} ❤)`;
+    h.cfill.parentElement.parentElement.style.opacity = st.weapon === 'sniper' ? 0.35 : 1;
+    h.scope.style.display = st.scope ? 'block' : 'none';
+    h.cross.style.display = st.scope ? 'none' : 'block';
+    h.aim.style.display = st.scope ? 'none' : 'flex';
+    h.battery.style.display = st.battery !== null ? 'block' : 'none';
+    if (st.battery !== null) h.bat.style.width = `${st.battery * 100}%`;
+    if (st.prompt) { h.prompt.style.display = 'block'; h.prompt.textContent = st.prompt; } else h.prompt.style.display = 'none';
+    h.mini.textContent = st.device === 'gamepad' ? '🎮 Controller' : '⌨️ Tastatur/Maus – Klick ins Bild für Maussteuerung';
+    if (this.toastT > 0) { this.toastT -= dt; if (this.toastT <= 0) h.toast.style.opacity = 0; }
+    if (this.bannerT > 0) { this.bannerT -= dt; if (this.bannerT <= 0) h.banner.style.opacity = 0; }
+  }
+}
+
+export function fmtTime(t) {
+  const m = Math.floor(t / 60), s = Math.floor(t % 60);
+  return `${m}:${String(s).padStart(2, '0')}`;
+}

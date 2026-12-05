@@ -1,0 +1,527 @@
+import * as THREE from 'three';
+import { Input } from './input.js';
+import { Audio } from './audio.js';
+import { World } from './world.js';
+import { Particles } from './particles.js';
+import { Projectiles, AimPreview, MIN_SPEED, MAX_SPEED, G_PROJ } from './projectiles.js';
+import { Player } from './player.js';
+import { Enemy, TYPES } from './enemies.js';
+import { Balloon } from './balloon.js';
+import { FollowCamera } from './camera.js';
+import { UI } from './ui.js';
+import { makeHeart } from './models.js';
+import { LEVEL_COUNT, levelDef, scaling, loadSave, storeSave, stoneDamage, sniperDamage } from './levels.js';
+
+const SNIPER_SPEED = 140, SNIPER_GRAV = 2.5, SNIPER_CD = 1.1;
+
+function seeded(seed) {
+  let s = seed >>> 0;
+  return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
+}
+
+class Game {
+  constructor() {
+    const canvas = document.getElementById('game');
+    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    this.renderer.setSize(window.innerWidth, window.innerHeight);
+    this.renderer.shadowMap.enabled = true;
+    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.scene = new THREE.Scene();
+    this.camera = new THREE.PerspectiveCamera(65, window.innerWidth / window.innerHeight, 0.1, 4000);
+    window.addEventListener('resize', () => {
+      this.renderer.setSize(window.innerWidth, window.innerHeight);
+      this.camera.aspect = window.innerWidth / window.innerHeight;
+      this.camera.updateProjectionMatrix();
+    });
+
+    this.save = loadSave();
+    this.input = new Input(canvas);
+    this.audio = new Audio();
+    this.audio.musicOn = this.save.music;
+    this.world = new World(this.scene);
+    this.particles = new Particles(this.scene);
+    this.projectiles = new Projectiles(this.scene, this.world, this.particles, this.audio);
+    this.preview = new AimPreview(this.scene);
+    this.player = new Player(this.scene, this.world, this.audio, this.particles);
+    this.player.model.visible = false;
+    this.cam = new FollowCamera(this.camera, this.world.collision);
+    this.ui = new UI(this);
+    this.scaling = scaling(1);
+
+    this.enemies = [];
+    this.balloons = [];
+    this.pickups = [];
+    this.state = 'title';
+    this.weapon = 'sling';
+    this.tension = 0;
+    this.curve = 0;
+    this.fireHeld = false;
+    this.sniperCd = 0;
+    this.time = 0;
+    this.clock = new THREE.Clock();
+
+    canvas.addEventListener('click', () => {
+      this.audio.init();
+      if (this.state === 'playing') this.input.requestPointerLock();
+    });
+
+    document.getElementById('loading').remove();
+    this.ui.title();
+    this.loop();
+  }
+
+  persist() { storeSave(this.save); }
+
+  // ---------------- Menüs ----------------
+  onTitleConfirm() {
+    if (this.state !== 'title') return;
+    this.audio.init();
+    this.audio.setMusic(this.save.music);
+    this.toMenu();
+  }
+
+  toMenu() {
+    this.state = 'menu';
+    this.clearLevel();
+    this.ui.showHud(false);
+    this.input.releasePointerLock();
+    this.ui.mainMenu();
+    this.menuBack = null;
+  }
+
+  menuAction(a) {
+    if (a === 'play') this.startLevel(Math.min(this.save.unlocked, LEVEL_COUNT));
+    else if (a === 'levels') { this.ui.levelSelect(); this.menuBack = () => this.toMenu(); }
+    else if (a === 'shop') { this.ui.shop(() => this.toMenu()); this.menuBack = () => this.toMenu(); }
+    else if (a === 'controls') { this.ui.controls(); this.menuBack = () => this.toMenu(); }
+    else if (a === 'music') { this.save.music = !this.save.music; this.audio.setMusic(this.save.music); this.persist(); this.ui.mainMenu(); this.ui.nav.i = 4; this.ui.nav.render(); }
+    else if (a === 'fullscreen') {
+      if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(() => {});
+    } else if (a === 'quit') { if (window.finalnightDesktop) window.finalnightDesktop.quit(); }
+  }
+
+  pauseAction(a) {
+    if (a === 'resume') this.resume();
+    else if (a === 'restart') this.startLevel(this.level.L);
+    else if (a === 'controls') { this.ui.controls(); this.ui.nav.onSelect = () => this.ui.pause(); this.menuBack = () => this.ui.pause(); }
+    else if (a === 'menu') this.toMenu();
+  }
+
+  resultAction(a) {
+    const L = this.level.L;
+    if (a === 'next') { if (L >= LEVEL_COUNT) this.toMenu(); else this.startLevel(L + 1); }
+    else if (a === 'retry') this.startLevel(L);
+    else if (a === 'menu') this.toMenu();
+    else if (a === 'shop') {
+      const back = () => { this.ui.result(this.lastResult); this.menuBack = null; };
+      this.ui.shop(back);
+      this.menuBack = back;
+    }
+  }
+
+  pause() {
+    this.state = 'paused';
+    this.audio.stretch(0);
+    this.audio.blowerSound(false);
+    this.input.releasePointerLock();
+    this.ui.pause();
+    this.menuBack = () => this.resume();
+  }
+
+  resume() {
+    this.state = 'playing';
+    this.ui.hideAll();
+    this.menuBack = null;
+  }
+
+  // ---------------- Level ----------------
+  clearLevel() {
+    for (const e of this.enemies) e.remove();
+    for (const b of this.balloons) b.remove();
+    for (const p of this.pickups) this.scene.remove(p.mesh);
+    this.enemies = []; this.balloons = []; this.pickups = [];
+    this.projectiles.clear();
+    this.preview.setVisible(false);
+    this.boss = null;
+    this.player.model.visible = false;
+    this.audio.stretch(0);
+    this.audio.blowerSound(false);
+  }
+
+  startLevel(L) {
+    this.clearLevel();
+    this.audio.init();
+    const def = levelDef(L);
+    this.level = def;
+    this.scaling = scaling(L);
+    const rnd = seeded(def.seed);
+    const W = this.world;
+    const [sx, sz, syaw] = def.start;
+    const start = new THREE.Vector3(sx, W.collision.groundAt(sx, sz, 5, 6).h, sz);
+    this.player.maxHearts = 6 + this.save.extraHearts;
+    this.player.reset(start, syaw + Math.PI);
+    this.player.model.visible = true;
+    this.cam.yaw = syaw;
+    this.cam.pitch = -0.12;
+    this.tension = 0; this.curve = 0; this.weapon = 'sling'; this.sniperCd = 0;
+    this.levelTime = 0; this.levelStars = 0; this.popped = 0; this.damageTaken = false;
+    this.winT = 0; this.loseT = 0;
+
+    // Gegner verteilen
+    const inRegion = (p) => p.x >= def.region.x[0] && p.x <= def.region.x[1];
+    const used = [];
+    const pick = (cat) => {
+      const list = (W.spots[cat] || []).filter((p) => inRegion(p) && p.distanceTo(start) > 30 && used.every((u) => u.distanceTo(p) > 7));
+      if (!list.length) return null;
+      const p = list[(rnd() * list.length) | 0].clone();
+      used.push(p);
+      return p;
+    };
+    for (let i = 0; i < def.count; i++) {
+      let type = i < def.forceSpaeher ? 'spaeher' : def.types[(rnd() * def.types.length) | 0];
+      let cat = def.spots[i % def.spots.length];
+      if (type === 'spaeher') cat = rnd() < 0.8 ? 'roof' : 'tower';
+      let p = pick(cat) || pick('street');
+      if (!p) continue;
+      const mode = cat === 'roof' || cat === 'tower' || type === 'spaeher' ? 'static' : 'walk';
+      if (mode === 'static' && type !== 'spaeher') type = 'spaeher';
+      this.spawnEnemy(type, p, { mode });
+    }
+
+    // Boss
+    const b = def.boss;
+    let bp, bopts = { mode: b.mode, chambers: b.chambers, minions: !!b.minions };
+    if (b.spot) bp = new THREE.Vector3(b.spot[0], b.spot[1], b.spot[2]);
+    else if (b.roof) {
+      const roofs = W.spots.roof.filter((p) => p.x > b.roof[0] && p.x < b.roof[1] && Math.abs(p.z) < 40);
+      bp = roofs.sort((a, c) => c.y - a.y)[0].clone();
+    } else if (b.boat) { bp = new THREE.Vector3(0, 0, b.boat.side); Object.assign(bopts, b.boat, { riverS: (b.boat.sMin + b.boat.sMax) / 2 }); }
+    else if (b.fly) { bp = new THREE.Vector3(b.fly.center[0], b.fly.h, b.fly.center[1]); Object.assign(bopts, { flyR: b.fly.r, flyH: b.fly.h }); }
+    if (b.mode === 'walk') bp.y = W.collision.groundAt(bp.x, bp.z, bp.y + 2, 3).h;
+    this.boss = this.spawnEnemy('boss', bp, bopts);
+
+    // Ballons
+    def.balloons.forEach(([x, z], i) => this.balloons.push(new Balloon(this, x, z, i)));
+
+    // Herzen zum Einsammeln
+    for (let i = 0; i < def.hearts; i++) {
+      const p = pick('street');
+      if (!p) break;
+      const mesh = makeHeart();
+      mesh.position.copy(p);
+      this.scene.add(mesh);
+      this.pickups.push({ mesh, pos: p });
+    }
+
+    this.state = 'playing';
+    this.ui.hideAll();
+    this.ui.showHud(true);
+    this.ui.banner(`Level ${L} / ${LEVEL_COUNT}`, def.name, `${def.intro}  Boss: ${def.bossName}`, 6);
+    this.menuBack = null;
+  }
+
+  spawnEnemy(type, pos, opts = {}) {
+    const e = new Enemy(this, type, pos, opts);
+    this.enemies.push(e);
+    return e;
+  }
+
+  onEnemyDefeated(e) {
+    this.popped++;
+    const L = this.level.L;
+    const stars = e.isBoss ? TYPES.boss.stars + Math.floor(L / 5) * 2 : e.cfg.stars + Math.floor(L / 10);
+    this.levelStars += stars;
+    this.save.stars += stars;
+    this.save.totalStars += stars;
+    this.persist();
+    if (e.isBoss) {
+      this.ui.toast(`${this.level.bossName.split(' (')[0]} ist geplatzt! +${stars} ⭐`, 3);
+      this.particles.confetti(e.pos.clone().add(new THREE.Vector3(0, 3, 0)), 400, 16);
+      this.audio.win();
+      this.winT = 3.2;
+      this.input.rumble(1, 1, 500);
+      // restliche Wichtel geben auf
+      for (const o of this.enemies) if (o !== e && o.alive) o.defeat();
+    } else {
+      this.ui.toast(`PLOPP! +${stars} ⭐`, 1.2);
+    }
+  }
+
+  finishLevel(won) {
+    const L = this.level.L;
+    const lines = [['Gegner & Boss', this.levelStars]];
+    let extra = 0;
+    let newBest = false;
+    if (won) {
+      const clear = 5 + Math.floor(L / 5);
+      lines.push(['Level geschafft', clear]);
+      extra += clear;
+      if (!this.damageTaken) { lines.push(['Ohne einen Treffer', 5]); extra += 5; }
+      this.save.unlocked = Math.max(this.save.unlocked, Math.min(LEVEL_COUNT, L + 1));
+      if (this.save.best[L] === undefined || this.levelTime < this.save.best[L]) { this.save.best[L] = this.levelTime; newBest = true; }
+      this.save.stars += extra;
+      this.save.totalStars += extra;
+      this.persist();
+    }
+    this.state = 'result';
+    this.audio.stretch(0);
+    this.audio.blowerSound(false);
+    this.preview.setVisible(false);
+    this.ui.showHud(false);
+    this.input.releasePointerLock();
+    this.lastResult = { won, L, time: this.levelTime, popped: this.popped, stars: this.levelStars + extra, lines, newBest, bossName: this.level.bossName };
+    this.ui.result(this.lastResult);
+  }
+
+  // ---------------- Spiel-Update ----------------
+  updatePlaying(dt, inp) {
+    const P = this.player;
+    this.levelTime += dt;
+    if (inp.pause) { this.pause(); return; }
+    if (inp.toggleMusic) { this.save.music = !this.save.music; this.audio.setMusic(this.save.music); this.persist(); this.ui.toast(`Musik ${this.save.music ? 'an' : 'aus'}`); }
+
+    // Waffe
+    if (this.save.sniper && (inp.weaponSwitch || inp.weapon1 || inp.weapon2)) {
+      const w = inp.weapon1 ? 'sling' : inp.weapon2 ? 'sniper' : this.weapon === 'sling' ? 'sniper' : 'sling';
+      if (w !== this.weapon) { this.weapon = w; this.tension = 0; this.ui.toast(w === 'sniper' ? '🎯 Sniper-Schleuder' : '🪃 Steinschleuder', 1); this.audio.click(); }
+    } else if (!this.save.sniper && (inp.weaponSwitch || inp.weapon2)) {
+      this.ui.toast('Sniper im Shop kaufen (60 ⭐)', 1.5);
+    }
+
+    const alive = P.alive && this.winT <= 0;
+    const aiming = alive && inp.aim;
+    const scope = aiming && this.weapon === 'sniper';
+
+    // Spannung / Kurve
+    if (alive && this.weapon === 'sling') {
+      if (inp.curveLeft) this.curve = Math.max(-1, this.curve - dt * 1.1);
+      if (inp.curveRight) this.curve = Math.min(1, this.curve + dt * 1.1);
+      if (inp.curveWheel) this.curve = Math.max(-1, Math.min(1, this.curve + inp.curveWheel * 0.1));
+      if (Math.abs(this.curve) < 0.04 && !inp.curveLeft && !inp.curveRight) this.curve = 0;
+      if (inp.curveReset) this.curve = 0;
+      if (inp.fire) {
+        this.tension = Math.min(1, this.tension + dt / 1.0);
+        this.audio.stretch(this.tension);
+      } else if (this.fireHeld) {
+        if (this.tension > 0.06) this.shootSling();
+        this.tension = 0;
+        this.audio.stretch(0);
+      }
+    } else {
+      if (this.tension) { this.tension = 0; this.audio.stretch(0); }
+    }
+    this.sniperCd -= dt;
+    if (alive && this.weapon === 'sniper' && inp.fire && !this.fireHeld && this.sniperCd <= 0) this.shootSniper(scope);
+    this.fireHeld = inp.fire;
+
+    // Ballon ein-/aussteigen
+    let prompt = null;
+    if (alive && P.balloon) {
+      prompt = null;
+      if (inp.interact) {
+        const b = P.balloon;
+        b.occupied = false;
+        P.balloon = null;
+        const side = new THREE.Vector3(Math.cos(b.yaw), 0, -Math.sin(b.yaw)).multiplyScalar(2.2);
+        P.pos.copy(b.pos).add(side);
+        P.pos.y += 1.2;
+        P.vel.copy(b.vel);
+        P.grounded = false;
+        this.audio.blowerSound(false);
+        this.ui.toast('Ausgestiegen', 1);
+      }
+    } else if (alive) {
+      const near = this.balloons.find((b) => !b.occupied && Math.hypot(b.pos.x - P.pos.x, b.pos.z - P.pos.z) < 4.2 && Math.abs(b.pos.y - P.pos.y) < 3);
+      if (near) {
+        prompt = `${this.input.lastDevice === 'gamepad' ? 'Y' : 'F'}: In den Heissluftballon steigen`;
+        if (inp.interact) {
+          near.occupied = true;
+          P.balloon = near;
+          this.audio.pickup();
+          this.ui.toast('🎈 Laubbläser an! A = steigen, B = sinken', 2.5);
+        }
+      }
+    }
+
+    // Kamera-Modus
+    const mode = P.balloon ? (scope ? 'scope' : 'balloon') : scope ? 'scope' : aiming || this.tension > 0 ? 'aim' : 'normal';
+    const balloonInput = P.balloon ? inp : null;
+    for (const b of this.balloons) b.update(dt, b === P.balloon ? balloonInput : null, this.cam.yaw);
+    if (P.balloon) P.balloon.seat(P.pos);
+    P.update(dt, alive ? inp : { ...inp, moveX: 0, moveY: 0, jump: false }, this.cam.yaw, aiming && !scope, this.tension);
+    P.model.visible = !(mode === 'scope');
+    this.cam.update(dt, P.pos, inp, mode, 1);
+
+    // Zielvorschau
+    const showPreview = alive && !scope && (aiming || this.tension > 0);
+    this.preview.setVisible(showPreview);
+    if (showPreview) {
+      const { origin, vel, curve, grav } = this.launchParams(this.weapon === 'sling' ? this.tension : 1);
+      this.preview.update(origin, vel, curve, this.world, (p) => this.enemies.find((e) => e.testHit(p, 0.05)), this.time, grav);
+    }
+
+    // Geschosse + Treffer
+    this.projectiles.update(dt, (p) => {
+      if (p.owner === 'player') {
+        for (const e of this.enemies) {
+          const c = e.testHit(p.pos);
+          if (c) {
+            let dmg = p.damage;
+            const far = p.pos.distanceTo(p.start);
+            if (p.curve !== 0 && Math.abs(p.curve) > 0.2) { dmg *= 1.25; this.ui.toast('Kurvenschuss! ×1.25', 1); }
+            else if (far > 55) this.ui.toast(`Weitschuss! ${Math.round(far)} m`, 1);
+            dmg = Math.max(0.5, Math.round(dmg * 2) / 2);
+            e.applyHit(c, dmg, p.vel);
+            return true;
+          }
+        }
+        return false;
+      }
+      // Gegnerischer Schaumball trifft Spieler?
+      const pc = P.center(this._pc || (this._pc = new THREE.Vector3()));
+      if (P.balloon) pc.y = P.balloon.pos.y + 1.4;
+      if (P.alive && p.pos.distanceToSquared(pc) < 1.1) {
+        if (P.hit(p.damage)) {
+          this.damageTaken = true;
+          this.audio.hurt();
+          this.ui.hurtFlash();
+          this.input.rumble(0.8, 0.4, 200);
+          this.cam.shake = 0.6;
+          this.particles.puff(p.pos, new THREE.Vector3(0, 2, 0), 0.6, 0.5, '#ffc2d1');
+          if (!P.alive) { this.loseT = 3; this.audio.lose(); this.preview.setVisible(false); }
+        }
+        return true;
+      }
+      return false;
+    });
+
+    // Gegner
+    for (const e of this.enemies) e.update(dt);
+    this.enemies = this.enemies.filter((e) => !e.removed);
+
+    // Herzen einsammeln
+    for (const h of this.pickups) {
+      if (h.taken) continue;
+      h.mesh.rotation.y += dt * 2;
+      h.mesh.position.y = h.pos.y + Math.sin(this.time * 3 + h.pos.x) * 0.15;
+      if (P.alive && h.pos.distanceTo(P.pos) < 1.8 && P.hearts < P.maxHearts) {
+        h.taken = true;
+        this.scene.remove(h.mesh);
+        P.heal(1);
+        this.audio.pickup();
+        this.ui.toast('+1 ❤️', 1);
+      }
+    }
+
+    // Sieg / Niederlage
+    if (this.winT > 0) { this.winT -= dt; if (this.winT <= 0) { this.finishLevel(true); return; } }
+    if (this.loseT > 0) { this.loseT -= dt; if (this.loseT <= 0) { this.finishLevel(false); return; } }
+
+    const bossAlive = this.boss && this.boss.alive;
+    this.ui.updateHud(dt, {
+      hearts: P.hearts, maxHearts: P.maxHearts, levelName: `Level ${this.level.L}: ${this.level.name}`,
+      stars: this.save.stars, enemiesLeft: this.enemies.filter((e) => e.alive && !e.isBoss).length, time: this.levelTime,
+      boss: bossAlive ? { name: this.level.bossName, hearts: this.boss.hearts, max: this.boss.maxHearts } : null,
+      tension: this.weapon === 'sling' ? this.tension : Math.max(0, 1 - this.sniperCd / SNIPER_CD), curve: this.curve,
+      weapon: this.weapon, dmg: this.weapon === 'sniper' ? sniperDamage(this.save) : stoneDamage(this.save),
+      scope, battery: P.balloon ? P.balloon.battery : null, prompt, device: this.input.lastDevice,
+    });
+  }
+
+  launchParams(t) {
+    const P = this.player;
+    const fwd = this.cam.forward.clone();
+    if (this.weapon === 'sniper') {
+      const origin = this.cam.cam.position.clone().addScaledVector(fwd, 1.0);
+      if (!(this.cam.fov < 30)) origin.copy(P.handPos());
+      return { origin, vel: fwd.multiplyScalar(SNIPER_SPEED), curve: 0, grav: SNIPER_GRAV };
+    }
+    // leicht nach oben gerichtet, damit ein gerader Schuss die Mitte trifft
+    const right = new THREE.Vector3(Math.cos(this.cam.yaw), 0, -Math.sin(this.cam.yaw));
+    fwd.applyAxisAngle(right, 0.05).normalize();
+    const speed = MIN_SPEED + t * (MAX_SPEED - MIN_SPEED);
+    const origin = P.balloon ? P.balloon.pos.clone().add(new THREE.Vector3(0, 2, 0)) : P.handPos();
+    return { origin, vel: fwd.multiplyScalar(speed), curve: this.curve, grav: G_PROJ };
+  }
+
+  shootSling() {
+    const t = this.tension;
+    const { origin, vel, curve } = this.launchParams(t);
+    const p = this.projectiles.spawn('player', origin, vel, curve);
+    p.damage = stoneDamage(this.save) * (0.6 + 0.9 * t);
+    this.audio.shoot(t);
+    this.input.rumble(0.2, 0.5, 90);
+    this.cam.shake = 0.15;
+  }
+
+  shootSniper(scope) {
+    const { origin, vel, grav } = this.launchParams(1);
+    const p = this.projectiles.spawn('player', origin, vel, 0, grav);
+    p.damage = sniperDamage(this.save);
+    p.sniper = true;
+    this.sniperCd = SNIPER_CD;
+    this.audio.shoot(1);
+    this.audio.tone(90, 0.3, 'sine', 0.4, 40);
+    this.input.rumble(0.6, 0.6, 140);
+    this.cam.shake = scope ? 0.1 : 0.3;
+  }
+
+  // Menü-Hintergrund: Kamera kreist über der Altstadt
+  updateAttract(dt) {
+    const a = this.time * 0.05;
+    const c = new THREE.Vector3(-20, 0, 0);
+    this.camera.position.set(c.x + Math.cos(a) * 150, 70, c.z + Math.sin(a) * 120);
+    this.camera.lookAt(c.x, 10, c.z);
+    if (this.camera.fov !== 60) { this.camera.fov = 60; this.camera.updateProjectionMatrix(); }
+  }
+
+  loop() {
+    requestAnimationFrame(() => this.loop());
+    const dt = Math.min(0.05, this.clock.getDelta());
+    this.time += dt;
+    const inp = this.input.update();
+
+    if (this.state === 'title') {
+      const pi = document.getElementById('padinfo');
+      if (pi) pi.textContent = this.input.padConnected ? `🎮 Controller verbunden: ${this.input.padName.slice(0, 40)}` : 'Kein Controller erkannt – Xbox-Controller per USB/Bluetooth verbinden und eine Taste drücken.';
+      if (inp.confirm || (this.input.padConnected && inp.anyKey)) this.onTitleConfirm();
+      this.updateAttract(dt);
+    } else if (this.state === 'playing') {
+      this.updatePlaying(dt, inp);
+    } else {
+      if (this.state !== 'paused') this.updateAttract(dt);
+      const r = this.ui.handleNav(inp);
+      if (!r && inp.back && this.menuBack) this.menuBack();
+      else if (this.state === 'paused' && inp.pause) this.resume();
+    }
+
+    const focus = this.state === 'playing' || this.state === 'paused' ? this.player.pos : new THREE.Vector3(-20, 0, 0);
+    this.world.update(dt, focus, this.time);
+    if (this.state !== 'paused') {
+      this.particles.update(dt, (x, z, y) => this.world.collision.groundAt(x, z, y, 0.2).h);
+      for (const c of this.world.trampolines) {
+        const m = c.data.mesh;
+        const w = m.userData.wobble || 0;
+        if (w > 0) {
+          m.userData.wobble = Math.max(0, w - dt * 2.5);
+          m.scale.y = 1 - Math.sin(w * 25) * w * 3;
+          m.position.y = 0.55 - Math.sin(w * 25) * w * 0.25;
+        }
+      }
+    }
+    this.renderer.render(this.scene, this.camera);
+  }
+}
+
+window.addEventListener('load', () => {
+  setTimeout(() => {
+    try {
+      window.game = new Game();
+    } catch (e) {
+      const l = document.getElementById('loading');
+      if (l) l.textContent = 'Fehler beim Start: ' + e.message;
+      throw e;
+    }
+  }, 30);
+});
