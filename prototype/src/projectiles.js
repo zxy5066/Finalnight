@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { WATER_Y } from './world.js';
 import { STONES, MAGNET_TURN } from './stones.js';
+const ASSIST_TURN = 2.2; // rad/s, Zielhilfe
 
 export const G_PROJ = 14;          // Schwerkraft für Geschosse (m/s²)
 export const CURVE_ACC = 18;       // maximale seitliche Beschleunigung bei voller Bogenspannung
@@ -37,7 +38,8 @@ export class Projectiles {
     this.trailGeo = new THREE.BufferGeometry();
     this.kindMats = {};
     for (const k of Object.keys(STONES)) this.kindMats[k] = new THREE.MeshStandardMaterial({ color: STONES[k].color, roughness: k === 'eis' ? 0.1 : 0.7, emissive: k === 'kiesel' ? '#000000' : STONES[k].color, emissiveIntensity: 0.35 });
-    this.homing = null; // (p) => Vector3 | null
+    this.homing = null;
+    this.assist = null; // (p) => Vector3 | null
   }
 
   spawn(owner, pos, vel, curve = 0, grav = G_PROJ) {
@@ -66,14 +68,16 @@ export class Projectiles {
       if (p.dead) continue;
       p.life -= dt;
       // Magnetstein: sanft ins nächste Ziel einlenken
-      if (p.stone === 'magnet' && this.homing) {
-        const t = this.homing(p);
+      const isMag = p.stone === 'magnet' && this.homing;
+      const isAssist = !isMag && p.owner === 'player' && this.assist;
+      if (isMag || isAssist) {
+        const t = isMag ? this.homing(p) : this.assist(p);
         if (t) {
           const speed = p.vel.length();
           const cur = p.vel.clone().normalize();
           const want = t.clone().sub(p.pos).normalize();
           const ang = cur.angleTo(want);
-          const maxA = MAGNET_TURN * dt;
+          const maxA = (isMag ? MAGNET_TURN : ASSIST_TURN) * dt;
           if (ang > 1e-4) {
             const k = Math.min(1, maxA / ang);
             cur.lerp(want, k).normalize();

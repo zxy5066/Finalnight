@@ -50,6 +50,8 @@ class Game {
     this.projectiles = new Projectiles(this.scene, this.world, this.particles, this.audio);
     this.preview = new AimPreview(this.scene);
     this.projectiles.homing = (p) => this.magnetTarget(p);
+    // Zielhilfe für alle Spieler-Geschosse: kurze Reichweite, sanftes Einlenken
+    this.projectiles.assist = (p) => this.magnetTarget(p, 14, 0.75);
     this.stone = 'kiesel';
     this.wheelOpen = false;
     this.wheelSel = 'kiesel';
@@ -463,7 +465,7 @@ class Game {
       // Gegnerischer Schaumball trifft Spieler?
       const pc = P.center(this._pc || (this._pc = new THREE.Vector3()));
       if (P.balloon) pc.y = P.balloon.pos.y + 1.4;
-      if (P.alive && p.pos.distanceToSquared(pc) < 1.1) {
+      if (P.alive && p.pos.distanceToSquared(pc) < 0.7) {
         if (P.hit(p.damage)) {
           this.damageTaken = true;
           this.audio.hurt();
@@ -561,8 +563,8 @@ class Game {
   }
 
   // Magnetstein: nächstes Ziel vor dem Stein
-  magnetTarget(p) {
-    let best = null, bd = MAGNET_RANGE * MAGNET_RANGE;
+  magnetTarget(p, range = MAGNET_RANGE, minDot = 0.35) {
+    let best = null, bd = range * range;
     const dir = p.vel.clone().normalize();
     const w = new THREE.Vector3();
     for (const e of this.enemies) {
@@ -571,7 +573,7 @@ class Game {
         if (!c.alive) continue;
         e.chamberWorld(c, w);
         const d = w.distanceToSquared(p.pos);
-        if (d < bd && w.clone().sub(p.pos).normalize().dot(dir) > 0.35) { bd = d; best = w.clone(); }
+        if (d < bd && w.clone().sub(p.pos).normalize().dot(dir) > minDot) { bd = d; best = w.clone(); }
       }
     }
     return best;

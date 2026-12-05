@@ -61,8 +61,8 @@ export function scaling(L) {
   return {
     enemyHearts: 1 + (L - 1) / 3,                 // L1: 1 Herz, L50: 17 Herzen
     enemyDamage: 0.5 * (1 + Math.floor((L - 1) / 5)), // L1: ½ Herz, L50: 5 Herzen
-    accuracy: Math.max(0.35, 1.25 - L * 0.018),   // kleiner = genauer
-    fireRate: 1 + L * 0.012,
+    accuracy: Math.max(0.7, 2.0 - L * 0.026),     // kleiner = genauer
+    fireRate: 1 + L * 0.008,
     speedMul: 1 + L * 0.006,
     rangeMul: 1 + L * 0.004,
   };

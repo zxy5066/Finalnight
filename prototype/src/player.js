@@ -91,9 +91,9 @@ export class Player {
     let mz = rz * input.moveX + fz * input.moveY;
     const ml = Math.hypot(mx, mz);
     if (ml > 1) { mx /= ml; mz /= ml; }
-    let speed = input.sprint ? 10 : 6.5;
-    if (aiming || tension > 0) speed = 4;
-    if (this.swimming) speed = 3.2;
+    let speed = input.sprint ? 14 : 9;
+    if (aiming || tension > 0) speed = 6.5;
+    if (this.swimming) speed = 4.5;
     const accel = this.grounded || this.swimming ? 45 : 14;
     const tvx = mx * speed, tvz = mz * speed;
     this.vel.x += Math.max(-accel * dt, Math.min(accel * dt, tvx - this.vel.x));
