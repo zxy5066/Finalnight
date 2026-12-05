@@ -101,6 +101,14 @@ export class Enemy {
     this.maxHearts = this.chambers.reduce((a, c) => a + c.maxHp, 0);
     game.scene.add(this.root);
 
+    // Eisblock (sichtbar, wenn eingefroren)
+    this.ice = new THREE.Mesh(new THREE.BoxGeometry(1.6, 2.5, 1.6), new THREE.MeshStandardMaterial({ color: '#bdf0ff', transparent: true, opacity: 0.45, roughness: 0.05, metalness: 0.1 }));
+    this.ice.position.y = 1.15;
+    this.ice.visible = false;
+    this.root.add(this.ice);
+    this.frozenT = 0;
+    this.slowT = 0;
+
     this.hp = heartSprite();
     game.scene.add(this.hp);
     if (this.isBoss) this.hp.visible = false;
@@ -257,22 +265,39 @@ export class Enemy {
       return;
     }
 
+    // Eis: komplett still
+    if (this.frozenT > 0) {
+      this.frozenT -= dt;
+      this.ice.visible = true;
+      this.sync();
+      return;
+    }
+    this.ice.visible = false;
+    // Klebestein: halbe Geschwindigkeit
+    let slow = 1;
+    if (this.slowT > 0) {
+      this.slowT -= dt;
+      slow = 0.5;
+      if (Math.random() < 0.15) g.particles.puff(this.pos.clone().add(new THREE.Vector3((Math.random() - 0.5) * 0.8 * this.scale, 0.2, (Math.random() - 0.5) * 0.8 * this.scale)), new THREE.Vector3(0, -0.5, 0), 0.18, 0.6, '#f2a33a');
+    }
+    const mdt = dt * slow;
+
     const aggro = this.isBoss ? 110 : 60;
     if (dist < aggro && player.alive) this.state = 'fight';
 
     // Bewegung
-    if (this.mode === 'walk') this.walk(dt, toP, flatDist);
+    if (this.mode === 'walk') this.walk(mdt, toP, flatDist);
     else if (this.mode === 'static') {
-      if (this.state === 'fight') this.yaw = lerpAngle(this.yaw, Math.atan2(toP.x, toP.z), dt * 5);
-      else this.yaw += dt * 0.3;
-    } else if (this.mode === 'boat') this.boat(dt, toP);
-    else if (this.mode === 'fly') this.fly(dt, toP);
+      if (this.state === 'fight') this.yaw = lerpAngle(this.yaw, Math.atan2(toP.x, toP.z), mdt * 5);
+      else this.yaw += mdt * 0.3;
+    } else if (this.mode === 'boat') this.boat(mdt, toP);
+    else if (this.mode === 'fly') this.fly(mdt, toP);
 
     if (this.flinch > 0) this.flinch -= dt;
 
     // Schiessen
     if (this.state === 'fight' && player.alive) {
-      this.cooldown -= dt * (this.flinch > 0 ? 0.3 : 1);
+      this.cooldown -= mdt * (this.flinch > 0 ? 0.3 : 1);
       if (this.cooldown <= 0 && dist < this.cfg.range * (g.scaling.rangeMul || 1)) {
         if (this.tryShoot(dist)) this.cooldown = this.cfg.cd[0] + Math.random() * (this.cfg.cd[1] - this.cfg.cd[0]);
         else this.cooldown = 0.5;

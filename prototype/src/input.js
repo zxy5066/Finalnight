@@ -71,7 +71,7 @@ export class Input {
       curveLeft: false, curveRight: false, curveReset: false, curveWheel: 0,
       interact: false, sprint: false, pause: false, ascend: false, descend: false,
       menuUp: false, menuDown: false, menuLeft: false, menuRight: false, confirm: false, back: false,
-      toggleMusic: false, anyKey: false, weaponSwitch: false, weapon1: false, weapon2: false, weapon3: false,
+      toggleMusic: false, anyKey: false, weaponSwitch: false, weapon1: false, weapon2: false, weapon3: false, wheel: false, wheelX: 0, wheelY: 0,
     };
   }
 
@@ -123,6 +123,10 @@ export class Input {
     s.weapon1 = kp.has('Digit1');
     s.weapon2 = kp.has('Digit2');
     s.weapon3 = kp.has('Digit3');
+    // Steinrad: V halten, Richtung mit Pfeiltasten oder Maus
+    s.wheel = k.has('KeyV');
+    s.wheelX = (k.has('ArrowRight') ? 1 : 0) - (k.has('ArrowLeft') ? 1 : 0) + this.mouseDX * 0.05;
+    s.wheelY = (k.has('ArrowDown') ? 1 : 0) - (k.has('ArrowUp') ? 1 : 0) + this.mouseDY * 0.05;
     s.anyKey = kp.size > 0;
     s.mouseLookX = this.mouseDX * this.mouseSensitivity;
     s.mouseLookY = this.mouseDY * this.mouseSensitivity;
@@ -155,7 +159,10 @@ export class Input {
       s.aim = s.aim || b(6);
       s.curveLeft = s.curveLeft || b(4) || b(14);
       s.curveRight = s.curveRight || b(5) || b(15);
-      s.curveReset = s.curveReset || pressed(11) || pressed(13);
+      s.curveReset = s.curveReset || pressed(11);
+      // Steinrad: D-Pad unten halten, rechter Stick wählt
+      s.wheel = s.wheel || b(13);
+      if (b(13)) { s.wheelX = p.axes[2] || 0; s.wheelY = p.axes[3] || 0; }
       s.interact = s.interact || pressed(3);
       s.sprint = s.sprint || b(10) || b(2);
       s.pause = s.pause || pressed(9);

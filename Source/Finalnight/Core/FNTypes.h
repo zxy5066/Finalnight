@@ -62,6 +62,15 @@ namespace FNWeaponDamage
 		}
 	}
 	constexpr int32 ARHitsToPop = 8;
+	// Steinschleuder: Schüsse bis zum Platzen [Level-1-Stein, Level-2-Stein]
+	constexpr int32 SlingShotsNormal[2] = { 5, 3 };
+	constexpr int32 SlingShotsBoss[2] = { 50, 20 };   // gesamt, auf die Luftkammern verteilt
+	inline float Sling(bool bBoss, int32 BossChambers, bool bLevel2, float ChamberMaxHp)
+	{
+		const int32 L = bLevel2 ? 1 : 0;
+		const int32 Shots = bBoss ? FMath::Max(1, FMath::RoundToInt((float)SlingShotsBoss[L] / FMath::Max(1, BossChambers))) : SlingShotsNormal[L];
+		return ChamberMaxHp / Shots + Epsilon;
+	}
 	constexpr float Epsilon = 1e-4f;
 	inline float Sniper(EFNHitZone Z, float ChamberMaxHp) { return ChamberMaxHp * SniperFraction(Z) + Epsilon; }
 	inline float AR(float ChamberMaxHp) { return ChamberMaxHp / ARHitsToPop + Epsilon; }

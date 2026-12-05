@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { WATER_Y } from './world.js';
+import { STONES, MAGNET_TURN } from './stones.js';
 
 export const G_PROJ = 14;          // Schwerkraft für Geschosse (m/s²)
 export const CURVE_ACC = 18;       // maximale seitliche Beschleunigung bei voller Bogenspannung
@@ -34,6 +35,9 @@ export class Projectiles {
     this.foamGeo = new THREE.SphereGeometry(0.26, 12, 8);
     this.foamMats = ['#ff70a6', '#ff9f1c', '#c77dff', '#70d6ff'].map((c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.6 }));
     this.trailGeo = new THREE.BufferGeometry();
+    this.kindMats = {};
+    for (const k of Object.keys(STONES)) this.kindMats[k] = new THREE.MeshStandardMaterial({ color: STONES[k].color, roughness: k === 'eis' ? 0.1 : 0.7, emissive: k === 'kiesel' ? '#000000' : STONES[k].color, emissiveIntensity: 0.35 });
+    this.homing = null; // (p) => Vector3 | null
   }
 
   spawn(owner, pos, vel, curve = 0, grav = G_PROJ) {
@@ -49,12 +53,34 @@ export class Projectiles {
   }
 
   // hitTest(p) -> true wenn etwas getroffen wurde (Gegner/Spieler)
+  setStone(p, kind) {
+    p.stone = kind;
+    p.mesh.material = this.kindMats[kind];
+    if (kind !== 'kiesel') { p.mesh.scale.setScalar(1.4); p.trailColor = STONES[kind].trail; }
+  }
+
   update(dt, hitTest) {
     const sub = 4;
     const h = dt / sub;
     for (const p of this.list) {
       if (p.dead) continue;
       p.life -= dt;
+      // Magnetstein: sanft ins nächste Ziel einlenken
+      if (p.stone === 'magnet' && this.homing) {
+        const t = this.homing(p);
+        if (t) {
+          const speed = p.vel.length();
+          const cur = p.vel.clone().normalize();
+          const want = t.clone().sub(p.pos).normalize();
+          const ang = cur.angleTo(want);
+          const maxA = MAGNET_TURN * dt;
+          if (ang > 1e-4) {
+            const k = Math.min(1, maxA / ang);
+            cur.lerp(want, k).normalize();
+            p.vel.copy(cur.multiplyScalar(speed));
+          }
+        }
+      }
       for (let i = 0; i < sub && !p.dead; i++) {
         stepProjectile(p.pos, p.vel, p.curve, h, p.grav);
         if (hitTest(p)) { p.dead = true; break; }
@@ -76,11 +102,12 @@ export class Projectiles {
       if (p.life <= 0) p.dead = true;
       p.mesh.position.copy(p.pos);
       // Kleine Spur hinter Kurvenschüssen
-      if (p.owner === 'player' && (p.curve !== 0 || p.sniper)) {
+      if (p.owner === 'player' && (p.curve !== 0 || p.sniper || p.trailColor)) {
         p.trailT -= dt;
         if (p.trailT <= 0) {
           p.trailT = p.sniper ? 0.008 : 0.03;
-          this.particles.puff(p.pos, new THREE.Vector3(0, 0, 0), p.sniper ? 0.08 : 0.12, p.sniper ? 0.25 : 0.35, p.sniper ? '#ffffff' : p.curve > 0 ? '#ffd166' : '#8ecae6');
+          const col = p.sniper ? '#ffffff' : p.trailColor || (p.curve > 0 ? '#ffd166' : '#8ecae6');
+          this.particles.puff(p.pos, new THREE.Vector3(0, 0, 0), p.sniper ? 0.08 : 0.12, p.sniper ? 0.25 : 0.35, col);
         }
       }
     }

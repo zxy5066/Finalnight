@@ -10,11 +10,14 @@ import { Balloon } from './balloon.js';
 import { FollowCamera } from './camera.js';
 import { UI } from './ui.js';
 import { makeHeart } from './models.js';
+import { STONES, STONE_ORDER, FREEZE_T, FREEZE_BOSS_T, STICKY_T, MAGNET_RANGE } from './stones.js';
 import { LEVEL_COUNT, levelDef, scaling, loadSave, storeSave, stoneDamage, LEVEL_CLEAR_STARS } from './levels.js';
 
 const SNIPER_SPEED = 140, SNIPER_GRAV = 2.5, SNIPER_CD = 1.1;
 const SNIPER_ZONE = { head: 1, body: 0.5, legs: 0.2 };
 const AR_HITS_TO_POP = 8;
+// Steinschleuder: Schüsse bis zum Platzen. Level-1-Stein / Level-2-Stein
+const SLING_SHOTS = { normal: [5, 3], boss: [50, 20] };
 const AR_SPEED = 60, AR_GRAV = 9, AR_INTERVAL = 0.125, AR_SPREAD = 0.03;
 
 function seeded(seed) {
@@ -46,6 +49,10 @@ class Game {
     this.particles = new Particles(this.scene);
     this.projectiles = new Projectiles(this.scene, this.world, this.particles, this.audio);
     this.preview = new AimPreview(this.scene);
+    this.projectiles.homing = (p) => this.magnetTarget(p);
+    this.stone = 'kiesel';
+    this.wheelOpen = false;
+    this.wheelSel = 'kiesel';
     this.player = new Player(this.scene, this.world, this.audio, this.particles);
     this.player.model.visible = false;
     this.cam = new FollowCamera(this.camera, this.world.collision);
@@ -217,6 +224,26 @@ class Game {
       this.scene.add(mesh);
       this.pickups.push({ mesh, pos: p });
     }
+    // Steinhaufen mit Spezialsteinen (auf Dächern und unter Lauben)
+    const piles = 2 + Math.floor(L / 8);
+    for (let i = 0; i < piles; i++) {
+      const p = pick(i % 2 ? 'roof' : 'arcade') || pick('street');
+      if (!p) break;
+      const kind = ['eis', 'klebe', 'magnet'][(rnd() * 3) | 0];
+      const mesh = new THREE.Group();
+      const mat = new THREE.MeshStandardMaterial({ color: STONES[kind].color, emissive: STONES[kind].color, emissiveIntensity: 0.4, roughness: 0.4 });
+      for (let k = 0; k < 6; k++) {
+        const s = new THREE.Mesh(new THREE.IcosahedronGeometry(0.22, 0), mat);
+        s.position.set((Math.random() - 0.5) * 0.6, 0.2 + (k > 3 ? 0.25 : 0), (Math.random() - 0.5) * 0.6);
+        s.castShadow = true;
+        mesh.add(s);
+      }
+      mesh.position.copy(p);
+      this.scene.add(mesh);
+      this.pickups.push({ mesh, pos: p, stone: kind, amount: 5 });
+    }
+    this.stone = 'kiesel';
+    this.wheelOpen = false;
 
     this.state = 'playing';
     this.ui.hideAll();
@@ -282,6 +309,27 @@ class Game {
   // ---------------- Spiel-Update ----------------
   updatePlaying(dt, inp) {
     const P = this.player;
+    // Steinrad: D-Pad unten / V halten, Stick bzw. Pfeile wählen, loslassen übernimmt. Zeitlupe.
+    if (inp.wheel && P.alive && this.weapon === 'sling') {
+      if (!this.wheelOpen) { this.wheelOpen = true; this.wheelSel = this.stone; this.wheelVec = { x: 0, y: 0 }; this.audio.click(); }
+      this.wheelVec.x = this.wheelVec.x * 0.7 + inp.wheelX;
+      this.wheelVec.y = this.wheelVec.y * 0.7 + inp.wheelY;
+      const vx = this.wheelVec.x, vy = this.wheelVec.y;
+      if (Math.hypot(vx, vy) > 0.5) {
+        // oben = Kiesel, rechts = Eis, unten = Klebe, links = Magnet
+        const a = Math.atan2(vx, -vy);
+        const idx = ((Math.round(a / (Math.PI / 2)) % 4) + 4) % 4;
+        const sel = STONE_ORDER[idx];
+        if (sel !== this.wheelSel) { this.wheelSel = sel; this.audio.click(); }
+      }
+      dt *= 0.25;
+      inp = { ...inp, lookX: 0, lookY: 0, mouseLookX: 0, mouseLookY: 0, fire: this.fireHeld, jump: false };
+    } else if (this.wheelOpen) {
+      this.wheelOpen = false;
+      const s = this.wheelSel;
+      if (s === 'kiesel' || this.save.stones[s] > 0) { this.stone = s; this.ui.toast(`${STONES[s].icon} ${STONES[s].name}`, 1); }
+      else this.ui.toast(`Keine ${STONES[s].name}e – Shop oder Steinhaufen suchen`, 1.6);
+    }
     this.levelTime += dt;
     if (inp.pause) { this.pause(); return; }
     if (inp.toggleMusic) { this.save.music = !this.save.music; this.audio.setMusic(this.save.music); this.persist(); this.ui.toast(`Musik ${this.save.music ? 'an' : 'aus'}`); }
@@ -396,12 +444,17 @@ class Game {
               // 8 Treffer = 1 Sekunde Dauerfeuer
               dmg = c.maxHp / AR_HITS_TO_POP + 1e-4;
             } else {
-              dmg = p.damage;
-              if (p.curve !== 0 && Math.abs(p.curve) > 0.2) { dmg *= 1.25; this.ui.toast('Kurvenschuss! ×1.25', 1); }
+              // Normale Wichtel: 5 Schüsse (Level-1-Stein) bzw. 3 (Level-2-Stein).
+              // Bosse: ca. 50 bzw. 20 Schüsse, verteilt auf ihre Luftkammern.
+              const lvl = this.save.stonePower > 0 ? 1 : 0;
+              const shots = e.isBoss ? Math.max(1, Math.round(SLING_SHOTS.boss[lvl] / e.chambers.length)) : SLING_SHOTS.normal[lvl];
+              dmg = c.maxHp / shots + 1e-4;
+              if (p.curve !== 0 && Math.abs(p.curve) > 0.2) this.ui.toast('Kurvenschuss!', 1);
               else if (far > 55) this.ui.toast(`Weitschuss! ${Math.round(far)} m`, 1);
-              dmg = Math.max(0.25, Math.round(dmg * 4) / 4);
             }
             e.applyHit(c, dmg, p.vel);
+            if (e.alive && p.stone === 'eis') { e.frozenT = e.isBoss ? FREEZE_BOSS_T : FREEZE_T; this.ui.toast('Eingefroren! 🧊', 1); this.particles.puff(p.pos, new THREE.Vector3(0, 1, 0), 0.6, 0.6, '#d8f6ff'); }
+            if (e.alive && p.stone === 'klebe') { e.slowT = STICKY_T; this.ui.toast('Klebt! 🍯', 1); }
             return true;
           }
         }
@@ -434,6 +487,17 @@ class Game {
       if (h.taken) continue;
       h.mesh.rotation.y += dt * 2;
       h.mesh.position.y = h.pos.y + Math.sin(this.time * 3 + h.pos.x) * 0.15;
+      if (h.stone) {
+        if (P.alive && h.pos.distanceTo(P.pos) < 1.8) {
+          h.taken = true;
+          this.scene.remove(h.mesh);
+          this.save.stones[h.stone] += h.amount;
+          this.persist();
+          this.audio.pickup();
+          this.ui.toast(`+${h.amount} ${STONES[h.stone].icon} ${STONES[h.stone].name}e`, 1.5);
+        }
+        continue;
+      }
       if (P.alive && h.pos.distanceTo(P.pos) < 1.8 && P.hearts < P.maxHearts) {
         h.taken = true;
         this.scene.remove(h.mesh);
@@ -453,7 +517,7 @@ class Game {
       stars: this.save.stars, enemiesLeft: this.enemies.filter((e) => e.alive && !e.isBoss).length, time: this.levelTime,
       boss: bossAlive ? { name: this.level.bossName, hearts: this.boss.hearts, max: this.boss.maxHearts } : null,
       tension: this.weapon === 'sling' ? this.tension : Math.max(0, 1 - this.sniperCd / SNIPER_CD), curve: this.curve,
-      ammo: this.weapon === 'sling' ? null : this.save.ammo, weapon: this.weapon, dmg: stoneDamage(this.save),
+      ammo: this.weapon === 'sling' ? null : this.save.ammo, stone: this.stone, stoneCount: this.stone === 'kiesel' ? null : this.save.stones[this.stone], stones: this.save.stones, wheel: this.wheelOpen ? this.wheelSel : null, weapon: this.weapon, dmg: this.save.stonePower > 0 ? 2 : 1,
       scope, battery: P.balloon ? P.balloon.battery : null, prompt, device: this.input.lastDevice,
     });
   }
@@ -483,9 +547,34 @@ class Game {
     const { origin, vel, curve } = this.launchParams(t);
     const p = this.projectiles.spawn('player', origin, vel, curve);
     p.damage = stoneDamage(this.save) * (0.6 + 0.9 * t);
+    if (this.stone !== 'kiesel') {
+      if (this.save.stones[this.stone] > 0) {
+        this.save.stones[this.stone]--;
+        this.ammoDirty = true;
+        this.projectiles.setStone(p, this.stone);
+      }
+      if (this.save.stones[this.stone] <= 0) { this.ui.toast(`${STONES[this.stone].name}e leer – zurück zum Kiesel`, 1.4); this.stone = 'kiesel'; }
+    }
     this.audio.shoot(t);
     this.input.rumble(0.2, 0.5, 90);
     this.cam.shake = 0.15;
+  }
+
+  // Magnetstein: nächstes Ziel vor dem Stein
+  magnetTarget(p) {
+    let best = null, bd = MAGNET_RANGE * MAGNET_RANGE;
+    const dir = p.vel.clone().normalize();
+    const w = new THREE.Vector3();
+    for (const e of this.enemies) {
+      if (!e.alive) continue;
+      for (const c of e.chambers) {
+        if (!c.alive) continue;
+        e.chamberWorld(c, w);
+        const d = w.distanceToSquared(p.pos);
+        if (d < bd && w.clone().sub(p.pos).normalize().dot(dir) > 0.35) { bd = d; best = w.clone(); }
+      }
+    }
+    return best;
   }
 
   useAmmo() {

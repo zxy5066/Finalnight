@@ -44,7 +44,7 @@ bool UFNGameInstance::ShopAvailable(EFNShopItem Item) const
 	case EFNShopItem::AR: return !Save->bAR;
 	case EFNShopItem::Ammo: return Save->bSniper || Save->bAR;
 	case EFNShopItem::Heart: return Save->ExtraHearts < FNLevels::MaxExtraHearts;
-	case EFNShopItem::Stone: return Save->StonePower < FNLevels::MaxUpgrade;
+	case EFNShopItem::Stone: return Save->StonePower == 0;
 	}
 	return false;
 }

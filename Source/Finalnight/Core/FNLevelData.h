@@ -18,7 +18,8 @@ namespace FNLevels
 	constexpr int32 ARCost = 1000;
 	constexpr int32 LevelClearStars = 50;    // pro gewonnenem Level
 	inline int32 HeartCost(int32 Owned) { return 15 * (Owned + 1); }
-	inline int32 StoneCost(int32 Lvl) { return 20 * (Lvl + 1); }
+	constexpr int32 Level2StoneCost = 100;   // Level-2-Steine (einmalig)
+	inline int32 StoneCost(int32) { return Level2StoneCost; }
 	constexpr int32 MaxExtraHearts = 14;     // 6 + 14 = 20
 	constexpr int32 MaxUpgrade = 8;
 	inline float StoneDamage(int32 Lvl) { return 1.f + 0.5f * Lvl; }

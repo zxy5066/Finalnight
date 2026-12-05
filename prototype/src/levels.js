@@ -106,10 +106,10 @@ export function levelDef(L) {
 const KEY = 'finalnight-save-v1';
 
 export function loadSave() {
-  const def = { unlocked: 1, stars: 0, sniper: false, ar: false, ammo: 0, extraHearts: 0, stonePower: 0, sniperPower: 0, best: {}, music: true, totalStars: 0 };
+  const def = { unlocked: 1, stars: 0, sniper: false, ar: false, ammo: 0, stones: { eis: 0, klebe: 0, magnet: 0 }, extraHearts: 0, stonePower: 0, sniperPower: 0, best: {}, music: true, totalStars: 0 };
   try {
     const s = JSON.parse(localStorage.getItem(KEY) || '{}');
-    return { ...def, ...s };
+    return { ...def, ...s, stones: { ...def.stones, ...(s.stones || {}) } };
   } catch (e) { return def; }
 }
 
@@ -134,14 +134,29 @@ export const SHOP = [
     cost: () => 200, level: (s) => `Vorrat ${s.ammo}`, can: (s) => s.sniper || s.ar, buy: (s) => { s.ammo += 1000; },
   },
   {
+    id: 'eis', name: 'Eissteine ×20', icon: '🧊',
+    desc: 'Friert getroffene Wichtel 2 s ein (Bosse 1 s): keine Bewegung, kein Wurf.',
+    cost: () => 40, level: (s) => `Vorrat ${s.stones.eis}`, can: () => true, buy: (s) => { s.stones.eis += 20; },
+  },
+  {
+    id: 'klebe', name: 'Klebesteine ×20', icon: '🍯',
+    desc: 'Harz klebt: Wichtel laufen und werfen 6 s lang nur halb so schnell.',
+    cost: () => 30, level: (s) => `Vorrat ${s.stones.klebe}`, can: () => true, buy: (s) => { s.stones.klebe += 20; },
+  },
+  {
+    id: 'magnet', name: 'Magnetsteine ×20', icon: '🧲',
+    desc: 'Lenken im Flug ins nächste Ziel ein – praktisch gegen Flitzer.',
+    cost: () => 50, level: (s) => `Vorrat ${s.stones.magnet}`, can: () => true, buy: (s) => { s.stones.magnet += 20; },
+  },
+  {
     id: 'heart', name: 'Herzcontainer', icon: '❤️',
     desc: '+1 maximales Herz (max. 20 Herzen).',
     cost: (s) => 15 * (s.extraHearts + 1), level: (s) => `${6 + s.extraHearts}/20`, can: (s) => s.extraHearts < 14, buy: (s) => { s.extraHearts++; },
   },
   {
-    id: 'stone', name: 'Härtere Steine', icon: '🪨',
-    desc: '+½ Schaden für die Steinschleuder.',
-    cost: (s) => 20 * (s.stonePower + 1), level: (s) => `Stufe ${s.stonePower}/8`, can: (s) => s.stonePower < 8, buy: (s) => { s.stonePower++; },
+    id: 'stone', name: 'Level-2-Steine', icon: '🪨',
+    desc: 'Wichtel platzen nach 3 statt 5 Schüssen, Bosse nach ca. 20 statt 50 (gilt auch für Eis-, Klebe-, Magnetsteine).',
+    cost: () => 100, owned: (s) => s.stonePower > 0, can: (s) => s.stonePower === 0, buy: (s) => { s.stonePower = 1; },
   },
 ];
 

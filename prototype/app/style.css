@@ -78,3 +78,13 @@ canvas#game { position: fixed; inset: 0; width: 100%; height: 100%; display: blo
 .scope .dot { position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px; border-radius: 50%; background: #ff2e63; }
 .hurt { position: absolute; inset: 0; background: radial-gradient(circle, transparent 50%, rgba(255,120,160,0.55)); opacity: 0; transition: opacity 0.15s; }
 .mini { position: absolute; left: 22px; bottom: 26px; font-size: 14px; opacity: 0.85; text-shadow: 0 1px 0 rgba(0,0,0,0.5); }
+
+/* Steinrad */
+.wheel { position: absolute; left: 50%; top: 50%; width: 380px; height: 380px; margin: -190px 0 0 -190px; border-radius: 50%; background: rgba(10,30,60,0.55); border: 3px solid rgba(255,255,255,0.7); display: none; }
+.wheel .seg { position: absolute; width: 120px; text-align: center; font-weight: 800; text-shadow: 0 2px 0 rgba(0,0,0,0.5); padding: 8px; border-radius: 16px; }
+.wheel .seg .ic { font-size: 40px; }
+.wheel .seg .ct { font-size: 15px; opacity: 0.9; }
+.wheel .s0 { left: 130px; top: 10px; } .wheel .s1 { right: 6px; top: 125px; } .wheel .s2 { left: 130px; bottom: 10px; } .wheel .s3 { left: 6px; top: 125px; }
+.wheel .seg.sel { background: rgba(255,231,76,0.9); color: #1d3557; text-shadow: none; transform: scale(1.12); }
+.wheel .seg.empty { opacity: 0.4; }
+.wheel .hub { position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%); font-size: 15px; opacity: 0.8; }

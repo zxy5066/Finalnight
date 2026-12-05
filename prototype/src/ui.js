@@ -1,4 +1,5 @@
 import { LEVEL_COUNT, SHOP, levelDef } from './levels.js';
+import { STONES, STONE_ORDER } from './stones.js';
 
 const $ = (html) => { const d = document.createElement('div'); d.innerHTML = html.trim(); return d.firstChild; };
 
@@ -168,6 +169,7 @@ export class UI {
         <span>Kurve links / rechts spannen</span><span>LB / RB halten</span><span>Q / E, Mausrad</span>
         <span>Kurve zurücksetzen</span><span>Rechter Stick drücken</span><span>R</span>
         <span>Waffe wechseln</span><span>D-Pad ↑</span><span>1 / 2 / 3 / Tab</span>
+        <span>Steinrad (Steinsorte)</span><span>D-Pad ↓ halten + rechter Stick</span><span>V halten + Pfeile/Maus</span>
         <span>Ballon ein-/aussteigen</span><span>Y</span><span>F</span>
         <span>Ballon steigen / sinken</span><span>A / B</span><span>Leertaste / C</span>
         <span>Pause</span><span>Menü-Taste</span><span>Esc / P</span>
@@ -224,6 +226,7 @@ export class UI {
         <div class="gauge"><div class="clabel">Kurve</div><div class="bar"><div class="cfill"></div><div class="mid"></div></div></div>
       </div>
       <div class="battery"><div>🎈 Laubbläser-Akku</div><div class="bar"><div class="fill"></div></div></div>
+      <div class="wheel">${STONE_ORDER.map((k, i) => `<div class="seg s${i}" data-k="${k}"><div class="ic">${STONES[k].icon}</div><div class="nm">${STONES[k].name}</div><div class="ct"></div></div>`).join('')}<div class="hub">Steinrad</div></div>
       <div class="prompt"></div>
       <div class="toast"></div>
       <div class="banner"><div class="t1"></div><div class="t2"></div><div class="t3"></div></div>
@@ -236,7 +239,7 @@ export class UI {
       boss: q('.bossbar'), bname: q('.bname'), bfill: q('.bossbar .fill'), tfill: q('.tfill'), cfill: q('.cfill'), clabel: q('.clabel'),
       weapon: q('.weapon'), battery: q('.battery'), bat: q('.battery .fill'), prompt: q('.prompt'), toast: q('.toast'),
       banner: q('.banner'), b1: q('.banner .t1'), b2: q('.banner .t2'), b3: q('.banner .t3'), scope: q('.scope'), hurt: q('.hurt'),
-      cross: q('.cross'), mini: q('.mini'), aim: q('.aimbox'),
+      cross: q('.cross'), mini: q('.mini'), aim: q('.aimbox'), wheel: q('.wheel'), segs: [...this.hud.querySelectorAll('.wheel .seg')],
     };
     this._lastHearts = '';
   }
@@ -286,8 +289,17 @@ export class UI {
     h.cfill.style.width = `${Math.abs(c) * 50}%`;
     h.cfill.style.background = c < 0 ? '#8ecae6' : '#ffd166';
     h.clabel.textContent = c === 0 ? 'Kurve: gerade' : `Kurve: ${c < 0 ? '◀ links' : 'rechts ▶'} ${Math.round(Math.abs(c) * 100)}%`;
-    h.weapon.textContent = (st.weapon === 'sniper' ? '🎯 Sniper (Kopf 1 · Bauch 2 · Bein 5)' : st.weapon === 'ar' ? '⚡ AR (1 s draufhalten)' : `🪃 Schleuder (${st.dmg} ❤)`) + (st.ammo !== null ? ` · 📦 ${st.ammo}` : '');
+    h.weapon.textContent = (st.weapon === 'sniper' ? '🎯 Sniper (Kopf 1 · Bauch 2 · Bein 5)' : st.weapon === 'ar' ? '⚡ AR (1 s draufhalten)' : `🪃 Schleuder (Level-${st.dmg}-Stein)`) + (st.ammo !== null ? ` · 📦 ${st.ammo}` : '') + (st.weapon === 'sling' ? ` · ${STONES[st.stone].icon} ${STONES[st.stone].name}${st.stoneCount !== null ? ' ×' + st.stoneCount : ''}` : '');
     h.cfill.parentElement.parentElement.style.opacity = st.weapon === 'sling' ? 1 : 0.35;
+    h.wheel.style.display = st.wheel ? 'block' : 'none';
+    if (st.wheel) {
+      for (const el of h.segs) {
+        const k = el.dataset.k;
+        el.classList.toggle('sel', k === st.wheel);
+        el.classList.toggle('empty', k !== 'kiesel' && st.stones[k] <= 0);
+        el.querySelector('.ct').textContent = k === 'kiesel' ? '∞' : `×${st.stones[k]}`;
+      }
+    }
     h.scope.style.display = st.scope ? 'block' : 'none';
     h.cross.style.display = st.scope ? 'none' : 'block';
     h.aim.style.display = st.scope ? 'none' : 'flex';
