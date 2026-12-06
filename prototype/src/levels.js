@@ -3,58 +3,59 @@ export const LEVEL_COUNT = 50;
 
 const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII'];
 
+// Schauplätze in Basel. Koordinaten in Metern ab Mittlerer Brücke (x = Osten, z = Süden),
+// beim Levelstart auf die nächste echte Strasse gesetzt.
 const THEMES = [
   {
-    name: 'Kramgasse', boss: 'Wichtelhauptmann Bruno',
-    intro: 'Die Wichtel haben die Kramgasse besetzt. Lass ihre Gummi-Rüstungen platzen!',
-    start: [-235, 0, -Math.PI / 2], region: { x: [-215, -70] }, spots: ['street', 'street', 'arcade'],
-    bossAt: { spot: [-85, 0, 0], mode: 'walk' },
+    name: 'Marktplatz', boss: 'Rathaus-Ruedi',
+    intro: 'Die Wichtel haben den Marktplatz vor dem roten Rathaus besetzt. Lass ihre Gummi-Rüstungen platzen!',
+    start: [-20, 120], region: { c: [-40, 250], r: 230 }, spots: ['street', 'street', 'square'],
+    bossAt: { near: [-38, 254] },
   },
   {
-    name: 'Lauben-Labyrinth', boss: 'Laubenlurch Lotti',
-    intro: 'Unter den Lauben verstecken sie sich hinter den Pfeilern. Tipp: Kurvenschuss mit LB/RB!',
-    start: [-235, 0, -Math.PI / 2], region: { x: [-140, 60] }, spots: ['arcade', 'arcade', 'street'],
-    bossAt: { spot: [20, 0, 12.5], mode: 'walk' },
+    name: 'Mittlere Brücke', boss: 'Brückenwart Bänz',
+    intro: 'Auf der Mittleren Brücke wird es eng. Fällst du in den Rhein – schwimmen geht!',
+    start: [-60, 160], region: { c: [0, 0], r: 260 }, spots: ['bridge', 'bank', 'street'],
+    bossAt: { near: [0, 0], bridge: true },
   },
   {
-    name: 'Über den Dächern', boss: 'Dachdecker Dario',
+    name: 'Über den Dächern der Altstadt', boss: 'Dachdecker Dario',
     intro: 'Späher auf den Dächern! Spring über die Trampoline nach oben.',
-    start: [-235, 0, -Math.PI / 2], region: { x: [-210, 120] }, spots: ['roof', 'roof', 'street'],
-    bossAt: { roof: [-20, 80], mode: 'static' }, forceSpaeher: 3,
+    start: [-60, 200], region: { c: [-150, 260], r: 260 }, spots: ['roof', 'roof', 'street'],
+    bossAt: { near: [-200, 300] }, forceSpaeher: 3,
   },
   {
-    name: 'Zytglogge', boss: 'Uhrwerk-Ueli',
-    intro: 'Der Boss thront oben auf der Zytglogge. Ziele im hohen Bogen!',
-    start: [-120, 0, -Math.PI / 2], region: { x: [-110, 30] }, spots: ['street', 'arcade', 'roof'],
-    bossAt: { spot: [-60, 34, 0], mode: 'static' },
+    name: 'Münsterhügel', boss: 'Münster-Mönch Max',
+    intro: 'Auf dem Münsterplatz hoch über dem Rhein wartet der Boss vor dem roten Münster.',
+    start: [120, 330], region: { c: [300, 430], r: 230 }, spots: ['street', 'square', 'roof'],
+    bossAt: { near: [260, 460] },
   },
   {
-    name: 'Aare-Bootsfahrt', boss: 'Kapitän Käthi',
-    intro: 'Der Boss treibt im Gummiboot auf der Aare. Schnapp dir den Ballon!',
-    start: [-30, 0, Math.PI], region: { x: [-160, 120] }, spots: ['bank', 'bridge', 'bank'],
-    bossAt: { boat: { side: 95, sMin: -160, sMax: 200 }, mode: 'boat' }, balloons: [[-30, 30]],
+    name: 'Rheinufer Kleinbasel', boss: 'Kapitänin Käthi',
+    intro: 'Am Kleinbasler Rheinufer wimmelt es von Wichteln. Schnapp dir den Ballon mit Bordgeschütz!',
+    start: [-40, -60], region: { c: [60, -130], r: 320 }, spots: ['bank', 'street', 'bridge'],
+    bossAt: { near: [200, -120] }, balloon: true,
   },
   {
-    name: 'Brückenschlacht', boss: 'Brückenwart Bänz',
-    intro: 'Auf den Brücken wird es eng. Pass auf, dass du nicht in die Aare fällst – oder doch, schwimmen geht!',
-    start: [228, 0, -Math.PI / 2], region: { x: [-140, 400] }, spots: ['bridge', 'bridge', 'bank', 'street'],
-    bossAt: { spot: [345, 0.05, 0], mode: 'walk' },
+    name: 'Spalentor', boss: 'Torwächter Toni',
+    intro: 'Beim Spalentor, dem alten Stadttor, hat sich eine ganze Wichtel-Armee verschanzt.',
+    start: [-330, 160], region: { c: [-480, 190], r: 250 }, spots: ['street', 'roof', 'street'],
+    bossAt: { near: [-530, 200] },
   },
   {
-    name: 'Luftschiff-Alarm', boss: 'Zeppelin-Zita',
-    intro: 'Ein Gummi-Luftschiff kreist über der Altstadt! Steig in den Heissluftballon.',
-    start: [-235, 0, -Math.PI / 2], region: { x: [-200, 160] }, spots: ['roof', 'street', 'tower'],
-    bossAt: { fly: { center: [-20, 0], r: 70, h: 42 }, mode: 'fly' }, balloons: [[-215, 0], [88, 0]],
+    name: 'Barfi & Tinguely', boss: 'Fasnachts-Fritz',
+    intro: 'Rund um den Barfüsserplatz und den Tinguely-Brunnen tobt die Wichtel-Fasnacht.',
+    start: [20, 480], region: { c: [80, 640], r: 230 }, spots: ['square', 'street', 'roof'],
+    bossAt: { near: [100, 680] }, balloon: true,
   },
   {
-    name: 'Münster-Finale', boss: 'Gummikönig Kuno',
-    intro: 'Das grosse Fest auf dem Münsterplatz. Der König ruft ständig Verstärkung!',
-    start: [-20, 0, -Math.PI / 2], region: { x: [0, 150] }, spots: ['street', 'square', 'roof', 'arcade'],
-    bossAt: { spot: [52, 0, 55], mode: 'walk', minions: true }, bonusChambers: 1,
+    name: 'Messe-Finale', boss: 'Gummikönig Kuno',
+    intro: 'Das grosse Finale in Kleinbasel bis zur Messe. Der König ruft ständig Verstärkung!',
+    start: [380, -120], region: { c: [650, -240], r: 320 }, spots: ['street', 'square', 'roof'],
+    bossAt: { near: [860, -320], minions: true }, bonusChambers: 1,
   },
 ];
 
-const BALLOON_PARKING = [[-290, 20], [88, 0], [-30, 30], [380, 25]];
 
 // Wie stark die Gegner im Level L sind.
 export function scaling(L) {
@@ -78,12 +79,7 @@ export function levelDef(L) {
   if (L >= 4) types.push('spaeher');
   if (L >= 6) types.push('dicker');
   const chambers = Math.min(6, 3 + Math.floor((round - 1) / 2) + (th.bonusChambers || 0) + (ti === 2 || ti === 3 ? 1 : 0));
-  let balloons = th.balloons ? th.balloons.slice() : [];
-  if (!balloons.length && L % 3 === 0) {
-    // nächster Parkplatz zum Start
-    const [sx, sz] = th.start;
-    balloons = [BALLOON_PARKING.slice().sort((a, b) => Math.hypot(a[0] - sx, a[1] - sz) - Math.hypot(b[0] - sx, b[1] - sz))[0]];
-  }
+  const balloon = !!th.balloon || L % 3 === 0;
   return {
     L, theme: ti, round,
     name: `${th.name}${round > 1 ? ' ' + ROMAN[Math.min(round, 7)] : ''}`,
@@ -97,7 +93,7 @@ export function levelDef(L) {
     types,
     forceSpaeher: th.forceSpaeher || 0,
     boss: { ...th.bossAt, chambers },
-    balloons,
+    balloon,
     hearts: 2 + Math.floor(L / 10),
     seed: L * 7919,
   };

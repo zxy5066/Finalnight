@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { Input } from './input.js';
 import { Audio } from './audio.js';
 import { World } from './world.js';
+import BASEL from './basel-data.json';
 import { Particles } from './particles.js';
 import { Projectiles, AimPreview, MIN_SPEED, MAX_SPEED, G_PROJ } from './projectiles.js';
 import { Player, SWING_T } from './player.js';
@@ -52,7 +53,8 @@ class Game {
     this.input = new Input(canvas);
     this.audio = new Audio();
     this.audio.musicOn = this.save.music;
-    this.world = new World(this.scene);
+    // Probedaten (synthetic) -> noch das alte Bern-Modell verwenden
+    this.world = new World(this.scene, BASEL.synthetic ? null : BASEL);
     this.particles = new Particles(this.scene);
     this.projectiles = new Projectiles(this.scene, this.world, this.particles, this.audio);
     this.preview = new AimPreview(this.scene);
@@ -177,8 +179,16 @@ class Game {
     this.scaling = scaling(L);
     const rnd = seeded(def.seed);
     const W = this.world;
-    const [sx, sz, syaw] = def.start;
-    const start = new THREE.Vector3(sx, W.collision.groundAt(sx, sz, 5, 6).h, sz);
+    // Nächster echter Strassenpunkt zu einer Kartenposition
+    const nearest = (x, z, list = W.spots.street) => {
+      let best = null, bd = Infinity;
+      for (const p of list) { const d = (p.x - x) ** 2 + (p.z - z) ** 2; if (d < bd) { bd = d; best = p; } }
+      return best ? best.clone() : new THREE.Vector3(x, 0, z);
+    };
+    const start = nearest(def.start[0], def.start[1]);
+    start.y = W.collision.groundAt(start.x, start.z, 5, 6).h;
+    const rc = def.region.c;
+    const syaw = Math.atan2(-(rc[0] - start.x), -(rc[1] - start.z));
     this.player.maxHearts = 6 + this.save.extraHearts;
     this.player.reset(start, syaw + Math.PI);
     this.player.model.visible = true;
@@ -189,7 +199,7 @@ class Game {
     this.winT = 0; this.loseT = 0;
 
     // Gegner verteilen
-    const inRegion = (p) => p.x >= def.region.x[0] && p.x <= def.region.x[1];
+    const inRegion = (p) => Math.hypot(p.x - rc[0], p.z - rc[1]) <= def.region.r;
     const used = [];
     const pick = (cat) => {
       const list = (W.spots[cat] || []).filter((p) => inRegion(p) && p.distanceTo(start) > 30 && used.every((u) => u.distanceTo(p) > 7));
@@ -218,24 +228,18 @@ class Game {
 
     // Boss
     const b = def.boss;
-    let bp, bopts = { mode: b.mode, chambers: b.chambers, minions: !!b.minions };
-    if (b.spot) bp = new THREE.Vector3(b.spot[0], b.spot[1], b.spot[2]);
-    else if (b.roof) {
-      const roofs = W.spots.roof.filter((p) => p.x > b.roof[0] && p.x < b.roof[1] && Math.abs(p.z) < 40);
-      bp = roofs.sort((a, c) => c.y - a.y)[0].clone();
-    } else if (b.boat) { bp = new THREE.Vector3(0, 0, b.boat.side); Object.assign(bopts, b.boat, { riverS: (b.boat.sMin + b.boat.sMax) / 2 }); }
-    else if (b.fly) { bp = new THREE.Vector3(b.fly.center[0], b.fly.h, b.fly.center[1]); Object.assign(bopts, { flyR: b.fly.r, flyH: b.fly.h }); }
-    // Alle Bosse kämpfen im Nahkampf: Boss auf Boot/Luftschiff/Turm steht auf der nächsten Strasse
-    if (b.mode !== 'walk') {
-      const near = W.spots.street.slice().sort((p, q) => Math.hypot(p.x - bp.x, p.z - bp.z) - Math.hypot(q.x - bp.x, q.z - bp.z))[0];
-      bp = near.clone();
-      bopts = { mode: 'walk', chambers: b.chambers, minions: !!b.minions };
-    }
+    // Alle Bosse kämpfen zu Fuss im Nahkampf, auf der nächsten Strasse (oder Brücke)
+    const bp = nearest(b.near[0], b.near[1], b.bridge && W.spots.bridge.length ? W.spots.bridge : W.spots.street);
+    const bopts = { mode: 'walk', chambers: b.chambers, minions: !!b.minions };
     bp.y = W.collision.groundAt(bp.x, bp.z, bp.y + 2, 3).h;
     this.boss = this.spawnEnemy('boss', bp, bopts);
 
     // Ballons
-    def.balloons.forEach(([x, z], i) => this.balloons.push(new Balloon(this, x, z, i)));
+    if (def.balloon) {
+      const bs = W.spots.street.filter((p) => { const d = p.distanceTo(start); return d > 12 && d < 60; });
+      const p = bs.length ? bs[0] : start.clone().add(new THREE.Vector3(8, 0, 0));
+      this.balloons.push(new Balloon(this, p.x, p.z, L));
+    }
 
     // Herzen zum Einsammeln
     for (let i = 0; i < def.hearts; i++) {

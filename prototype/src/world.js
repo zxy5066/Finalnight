@@ -2,6 +2,10 @@ import * as THREE from 'three';
 import { GeoBuilder } from './geobuilder.js';
 import { Collision, Collider } from './collision.js';
 import * as TX from './textures.js';
+import { BaselMap, buildBasel, baselCurrent } from './basel.js';
+
+// Aktive Karte: Basel (echte OSM-Daten) oder das alte Bern-Modell
+let MAP = null;
 
 // ---------- Geografie: Altstadt-Halbinsel in der Aareschlaufe ----------
 // x = Ost, z = Süd. Die Aare fliesst als "U" um die Halbinsel: Nordarm z=-95, Südarm z=+95,
@@ -22,6 +26,7 @@ export function insidePeninsula(x, z) {
 function smooth(t) { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); }
 
 export function terrainHeight(x, z) {
+  if (MAP) return MAP.height(x, z);
   const d = riverDist(x, z);
   let h;
   if (d < 12) h = -9;
@@ -35,6 +40,7 @@ export function terrainHeight(x, z) {
 
 // Strömung der Aare (für Schwimmen / treibende Gegner)
 export function currentAt(x, z) {
+  if (MAP) return baselCurrent(x, z);
   if (x <= LOOP_X) return z > 0 ? [2, 0] : [-2, 0];
   const dx = x - LOOP_X, dz = z, l = Math.hypot(dx, dz) || 1;
   return [(-dz / l) * 2 * -1, (dx / l) * 2 * -1];
@@ -50,8 +56,10 @@ const ROOF_TINTS = ['#ffffff', '#f0d8d0', '#e6c4b4', '#ffe8de', '#d8b8a8'];
 const CHEERFUL = ['#ff5964', '#ffe74c', '#38618c', '#35a7ff', '#6bf178', '#ff9f1c', '#c77dff', '#ff70a6'];
 
 export class World {
-  constructor(scene) {
+  constructor(scene, data = null) {
     this.scene = scene;
+    MAP = data ? new BaselMap(data) : null;
+    this.map = MAP;
     this.collision = new Collision(terrainHeight);
     this.spots = { street: [], arcade: [], roof: [], bridge: [], bank: [], square: [], tower: [] };
     this.trampolines = [];
@@ -71,14 +79,19 @@ export class World {
     this.b = { facade: new GeoBuilder(), shop: new GeoBuilder(), roof: new GeoBuilder(), stone: new GeoBuilder() };
 
     this.buildSky();
-    this.buildTerrain();
-    this.buildTown();
-    this.buildTowers();
-    this.buildMuenster();
-    this.buildBridges();
-    this.buildFountainsAndProps();
-    this.buildOuterHouses();
-    this.buildTrees();
+    if (MAP) {
+      this.buildWater();
+      buildBasel(this, data, MAP);
+    } else {
+      this.buildTerrain();
+      this.buildTown();
+      this.buildTowers();
+      this.buildMuenster();
+      this.buildBridges();
+      this.buildFountainsAndProps();
+      this.buildOuterHouses();
+      this.buildTrees();
+    }
     this.finishMeshes();
   }
 
@@ -221,6 +234,32 @@ export class World {
     const wu = wgeo.attributes.uv;
     for (let i = 0; i < wu.count; i++) wu.setXY(i, wu.getX(i) * W / 14, wu.getY(i) * D / 14);
     const water = new THREE.Mesh(wgeo, new THREE.MeshPhongMaterial({ color: '#3cc3c9', map: wt, transparent: true, opacity: 0.88, shininess: 90, specular: '#ffffff' }));
+    water.position.y = WATER_Y;
+    this.scene.add(water);
+  }
+
+  // Rhein-Wasserfläche (Basel)
+  buildWater() {
+    const wc = document.createElement('canvas');
+    wc.width = wc.height = 128;
+    const wg = wc.getContext('2d');
+    wg.fillStyle = '#ffffff'; wg.fillRect(0, 0, 128, 128);
+    for (let i = 0; i < 60; i++) {
+      wg.strokeStyle = `rgba(160,220,230,${0.3 + Math.random() * 0.4})`;
+      wg.lineWidth = 1 + Math.random() * 2;
+      const y = Math.random() * 128, x = Math.random() * 128;
+      wg.beginPath(); wg.moveTo(x, y); wg.quadraticCurveTo(x + 10, y - 3, x + 22, y); wg.stroke();
+    }
+    const wt = new THREE.CanvasTexture(wc);
+    wt.wrapS = wt.wrapT = THREE.RepeatWrapping;
+    wt.colorSpace = THREE.SRGBColorSpace;
+    this.waterTex = wt;
+    const W = 6000;
+    const wgeo = new THREE.PlaneGeometry(W, W);
+    wgeo.rotateX(-Math.PI / 2);
+    const wu = wgeo.attributes.uv;
+    for (let i = 0; i < wu.count; i++) wu.setXY(i, wu.getX(i) * W / 14, wu.getY(i) * W / 14);
+    const water = new THREE.Mesh(wgeo, new THREE.MeshPhongMaterial({ color: '#3fa7b5', map: wt, transparent: true, opacity: 0.9, shininess: 90, specular: '#ffffff' }));
     water.position.y = WATER_Y;
     this.scene.add(water);
   }
@@ -733,6 +772,7 @@ export class World {
   }
 
   isInWater(x, y, z) {
+    if (MAP) return y < WATER_Y + 0.1 && MAP.isWater(x, z);
     return y < WATER_Y + 0.1 && riverDist(x, z) < 17;
   }
 }

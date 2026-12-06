@@ -25,6 +25,47 @@ export class Collider {
   }
 }
 
+// Beliebiger Grundriss (z. B. echte Basler Häuser): flaches Dach auf Höhe maxY.
+// pts = [x0, z0, x1, z1, ...]
+export class PolyCollider extends Collider {
+  constructor(pts, minY, maxY, opts = {}) {
+    let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
+    for (let i = 0; i < pts.length; i += 2) {
+      x0 = Math.min(x0, pts[i]); x1 = Math.max(x1, pts[i]);
+      z0 = Math.min(z0, pts[i + 1]); z1 = Math.max(z1, pts[i + 1]);
+    }
+    super(x0, minY, z0, x1, maxY, z1, opts);
+    this.poly = pts;
+  }
+
+  containsXZ(x, z, m = 0) {
+    if (x < this.minX - m || x > this.maxX + m || z < this.minZ - m || z > this.maxZ + m) return false;
+    const p = this.poly, n = p.length;
+    let inside = false;
+    for (let i = 0, j = n - 2; i < n; j = i, i += 2) {
+      const xi = p[i], zi = p[i + 1], xj = p[j], zj = p[j + 1];
+      if ((zi > z) !== (zj > z) && x < ((xj - xi) * (z - zi)) / (zj - zi) + xi) inside = !inside;
+    }
+    return inside;
+  }
+
+  // Nächster Punkt auf dem Rand -> [x, z]
+  closest(x, z) {
+    const p = this.poly, n = p.length;
+    let bx = p[0], bz = p[1], bd = Infinity;
+    for (let i = 0, j = n - 2; i < n; j = i, i += 2) {
+      const ax = p[j], az = p[j + 1], cx = p[i], cz = p[i + 1];
+      const dx = cx - ax, dz = cz - az;
+      const L = dx * dx + dz * dz || 1e-9;
+      const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / L));
+      const qx = ax + dx * t, qz = az + dz * t;
+      const d = (x - qx) * (x - qx) + (z - qz) * (z - qz);
+      if (d < bd) { bd = d; bx = qx; bz = qz; }
+    }
+    return [bx, bz];
+  }
+}
+
 export class Collision {
   constructor(terrainFn) {
     this.terrain = terrainFn;
@@ -97,6 +138,7 @@ export class Collision {
     for (let iter = 0; iter < 2; iter++) {
       for (const c of list) {
         if (c.tag === 'nocollide') continue;
+        if (c.poly) { if (this.resolvePoly(c, pos, radius, height, vel, stepUp)) headBump = true; continue; }
         const cx = Math.max(c.minX, Math.min(pos.x, c.maxX));
         const cz = Math.max(c.minZ, Math.min(pos.z, c.maxZ));
         let dx = pos.x - cx, dz = pos.z - cz;
@@ -134,6 +176,25 @@ export class Collision {
       }
     }
     return headBump;
+  }
+
+  resolvePoly(c, pos, radius, height, vel, stepUp) {
+    if (pos.x < c.minX - radius || pos.x > c.maxX + radius || pos.z < c.minZ - radius || pos.z > c.maxZ + radius) return false;
+    const feet = pos.y, head = pos.y + height;
+    if (feet >= c.maxY - stepUp || head <= c.minY) return false;
+    const inside = c.containsXZ(pos.x, pos.z);
+    const [qx, qz] = c.closest(pos.x, pos.z);
+    let dx = pos.x - qx, dz = pos.z - qz;
+    const d = Math.hypot(dx, dz);
+    if (!inside && d >= radius) return false;
+    if (vel && vel.y > 0 && inside && c.minY > feet + 0.2 && head - c.minY < 0.6) { pos.y = c.minY - height; vel.y = 0; return true; }
+    if (d < 1e-6) return false;
+    dx /= d; dz /= d;
+    if (inside) { dx = -dx; dz = -dz; }
+    const push = inside ? d + radius : radius - d;
+    pos.x += dx * push; pos.z += dz * push;
+    if (vel) { const vn = vel.x * dx + vel.z * dz; if (vn < 0) { vel.x -= vn * dx; vel.z -= vn * dz; } }
+    return false;
   }
 
   pointBlocked(x, y, z) {
