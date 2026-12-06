@@ -86,6 +86,7 @@ export class UI {
       ['shop', 'Shop'],
       ['controls', 'Steuerung'],
       ['music', `Musik: ${s.music ? 'an' : 'aus'}`],
+      ['autoaim', `🎯 Auto-Aim: ${['aus', 'normal', 'stark'][s.autoAim ?? 1]}`],
       ['fullscreen', 'Vollbild'],
     ];
     if (window.finalnightDesktop) items.push(['quit', 'Beenden']);

@@ -69,7 +69,7 @@ export function levelDef(L) {
 const KEY = 'finalnight-save-v1';
 
 export function loadSave() {
-  const def = { unlocked: 1, stars: 0, sniper: false, ar: false, blitz: false, pistols: false, scythe: false, ear: false, allies: 0, giga: false, fart: false, hsniper: false, rpg: false, ammo: 0, stones: { eis: 0, klebe: 0, magnet: 0 }, extraHearts: 0, stonePower: 0, sniperPower: 0, best: {}, music: true, totalStars: 0 };
+  const def = { unlocked: 1, stars: 0, sniper: false, ar: false, blitz: false, pistols: false, scythe: false, ear: false, allies: 0, giga: false, fart: false, hsniper: false, rpg: false, ammo: 0, stones: { eis: 0, klebe: 0, magnet: 0 }, extraHearts: 0, stonePower: 0, sniperPower: 0, best: {}, music: true, autoAim: 1, totalStars: 0 };
   try {
     const s = JSON.parse(localStorage.getItem(KEY) || '{}');
     return { ...def, ...s, stones: { ...def.stones, ...(s.stones || {}) } };

@@ -15,7 +15,7 @@ import { makeHeart } from './models.js';
 import { STONES, STONE_ORDER, FREEZE_T, FREEZE_BOSS_T, STICKY_T, MAGNET_RANGE } from './stones.js';
 import { setAnchors, LEVEL_COUNT, levelDef, scaling, loadSave, storeSave, stoneDamage, LEVEL_CLEAR_STARS } from './levels.js';
 
-const SNIPER_SPEED = 140, SNIPER_GRAV = 2.5, SNIPER_CD = 1.1;
+const SNIPER_SPEED = 160, SNIPER_GRAV = 0, SNIPER_CD = 1.1;
 const SNIPER_ZONE = { head: 1, body: 0.5, legs: 0.2 };
 const AR_HITS_TO_POP = 8;
 const SWORD_CD = 0.4, SWORD_RANGE = 2.6;
@@ -35,7 +35,7 @@ const HSNIPER_CD = 0.9, HSNIPER_SPEED = 300, HSNIPER_BOSS_SHOTS = 3, RPG_CD = 1.
 const GIGA_BOSS_T = 2, GIGA_CONE = Math.cos(5 * Math.PI / 180), FART_SPEED = 80;
 const EAR_CD = 0.085, EAR_SPEED = 220, EAR_BOSS_SHOTS = 5;
 const SCYTHE_RANGE = 3.3, SCYTHE_DASH_CD = 0.9, SCYTHE_DASH_V = 34, SCYTHE_DASH_T = 0.35;
-const AR_SPEED = 60, AR_GRAV = 9, AR_INTERVAL = 0.125, AR_SPREAD = 0.03;
+const AR_SPEED = 120, AR_GRAV = 0, AR_INTERVAL = 0.125, AR_SPREAD = 0.03;
 
 function seeded(seed) {
   let s = seed >>> 0;
@@ -131,6 +131,7 @@ class Game {
     else if (a === 'shop') { this.ui.shop(() => this.toMenu()); this.menuBack = () => this.toMenu(); }
     else if (a === 'controls') { this.ui.controls(); this.menuBack = () => this.toMenu(); }
     else if (a === 'music') { this.save.music = !this.save.music; this.audio.setMusic(this.save.music); this.persist(); this.ui.mainMenu(); this.ui.nav.i = 4; this.ui.nav.render(); }
+    else if (a === 'autoaim') { this.save.autoAim = ((this.save.autoAim ?? 1) + 1) % 3; this.persist(); this.ui.mainMenu(); this.ui.nav.i = 5; this.ui.nav.render(); this.ui.toast(`Auto-Aim: ${['aus', 'normal', 'stark'][this.save.autoAim]}`, 1.2); }
     else if (a === 'fullscreen') {
       if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(() => {});
     } else if (a === 'quit') { if (window.finalnightDesktop) window.finalnightDesktop.quit(); }
@@ -435,6 +436,8 @@ class Game {
     const aiming = alive && inp.aim && this.weapon !== 'scythe';
     const scope = aiming && (this.weapon === 'sniper' || this.weapon === 'sling' || this.weapon === 'ear' || this.weapon === 'fart' || this.weapon === 'giga' || this.weapon === 'hsniper');
 
+    // Auto-Aim stark: Kamera rastet auf Gegner ein
+    if (alive && !P.balloon && (this.save.autoAim ?? 1) === 2 && (aiming || inp.fire) && this.weapon !== 'sword' && this.weapon !== 'scythe') this.autoAimCam(dt);
     // Schleuder: Antippen = Schuss (gerade Flugbahn)
     if (this.tension) { this.tension = 0; this.audio.stretch(0); }
     this.slingCd = (this.slingCd || 0) - dt;
@@ -690,17 +693,60 @@ class Game {
     return { x: (x + 1) / 2, y: (1 - y) / 2, dist, inside, ang };
   }
 
+  // Zielhilfe je nach Einstellung (Hauptmenü): 0 = aus, 1 = normal (7°), 2 = stark (20°)
+  aimTarget(origin, dir, range = SLING_ASSIST_RANGE, cone = null) {
+    const lvl = this.save.autoAim ?? 1;
+    if (cone === null) cone = [0, 7, 20][lvl];
+    if (!cone) return null;
+    let best = null, bc = Math.cos(cone * Math.PI / 180);
+    const w = new THREE.Vector3(), C = this.world.collision;
+    for (const e of this.enemies) {
+      if (!e.alive) continue;
+      for (const c of e.chambers) {
+        if (!c.alive) continue;
+        e.chamberWorld(c, w);
+        const to = w.clone().sub(origin), d = to.length();
+        if (d > range) continue;
+        const cos = to.divideScalar(d).dot(dir);
+        if (cos <= bc) continue;
+        if (lvl === 2 && C.segmentFree(origin.x, origin.y, origin.z, w.x, w.y, w.z, 30) < 0.97) continue;
+        bc = cos; best = w.clone();
+      }
+    }
+    return best;
+  }
+
+  assistDir(origin, dir, range) {
+    const t = this.aimTarget(origin, dir, range);
+    return t ? t.sub(origin).normalize() : dir.clone().normalize();
+  }
+
+  // Auto-Aim stark: Kamera dreht sich beim Zielen/Schiessen von selbst zum nächsten Gegner
+  autoAimCam(dt) {
+    const o = this.cam.cam.position, f = this.cam.forward;
+    const t = this.aimTarget(o, f, 200, 25);
+    if (!t) return;
+    const d = t.sub(o).normalize();
+    const yaw = Math.atan2(-d.x, -d.z), pitch = Math.asin(Math.max(-1, Math.min(1, d.y)));
+    let dy = yaw - this.cam.yaw;
+    dy = Math.atan2(Math.sin(dy), Math.cos(dy));
+    const k = 1 - Math.exp(-dt * 10);
+    this.cam.yaw += dy * k;
+    this.cam.pitch += (pitch - this.cam.pitch) * k;
+    const cp = Math.cos(this.cam.pitch);
+    this.cam.forward = new THREE.Vector3(-Math.sin(this.cam.yaw) * cp, Math.sin(this.cam.pitch), -Math.cos(this.cam.yaw) * cp);
+  }
+
   launchParams(t) {
     const P = this.player;
     const fwd = this.cam.forward.clone();
     if (this.weapon === 'ar') {
-      const origin = P.balloon ? P.balloon.pos.clone().add(new THREE.Vector3(0, 2, 0)) : P.handPos();
-      return { origin, vel: fwd.multiplyScalar(AR_SPEED), curve: 0, grav: AR_GRAV };
+      const origin = P.balloon ? P.balloon.pos.clone().add(new THREE.Vector3(0, 2, 0)) : this.cam.cam.position.clone().addScaledVector(fwd, 1.0);
+      return { origin, vel: this.assistDir(origin, fwd).multiplyScalar(AR_SPEED), curve: 0, grav: AR_GRAV };
     }
     if (this.weapon === 'sniper') {
       const origin = this.cam.cam.position.clone().addScaledVector(fwd, 1.0);
-      if (!(this.cam.fov < 30)) origin.copy(P.handPos());
-      return { origin, vel: fwd.multiplyScalar(SNIPER_SPEED), curve: 0, grav: SNIPER_GRAV };
+      return { origin, vel: this.assistDir(origin, fwd).multiplyScalar(SNIPER_SPEED), curve: 0, grav: SNIPER_GRAV };
     }
     // Schleuder: schnurgerade vom Fadenkreuz aus
     const origin = this.cam.cam.position.clone().addScaledVector(fwd, 1.0);
@@ -710,23 +756,7 @@ class Game {
   shootSling(scope, fart = false) {
     const t = 1;
     const { origin, vel, grav } = this.launchParams(t);
-    // Leichte Zielhilfe: liegt eine Luftkammer innerhalb von 3,5° ums Fadenkreuz, genau darauf zielen
-    const dir = vel.clone().normalize();
-    let best = null, bc = SLING_ASSIST_COS;
-    const w = new THREE.Vector3();
-    for (const e of this.enemies) {
-      if (!e.alive) continue;
-      for (const c of e.chambers) {
-        if (!c.alive) continue;
-        e.chamberWorld(c, w);
-        const to = w.clone().sub(origin);
-        const d = to.length();
-        if (d > SLING_ASSIST_RANGE) continue;
-        const cos = to.divideScalar(d).dot(dir);
-        if (cos > bc) { bc = cos; best = w.clone(); }
-      }
-    }
-    if (best) vel.copy(best.sub(origin).normalize().multiplyScalar(SLING_SPEED));
+    vel.copy(this.assistDir(origin, vel.clone().normalize()).multiplyScalar(SLING_SPEED));
     if (fart) {
       // Furzkanone: wie die Schleuder (gleicher Schaden), aber eine langsamere grüne Furzwolke
       vel.normalize().multiplyScalar(FART_SPEED);
@@ -860,22 +890,7 @@ class Game {
     const P = this.player;
     const fwd = this.cam.forward;
     const origin = this.cam.cam.position.clone().addScaledVector(fwd, 1.2);
-    // Zielhilfe wie bei der Schleuder (7°)
-    let dir = fwd.clone();
-    let best = null, bc = SLING_ASSIST_COS;
-    const w = new THREE.Vector3();
-    for (const e of this.enemies) {
-      if (!e.alive) continue;
-      for (const c of e.chambers) {
-        if (!c.alive) continue;
-        e.chamberWorld(c, w);
-        const to = w.clone().sub(origin); const d = to.length();
-        if (d > SLING_ASSIST_RANGE) continue;
-        const cos = to.divideScalar(d).dot(dir);
-        if (cos > bc) { bc = cos; best = w.clone(); }
-      }
-    }
-    if (best) dir = best.sub(origin).normalize();
+    const dir = this.assistDir(origin, fwd);
     if (kind === 'ear') {
       const p = this.projectiles.spawn('player', origin, dir.multiplyScalar(EAR_SPEED), 0, 0);
       p.weapon = 'ear';
@@ -886,7 +901,6 @@ class Game {
       this.cam.shake = Math.max(this.cam.shake, 0.05);
       return;
     }
-    if (kind === 'pistols') { dir.x += (Math.random() - 0.5) * 0.012; dir.y += (Math.random() - 0.5) * 0.012; dir.z += (Math.random() - 0.5) * 0.012; dir.normalize(); }
     const p = this.projectiles.spawn('player', origin, dir.multiplyScalar(ENERGY_SPEED[kind]), 0, 0);
     p.weapon = kind;
     this.pistolSide = !this.pistolSide;
@@ -916,22 +930,7 @@ class Game {
     const P = this.player;
     const fwd = this.cam.forward;
     const origin = this.cam.cam.position.clone().addScaledVector(fwd, 1.2);
-    let dir = fwd.clone();
-    // Zielhilfe 7° (wie Schleuder)
-    let best = null, bc = SLING_ASSIST_COS;
-    const w = new THREE.Vector3();
-    for (const e of this.enemies) {
-      if (!e.alive) continue;
-      for (const c of e.chambers) {
-        if (!c.alive) continue;
-        e.chamberWorld(c, w);
-        const to = w.clone().sub(origin), d = to.length();
-        if (d > 250) continue;
-        const cos = to.divideScalar(d).dot(dir);
-        if (cos > bc) { bc = cos; best = w.clone(); }
-      }
-    }
-    if (best) dir = best.sub(origin).normalize();
+    const dir = this.assistDir(origin, fwd, 250);
     this.spawnHyper(kind, origin, dir);
     this.hyperCd = kind === 'rpg' ? RPG_CD : HSNIPER_CD;
     P.fireT = 0.5;
@@ -1093,9 +1092,6 @@ class Game {
 
   shootAR() {
     const { origin, vel, grav } = this.launchParams(1);
-    vel.x += (Math.random() - 0.5) * AR_SPREAD * AR_SPEED;
-    vel.y += (Math.random() - 0.5) * AR_SPREAD * AR_SPEED;
-    vel.z += (Math.random() - 0.5) * AR_SPREAD * AR_SPEED;
     const p = this.projectiles.spawn('player', origin, vel, 0, grav);
     p.weapon = 'ar';
     this.audio.shoot(0.4);
