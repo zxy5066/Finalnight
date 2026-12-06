@@ -76,7 +76,7 @@ export class Input {
       curveLeft: false, curveRight: false, curveReset: false, curveWheel: 0,
       interact: false, sprint: false, pause: false, ascend: false, descend: false,
       menuUp: false, menuDown: false, menuLeft: false, menuRight: false, confirm: false, back: false,
-      toggleMusic: false, anyKey: false, weaponSwitch: false, weapon1: false, weapon2: false, weapon3: false, weapon4: false, weapon5: false, weapon6: false, weapon7: false, weapon8: false, weapon9: false, weapon0: false, weaponHS: false, weaponRPG: false, weaponMini: false, weaponHMini: false, weaponBS: false, shield: false, crouch: false, placeBlower: false, grenade: false, prone: false, shopExit: false, buy: false, stoneCycle: false, wheel: false, wheelX: 0, wheelY: 0,
+      toggleMusic: false, anyKey: false, weaponSwitch: false, weapon1: false, weapon2: false, weapon3: false, weapon4: false, weapon5: false, weapon6: false, weapon7: false, weapon8: false, weapon9: false, weapon0: false, weaponHS: false, weaponRPG: false, weaponMini: false, weaponHMini: false, weaponBS: false, weaponRev: false, weaponNet: false, reload: false, shield: false, crouch: false, placeBlower: false, grenade: false, prone: false, shopExit: false, buy: false, stoneCycle: false, wheel: false, wheelX: 0, wheelY: 0,
     };
   }
 
@@ -145,6 +145,9 @@ export class Input {
     s.weaponMini = kp.has('KeyB');
     s.weaponHMini = kp.has('KeyH');
     s.weaponBS = kp.has('KeyL');
+    s.weaponRev = kp.has('KeyU');
+    s.weaponNet = kp.has('KeyI');
+    s.reload = kp.has('KeyR');
     s.shield = k.has('KeyC');
     s.placeBlower = kp.has('KeyO');
     // Steinrad: V halten, Richtung mit Pfeiltasten oder Maus
@@ -196,6 +199,7 @@ export class Input {
       s.weaponSwitch = s.weaponSwitch || pressed(12);
       s.grenade = s.grenade || pressed(5);
       s.prone = s.prone || pressed(1);
+      s.reload = s.reload || pressed(14);
       // Menü-Navigation mit Stick-Wiederholung
       const now = performance.now();
       const stickY = p.axes[1] || 0;

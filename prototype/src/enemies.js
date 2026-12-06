@@ -283,6 +283,21 @@ export class Enemy {
       return;
     }
     this.ice.visible = false;
+    // Netzkanone: im Netz gefangen, zappelt nur
+    if (this.netT > 0) {
+      this.netT -= dt;
+      if (!this.netMesh) {
+        this.netMesh = new THREE.Mesh(new THREE.SphereGeometry(0.75, 10, 8), new THREE.MeshBasicMaterial({ color: '#e8d49a', wireframe: true }));
+        this.netMesh.scale.set(1, 1.45, 1); this.netMesh.position.y = 1.0;
+        this.root.add(this.netMesh);
+      }
+      this.netMesh.visible = true;
+      this.u.armL.rotation.z = -0.3 + Math.sin(this.t * 14) * 0.25;
+      this.u.armR.rotation.z = 0.3 - Math.sin(this.t * 14) * 0.25;
+      this.sync();
+      return;
+    }
+    if (this.netMesh && this.netMesh.visible) { this.netMesh.visible = false; this.u.armL.rotation.z = -0.5; this.u.armR.rotation.z = 0.5; }
     // Geblendet (Energiewaffen): torkelt herum, greift nicht an
     if (this.blindT > 0) {
       this.blindT -= dt;

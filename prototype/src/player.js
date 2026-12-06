@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { makeHero, makeSlingshot, setSlingshotTension, makeSword, makeEnergyRifle, makeEnergyPistol, makeScythe, makeHyperRifle, makeFartCannon, makeGigaPistol, makeHyperSniper, makeHyperRPG, makeMinigun, makeShield } from './models.js';
+import { makeHero, makeSlingshot, setSlingshotTension, makeSword, makeEnergyRifle, makeEnergyPistol, makeScythe, makeHyperRifle, makeFartCannon, makeGigaPistol, makeHyperSniper, makeHyperRPG, makeMinigun, makeShield, makeRevolver, makeNetGun } from './models.js';
 import { WATER_Y, currentAt } from './world.js';
 
 const GRAVITY = 30;
@@ -51,6 +51,13 @@ export class Player {
     this.hminigun.position.set(0, -0.7, 0.02); this.hminigun.rotation.x = Math.PI / 2;
     this.model.userData.armR.add(this.hminigun);
     this.miniSpin = 0;
+    this.revolver = makeRevolver();
+    this.revolver.position.set(0, -0.7, 0.04); this.revolver.rotation.x = Math.PI / 2;
+    this.model.userData.armR.add(this.revolver);
+    this.netgun = makeNetGun();
+    this.netgun.position.set(0, -0.7, 0.02); this.netgun.rotation.x = Math.PI / 2;
+    this.model.userData.armR.add(this.netgun);
+    this.netT = 0;
     // Schild am linken Arm (nur sichtbar, wenn hochgehalten)
     this.shieldMesh = makeShield();
     this.shieldMesh.position.set(0, -0.72, 0.12); this.shieldMesh.scale.setScalar(1.15); this.shieldMesh.rotation.x = Math.PI;
@@ -165,6 +172,8 @@ export class Player {
     // Ducken (Shift): langsam, aber man fällt nirgends herunter
     this.crouch = !!input.crouch && !this.swimming && !this.prone;
     if (this.crouch) speed = Math.min(speed, 3.5);
+    // Im Netz gefangen (Netzkanone des Bruders): festgehalten
+    if (this.netT > 0) { this.netT -= dt; speed = 0; input = { ...input, jump: false }; }
     const accel = this.grounded || this.swimming ? 45 : 14;
     const tvx = mx * speed, tvz = mz * speed;
     if (this.dashT > 0) {
@@ -278,7 +287,7 @@ export class Player {
     u.armL.rotation.x = -swing * 0.6;
     if (!this.grounded && !this.swimming && !this.balloon) { u.legL.rotation.x = -0.5; u.legR.rotation.x = 0.3; }
     // Schleuderarm: beim Spannen nach vorne halten
-    const energy = this.weapon === 'blitz' || this.weapon === 'pistols' || this.weapon === 'ear' || this.weapon === 'fart' || this.weapon === 'giga' || this.weapon === 'hsniper' || this.weapon === 'rpg' || this.weapon === 'minigun' || this.weapon === 'hmini' || this.weapon === 'bsniper';
+    const energy = this.weapon === 'blitz' || this.weapon === 'pistols' || this.weapon === 'ear' || this.weapon === 'fart' || this.weapon === 'giga' || this.weapon === 'hsniper' || this.weapon === 'rpg' || this.weapon === 'minigun' || this.weapon === 'hmini' || this.weapon === 'bsniper' || this.weapon === 'revolver' || this.weapon === 'netgun';
     this.sword.visible = this.weapon === 'sword';
     this.scythe.visible = this.weapon === 'scythe';
     this.sling.visible = this.weapon !== 'sword' && this.weapon !== 'scythe' && !energy;
@@ -291,6 +300,8 @@ export class Player {
     this.minigun.visible = this.weapon === 'minigun';
     this.hminigun.visible = this.weapon === 'hmini';
     this.bsniper.visible = this.weapon === 'bsniper';
+    this.revolver.visible = this.weapon === 'revolver';
+    this.netgun.visible = this.weapon === 'netgun';
     this.minigun.userData.spin.rotation.z += this.miniSpin * dt;
     this.hminigun.userData.spin.rotation.z += this.miniSpin * dt;
     this.miniSpin = Math.max(0, this.miniSpin - dt * 40);

@@ -77,6 +77,21 @@ export class Projectiles {
   }
 
   // Handgranate: springt ab, explodiert nach der Zündzeit oder beim Treffer
+  // Netzkanone: Netzknäuel, fängt beim Aufprall alle Gegner in der Nähe
+  setNet(p) {
+    if (!this.netGeo) {
+      this.netGeo = new THREE.IcosahedronGeometry(0.35, 1);
+      this.netMat = new THREE.MeshBasicMaterial({ color: '#e8d49a', wireframe: true });
+    }
+    p.mesh.geometry = this.netGeo;
+    p.mesh.material = this.netMat;
+    p.mesh.castShadow = false;
+    p.rocket = true; // Aufprall über onRocket
+    p.net = true;
+    p.life = 3;
+    p.trailColor = '#e8d49a';
+  }
+
   setGrenade(p, fuse) {
     if (!this.grenadeGeo) {
       this.grenadeGeo = new THREE.SphereGeometry(0.16, 10, 8); this.grenadeGeo.scale(1, 1.2, 1);
@@ -156,7 +171,7 @@ export class Projectiles {
         stepProjectile(p.pos, p.vel, p.curve, h, p.grav);
         if (hitTest(p)) { p.dead = true; break; }
         const C = this.world.collision;
-        const blocked = C.pointBlocked(p.pos.x, p.pos.y, p.pos.z);
+        const blocked = p.pierce ? null : C.pointBlocked(p.pos.x, p.pos.y, p.pos.z);
         if (blocked && p.bounces > 0 && blocked.tag !== 'trampoline') {
           // Abprallen: blockierte Achse(n) bestimmen und spiegeln
           const bx = C.pointBlocked(p.pos.x, py, pz), by = C.pointBlocked(px, p.pos.y, pz), bz = C.pointBlocked(px, py, p.pos.z);

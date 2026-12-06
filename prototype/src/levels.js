@@ -69,7 +69,7 @@ export function levelDef(L) {
 const KEY = 'finalnight-save-v1';
 
 export function loadSave() {
-  const def = { unlocked: 1, stars: 0, sniper: false, ar: false, blitz: false, pistols: false, scythe: false, ear: false, allies: 0, giga: false, fart: false, hsniper: false, rpg: false, minigun: false, hmini: false, bsniper: false, ammo: 0, stones: { eis: 0, klebe: 0, magnet: 0 }, extraHearts: 0, stonePower: 0, sniperPower: 0, best: {}, music: true, world: 'fantasy', totalStars: 0 };
+  const def = { unlocked: 1, stars: 0, sniper: false, ar: false, blitz: false, pistols: false, scythe: false, ear: false, allies: 0, giga: false, fart: false, hsniper: false, rpg: false, minigun: false, hmini: false, bsniper: false, revolver: false, revAmmo: 0, netgun: false, ammo: 0, stones: { eis: 0, klebe: 0, magnet: 0 }, extraHearts: 0, stonePower: 0, sniperPower: 0, best: {}, music: true, world: 'fantasy', totalStars: 0 };
   try {
     const s = JSON.parse(localStorage.getItem(KEY) || '{}');
     return { ...def, ...s, stones: { ...def.stones, ...(s.stones || {}) } };
@@ -98,7 +98,7 @@ export const SHOP = [
   },
   {
     id: 'pistols', name: 'Energie-Pistolen', icon: '💠',
-    desc: 'Zwei Pistolen, 100 Schuss pro Sekunde: 2 Treffer pro Soldat (Boss 10). Schüsse prallen ab und blenden. Braucht keine Munition. Taste 6.',
+    desc: 'Zwei Pistolen, 100 Schuss pro Sekunde: 2 Treffer pro Soldat (Boss 10). Schüsse fliegen durch Wände und blenden, Zielfernrohr mit Rechtsklick/LT. Braucht keine Munition. Taste 6.',
     cost: () => 7000, owned: (s) => s.pistols, can: (s) => !s.pistols, buy: (s) => { s.pistols = true; },
   },
   {
@@ -160,6 +160,21 @@ export const SHOP = [
     id: 'ear', name: 'Energie-AR „Hypersniper“', icon: '✴️',
     desc: 'Das stärkste Gewehr: Energie-Dauerfeuer (12/s), jeder Treffer schaltet einen Soldaten aus (1 Schuss), Bosse 5 Schüsse. Zielfernrohr mit Rechtsklick/LT. Braucht keine Munition. Taste 8.',
     cost: () => 10000, owned: (s) => s.ear, can: (s) => !s.ear, buy: (s) => { s.ear = true; },
+  },
+  {
+    id: 'revolver', name: 'Revolver', icon: '🔫',
+    desc: '6 Schuss in der Trommel, schnurgerade. Soldat: 1 Schuss, Boss: 10. Nachladen mit Taste 1 oder R (Controller: D-Pad ←, iPad: 🔄). Braucht Revolver-Munition – 6 Schuss gratis dabei. Taste U.',
+    cost: () => 2, owned: (s) => s.revolver, can: (s) => !s.revolver, buy: (s) => { s.revolver = true; s.revAmmo += 6; },
+  },
+  {
+    id: 'revAmmo', name: 'Revolver-Munition ×1 000 000', icon: '🧷',
+    desc: 'Eine Million Patronen für den Revolver.',
+    cost: () => 5, level: (s) => `Vorrat ${s.revAmmo.toLocaleString('de-CH')}`, can: (s) => s.revolver, buy: (s) => { s.revAmmo += 1000000; },
+  },
+  {
+    id: 'netgun', name: 'Netzkanone', icon: '🕸️',
+    desc: 'Schiesst ein Netz: alle Soldaten im Umkreis von 4 m hängen 10 Sekunden fest (Boss 4 s) – dann in Ruhe draufhauen. Keine Munition. Taste I.',
+    cost: () => 2500, owned: (s) => s.netgun, can: (s) => !s.netgun, buy: (s) => { s.netgun = true; },
   },
   {
     id: 'bsniper', name: 'Raketen-Sniper', icon: '💥',

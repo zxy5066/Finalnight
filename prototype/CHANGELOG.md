@@ -1,5 +1,11 @@
 # Finalnight – Versionen
 
+## v0.2.1 – Revolver & Netzkanone
+
+- **Revolver (neu, 2 ⭐, Taste U):** 6 Schuss, Nachladen mit 1 / R / 🎮 Steuerkreuz ← / 🔄. Braucht Munition: Shop „Revolver-Munition ×1 000 000“ für 5 ⭐ (6 Schuss gratis beim Kauf). Ein Schuss pro Gegner, Boss 10.
+- **Netzkanone (neu, 2500 ⭐, Taste I):** Netz fängt alle Gegner im Umkreis von 4 m (10 s, Boss 4 s; im LAN-Duell den Gegner 3 s).
+- **Energie-Pistolen:** schiessen durch Wände, mit Zielfernrohr.
+
 ## v0.2.0 – Selenitturm & LAN-Duell
 
 Browser-Prototyp (Three.js) für Mac, PC (Xbox-Controller, Maus/Tastatur) und iPad (Touch). Läuft offline.

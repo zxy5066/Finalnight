@@ -455,6 +455,41 @@ export function makeRideBlower() {
   return g;
 }
 
+// Revolver: Trommel mit 6 Kammern, langer Lauf, Holzgriff
+export function makeRevolver() {
+  const g = new THREE.Group();
+  const steel = new THREE.MeshStandardMaterial({ color: '#5d6470', metalness: 0.8, roughness: 0.3 });
+  const wood = new THREE.MeshStandardMaterial({ color: '#7a4a28', roughness: 0.6 });
+  const brass = new THREE.MeshStandardMaterial({ color: '#d4a537', metalness: 0.7, roughness: 0.3 });
+  const frame = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.12, 0.26), steel); frame.position.z = 0.02;
+  const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.42, 10), steel); barrel.rotation.x = Math.PI / 2; barrel.position.set(0, 0.03, 0.34);
+  const drum = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.065, 0.12, 6), steel); drum.rotation.x = Math.PI / 2; drum.position.set(0, 0.0, 0.08);
+  const sight = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.03, 0.02), brass); sight.position.set(0, 0.07, 0.53);
+  const grip = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.18, 0.08), wood); grip.position.set(0, -0.12, -0.08); grip.rotation.x = -0.35;
+  const hammer = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.05, 0.04), steel); hammer.position.set(0, 0.07, -0.1);
+  g.add(frame, barrel, drum, sight, grip, hammer);
+  g.userData.drum = drum;
+  g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+  return g;
+}
+
+// Netzkanone: dicker Lauf mit Netz-Trichter vorne
+export function makeNetGun() {
+  const g = new THREE.Group();
+  const green = new THREE.MeshStandardMaterial({ color: '#3d7a4a', roughness: 0.6 });
+  const dark = new THREE.MeshStandardMaterial({ color: '#2a2d33', roughness: 0.5 });
+  const rope = new THREE.MeshStandardMaterial({ color: '#d9c38a', roughness: 0.9 });
+  const body = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.18, 0.5), green); body.position.z = 0.05;
+  const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.5, 12), dark); tube.rotation.x = Math.PI / 2; tube.position.set(0, 0.03, 0.45);
+  const cone = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.1, 0.2, 12, 1, true), dark); cone.rotation.x = Math.PI / 2; cone.position.set(0, 0.03, 0.78);
+  const net = new THREE.Mesh(new THREE.SphereGeometry(0.16, 8, 6), new THREE.MeshBasicMaterial({ color: '#d9c38a', wireframe: true })); net.position.set(0, 0.03, 0.8);
+  const grip = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.17, 0.09), dark); grip.position.set(0, -0.15, -0.05); grip.rotation.x = -0.25;
+  const coil = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.025, 6, 14), rope); coil.position.set(0, 0.03, 0.3);
+  g.add(body, tube, cone, net, grip, coil);
+  g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+  return g;
+}
+
 // Rundschild: Holz mit Eisenrand, Buckel und Sonnen-Emblem
 export function makeShield() {
   const g = new THREE.Group();
