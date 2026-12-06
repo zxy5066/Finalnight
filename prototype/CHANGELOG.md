@@ -1,5 +1,12 @@
 # Finalnight – Versionen
 
+## v0.4.0 – Mehrspieler auf claude.ai und iPad
+
+- Mehrspieler läuft jetzt auch direkt auf claude.ai – damit auch auf dem iPad. Übertragung über den Echtzeit-Raum der claude.ai-Seite (alle, die das Spiel gerade offen haben); kein PeerJS nötig.
+- Ablauf gleich: Pause → „📡 Für LAN öffnen“; der Bruder hat „👥 Mehrspieler: an“ und tippt die gelbe Nachricht an.
+- Der Bruder braucht ein claude.ai-Konto und Zugriff auf die Spielseite (Teilen-Menü der Seite).
+- Offline-Version (Zip) nutzt weiterhin PeerJS.
+
 ## v0.3.1 – Für LAN öffnen
 
 - **👥 Mehrspieler-Schalter:** Einstellungen → „Mehrspieler: an“. Sobald der andere sein Spiel öffnet, erscheint oben eine gelbe Nachricht „Dein Bruder spielt! Antippen“ – antippen/klicken (oder Enter, oder Pause → „Zum Bruder ins Spiel“) und man ist in seiner Welt.

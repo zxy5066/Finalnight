@@ -223,7 +223,7 @@ export class UI {
       this.nav.i = i0; this.nav.render();
     };
     const scan = async () => {
-      if (!this.rtcOk()) { say('Hier geht kein LAN (WebRTC gesperrt). Bitte die Offline-Version (Zip) im Browser öffnen.'); return; }
+      if (!this.rtcOk()) { say('Hier geht kein Mehrspieler.'); return; }
       if (busy) return;
       busy = true; say('Suche Spiele im Heimnetz …'); el.querySelector('#lanGames').innerHTML = '';
       let res = null;
@@ -241,7 +241,7 @@ export class UI {
   }
 
   rtcOk() {
-    try { const pc = new RTCPeerConnection(); pc.close(); return true; } catch (e) { return false; }
+    return this.game.net.constructor.available();
   }
 
   // Spiel erstellen: grosse 4-stellige Zahl anzeigen und warten
@@ -257,10 +257,10 @@ export class UI {
     this.show('room');
     const say = (t) => { el.querySelector('#lanMsg').textContent = t; };
     const open = () => {
-      if (!this.rtcOk()) { say('Hier geht kein Duell (WebRTC gesperrt). Bitte die Offline-Version (Zip) im Browser öffnen.'); return; }
+      if (!this.rtcOk()) { say('Hier geht kein Mehrspieler.'); return; }
       el.querySelector('#roomCode').textContent = '····';
       say('Verbinde mit der Vermittlung …');
-      g.net.hostRoom().then((c) => { el.querySelector('#roomCode').textContent = c; say('Warte auf deinen Bruder … Das Duell startet automatisch.'); })
+      g.net.hostRoom().then((c) => { const R = !!g.net.constructor.room; el.querySelector('#roomCode').textContent = R ? '✅' : c; say(R ? 'Offen! Dein Bruder öffnet das Spiel auf claude.ai → Einstellungen → „📡 LAN-Spiele“ (oder „Mehrspieler: an“). Das Duell startet automatisch.' : 'Warte auf deinen Bruder … Das Duell startet automatisch.'); })
         .catch((e) => say('Fehler: ' + e.message));
     };
     open();
@@ -276,6 +276,7 @@ export class UI {
   // Spiel beitreten: Zahl eintippen (Tastatur, Touch oder Controller über das Zahlenfeld)
   roomJoin() {
     const g = this.game;
+    if (g.net.constructor.room) { this.lanList(); return; }
     const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '⌫', '0', '✅'];
     const el = this.screen('room', { cls: 'menu lan', body: `<h1>🎮 Spiel beitreten</h1>
       <div class="hint">Zahl deines Bruders eintippen:</div>
@@ -291,7 +292,7 @@ export class UI {
     const go = async () => {
       const c = inp.value.replace(/\D/g, '');
       if (c.length !== 4) { say('Die Zahl hat 4 Ziffern.'); return; }
-      if (!this.rtcOk()) { say('Hier geht kein Duell (WebRTC gesperrt). Bitte die Offline-Version (Zip) im Browser öffnen.'); return; }
+      if (!this.rtcOk()) { say('Hier geht kein Mehrspieler.'); return; }
       if (busy) return;
       busy = true; say('Verbinde …');
       try { await g.net.joinRoom(c); say('Verbunden! ✅'); } catch (e) { say('Fehler: ' + e.message); } finally { busy = false; }
@@ -390,7 +391,7 @@ export class UI {
     const g = this.game;
     const items = [['resume', 'Weiter'], ['restart', 'Level neu starten'], ['controls', 'Steuerung'], ['menu', 'Hauptmenü']];
     if (!g.duel && g.mpInvite) items.splice(1, 0, ['mpjoin', '👥 Zum Bruder ins Spiel']);
-    if (!g.duel) items.splice(1, 0, ['lan', g.net.code ? `📡 LAN ist offen · Zahl ${g.net.code}` : '📡 Für LAN öffnen (Bruder kommt dazu)']);
+    if (!g.duel) items.splice(1, 0, ['lan', g.net.code ? (g.net.constructor.room ? '📡 Spiel ist offen ✅' : `📡 LAN ist offen · Zahl ${g.net.code}`) : '📡 Für LAN öffnen (Bruder kommt dazu)']);
     const el = this.screen('pause', { cls: 'menu', body: `<h1>Pause</h1>${items.map(([, t]) => `<div class="btn">${t}</div>`).join('')}` });
     this.show('pause');
     this.nav = new NavList([...el.querySelectorAll('.btn')], (i) => this.game.pauseAction(items[i][0]));

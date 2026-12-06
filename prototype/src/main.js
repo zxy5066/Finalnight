@@ -92,6 +92,8 @@ class Game {
     this.state = 'title';
     // LAN-Duell
     this.net = new Net();
+    // Auf claude.ai: Echtzeit-Raum der Seite verwenden (geht auch auf dem iPad)
+    try { if (window.claude && typeof window.claude.use === 'function') window.claude.use('room').then((r) => { if (r) Net.useRoom(r); }).catch(() => {}); } catch (e) { /* offline */ }
     this.net.onOpen = () => this.onNetOpen();
     this.net.onMessage = (m) => this.onNet(m);
     this.net.onClose = () => this.onNetClose();
@@ -184,10 +186,10 @@ class Game {
     if (!idle) { if (this.mpInvite && (this.duel || !this.save.mp)) this.mpShow(null); return; }
     this.mpScanT = (this.mpScanT || 0) - dt;
     if (this.mpScanT > 0 || this.mpScanning) return;
-    try { const pc = new RTCPeerConnection(); pc.close(); } catch (e) { this.mpScanT = 1e9; return; }
+    if (!Net.available()) { this.mpScanT = 1e9; return; }
     this.mpScanning = true;
     this.net.scanLan().then((list) => {
-      this.mpScanning = false; this.mpScanT = 6;
+      this.mpScanning = false; this.mpScanT = Net.room ? 1 : 6;
       const g = list && list.find((x) => !x.busy);
       this.mpShow(g && !(this.mpNoT > this.time && this.mpNoId === g.id) ? g : null);
     }).catch(() => { this.mpScanning = false; this.mpScanT = 10; });
@@ -224,10 +226,10 @@ class Game {
   // Laufendes Spiel für den Bruder öffnen: er sieht es unter „LAN-Spiele“ und landet neben dir
   openLan() {
     this.resume();
-    if (this.net.code) { this.ui.toast(`📡 LAN ist offen · Zahl ${this.net.code}`, 4); return; }
-    try { const pc = new RTCPeerConnection(); pc.close(); } catch (e) { this.ui.toast('Hier geht kein LAN (nur in der Offline-Version / Zip).', 4); return; }
+    if (this.net.code) { this.ui.toast(Net.room ? '📡 Spiel ist offen – dein Bruder sieht die Nachricht' : `📡 LAN ist offen · Zahl ${this.net.code}`, 4); return; }
+    if (!Net.available()) { this.ui.toast('Hier geht kein Mehrspieler.', 4); return; }
     this.ui.toast('📡 Öffne LAN …', 3);
-    this.net.hostRoom().then((c) => this.ui.toast(`📡 LAN offen! Dein Bruder: Einstellungen → „LAN-Spiele“ (oder Zahl ${c})`, 7))
+    this.net.hostRoom().then((c) => this.ui.toast(Net.room ? '📡 Offen! Dein Bruder: Spiel auf claude.ai öffnen, Einstellungen → „Mehrspieler: an“ → Nachricht antippen' : `📡 LAN offen! Dein Bruder: Einstellungen → „LAN-Spiele“ (oder Zahl ${c})`, 7))
       .catch((e) => this.ui.toast('LAN-Fehler: ' + e.message, 5));
   }
 

@@ -1,7 +1,7 @@
 {
   "name": "finalnight",
   "productName": "Finalnight",
-  "version": "0.3.1",
+  "version": "0.4.0",
   "description": "Finalnight – fröhliches Steinschleuder-Spiel in einer Berner Altstadt",
   "main": "electron/main.cjs",
   "private": true,

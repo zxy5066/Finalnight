@@ -31,12 +31,21 @@ async function unpack(code) {
 const slim = (sdp) => sdp.split('\r\n').filter((l) => !/^a=(extmap|rtcp-fb|ssrc|msid|max-message-size)/.test(l)).join('\r\n');
 
 export class Net {
+  // Auf claude.ai: Echtzeit-Raum der Seite (alle, die das Spiel gerade offen haben)
+  static room = null;
+  static useRoom(r) { Net.room = r; if (Net._inst) Net._inst._roomInit(); }
+  static available() {
+    if (Net.room) return true;
+    try { const pc = new RTCPeerConnection(); pc.close(); return true; } catch (e) { return false; }
+  }
   static PREFIX = 'finalnight-duell-';
   static signal = null; // Tests: eigener Vermittlungsserver
 
   constructor() {
     this.pc = null; this.dc = null; this.connected = false; this.isHost = false;
     this.onMessage = () => {}; this.onOpen = () => {}; this.onClose = () => {};
+    Net._inst = this;
+    if (Net.room) this._roomInit();
   }
 
   _pc() {
@@ -151,6 +160,7 @@ export class Net {
 
   // Spieler 1: Spiel öffnen -> 4-stelliger Code; zusätzlich im Heimnetz sichtbar
   hostRoom(tries = 5) {
+    if (Net.room) { this._roomInit(); this._roomReset(); this.isHost = true; this.r.hosting = true; this.code = 'claude'; this._rPub(); return Promise.resolve('claude'); }
     this.close();
     this.isHost = true;
     const code = String(1000 + Math.floor(Math.random() * 9000));
@@ -185,6 +195,7 @@ export class Net {
 
   // Spieler 2: offene Spiele im Heimnetz suchen
   async scanLan() {
+    if (Net.room) { this._roomInit(); return this.r.list.slice(); }
     const ids = await Net.lanIds();
     if (!ids.length) return null;
     // eigene Such-Kennung, stört eine bestehende Verbindung nicht
@@ -217,6 +228,17 @@ export class Net {
   joinRoom(code) { return this.joinId(Net.PREFIX + code); }
 
   joinId(id) {
+    if (Net.room) {
+      this._roomInit(); this._roomReset();
+      this.isHost = false; this.r.want = id; this._rPub();
+      return new Promise((res, rej) => {
+        const t0 = Date.now();
+        const iv = setInterval(() => {
+          if (this.connected) { clearInterval(iv); res(); }
+          else if (Date.now() - t0 > 15000 || this.r.want !== id) { clearInterval(iv); if (this.r.want === id) this._roomReset(); rej(new Error('Dein Bruder antwortet nicht – hat er „Für LAN öffnen“ gedrückt?')); }
+        }, 200);
+      });
+    }
     this.close();
     this.isHost = false;
     return new Promise((res, rej) => {
@@ -239,12 +261,90 @@ export class Net {
     return e.message || String(e.type);
   }
 
+  // ---------- claude.ai-Raum ----------
+  // Alles läuft über die eigene „presence“ (jeder darf sie setzen, auch Betrachter):
+  // st = letzter Zustand, ev = noch nicht bestätigte Ereignisse, ack = zuletzt gelesenes Ereignis des Partners
+  _roomInit() {
+    if (this._rInit) return;
+    this._rInit = true;
+    this.r = { seq: 0, ev: [], ack: 0, st: null, stK: 0, lastK: -1, partner: null, want: null, hosting: false, me: null, list: [] };
+    Net.room.onPeers((ch) => this._roomPeers(ch), () => {});
+  }
+
+  _rPub() {
+    const R = this.r;
+    const fn = (R.hosting || R.want || R.partner) ? { v: 1, open: R.hosting && !R.partner, info: this.info ? this.info() : null, to: R.partner || R.want || null, ev: R.ev, ack: R.ack, st: R.st } : null;
+    Net.room.presence({ fn }).catch(() => {});
+  }
+
+  _roomPeers(ch) {
+    const R = this.r;
+    for (const p of ch.peers) if (p.sameTab) R.me = p.peer;
+    R.list = ch.peers.filter((p) => !p.sameTab && p.kind === 'viewer' && p.presence && p.presence.fn && p.presence.fn.open)
+      .map((p) => ({ t: 'info', id: p.peer, ...(p.presence.fn.info || {}) }));
+    if (R.partner && ch.left.some((p) => p.peer === R.partner)) { this._roomEnd(); return; }
+    for (const p of ch.peers) {
+      if (p.sameTab) continue;
+      const f = p.presence && p.presence.fn;
+      if (!f) { if (p.peer === R.partner && this.connected) this._roomEnd(); continue; }
+      if (!R.partner && R.me && f.to === R.me && ((R.hosting && !this.connected) || R.want === p.peer)) {
+        R.partner = p.peer; R.want = null;
+        this.connected = true;
+        this._rPub();
+        this.onOpen();
+      }
+      if (p.peer !== R.partner || !this.connected) continue;
+      if (typeof f.ack === 'number' && R.ev.length && R.ev[0][0] <= f.ack) { R.ev = R.ev.filter((e) => e[0] > f.ack); this._rPub(); }
+      if (Array.isArray(f.ev)) {
+        let moved = false;
+        for (const e of f.ev) {
+          if (!Array.isArray(e) || typeof e[0] !== 'number' || e[0] <= R.ack) continue;
+          R.ack = e[0]; moved = true;
+          try { this.onMessage(e[1]); } catch (err) { /* */ }
+          if (!this.connected) return;
+        }
+        if (moved) this._rPub();
+      }
+      if (f.st && f.st.k !== R.lastK) { R.lastK = f.st.k; try { this.onMessage(f.st); } catch (err) { /* */ } }
+    }
+  }
+
+  _roomEnd() {
+    const was = this.connected;
+    this._roomReset();
+    if (was) this.onClose();
+  }
+
+  _roomReset() {
+    const R = this.r;
+    Object.assign(R, { seq: 0, ev: [], ack: 0, st: null, lastK: -1, partner: null, want: null, hosting: false });
+    this.connected = false; this.code = null;
+    this._rPub();
+  }
+
+  _roomSend(obj) {
+    const R = this.r;
+    if (obj.t === 's') R.st = { ...obj, k: ++R.stK };
+    else {
+      R.ev.push([++R.seq, obj]);
+      // Platz in der presence (4 KiB): zuerst alte Schüsse weglassen
+      while (JSON.stringify(R.ev).length + 900 > 3800) {
+        const i = R.ev.findIndex((e) => e[1].t === 'shot');
+        if (i < 0) { R.ev.shift(); continue; }
+        R.ev.splice(i, 1);
+      }
+    }
+    this._rPub();
+  }
+
   send(obj) {
+    if (Net.room && this.r && this.connected) { this._roomSend(obj); return; }
     if (this.conn && this.conn.open) { this.conn.send(obj); return; }
     if (this.dc && this.dc.readyState === 'open') this.dc.send(JSON.stringify(obj));
   }
 
   close() {
+    if (Net.room && this.r) { this._roomReset(); return; }
     this.connected = false;
     try { if (this.conn) this.conn.close(); } catch (e) { /* */ }
     try { if (this.peer) this.peer.destroy(); } catch (e) { /* */ }
