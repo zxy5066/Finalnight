@@ -13,6 +13,7 @@ const CLOTH = ['#5c7cfa', '#2b9348', '#9d4edd', '#e76f51', '#457b9d'];
 
 // Grundtypen. Herzen/Schaden kommen aus dem Level (scaling).
 export const TYPES = {
+  kleinwichtel: { scale: 0.6, speed: 5.2, range: 0, cd: [9, 9], shots: 1, heartMul: 0.5, stars: 1 },
   wichtel: { scale: 1.0, speed: 3.2, range: 42, cd: [2.2, 3.6], shots: 1, heartMul: 1, stars: 1 },
   flitzer: { scale: 0.8, speed: 6.5, range: 36, cd: [1.6, 2.6], shots: 1, heartMul: 0.7, stars: 1 },
   dicker: { scale: 1.35, speed: 2.0, range: 46, cd: [3.0, 4.2], shots: 3, heartMul: 1.8, stars: 2 },
@@ -73,7 +74,7 @@ export class Enemy {
     this.cfg = TYPES[type];
     this.isBoss = type === 'boss';
     const sc = game.scaling;
-    this.damage = sc.enemyDamage * (this.isBoss ? 1.5 : type === 'dicker' ? 1.25 : 1);
+    this.damage = sc.enemyDamage * (this.isBoss ? 1.5 : type === 'dicker' ? 1.25 : type === 'kleinwichtel' ? 0.5 : 1);
     this.accuracy = sc.accuracy;
     const r = Math.random;
     const baseHearts = Math.max(1, Math.round(sc.enemyHearts * this.cfg.heartMul));

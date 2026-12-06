@@ -63,13 +63,13 @@ namespace FNWeaponDamage
 	}
 	constexpr float Epsilon = 1e-4f;
 	constexpr int32 ARHitsToPop = 8;
-	// Steinschleuder (gerade Flugbahn, Zielfernrohr, leichte Zielhilfe 3.5°):
+	// Steinschleuder (gerade Flugbahn, Zielfernrohr, Zielhilfe 7°, Serienfeuer):
 	// Schüsse bis zum Platzen [Level-1-Stein, Level-2-Stein]
 	constexpr int32 SlingShotsNormal[2] = { 2, 1 };
 	constexpr int32 SlingShotsBoss[2] = { 10, 5 };    // gesamt, exakt auf die Luftkammern verteilt
 	constexpr float SlingSpeed = 11000.f;             // cm/s, keine Schwerkraft
-	constexpr float SlingCooldown = 0.45f;
-	constexpr float SlingAssistDeg = 3.5f;
+	constexpr float SlingCooldown = 0.3f;
+	constexpr float SlingAssistDeg = 7.f;
 	inline float Sling(bool bBoss, int32 ChamberIndex, int32 BossChambers, bool bLevel2, float ChamberMaxHp)
 	{
 		const int32 L = bLevel2 ? 1 : 0;

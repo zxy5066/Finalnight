@@ -215,12 +215,13 @@ export class UI {
     this.hud = $(`<div id="hud">
       <div class="hurt"></div>
       <div class="scope"><div class="dot"></div></div>
+      <div class="bossmark"><div class="barrow">➤</div><div class="blabel"></div></div>
       <div class="hearts"></div>
       <div class="topright"><div class="lvname"></div><div class="stars starcount"></div><div class="enemies"></div><div class="time"></div></div>
       <div class="bossbar"><div class="bname"></div><div class="bar"><div class="fill"></div></div></div>
       <div class="cross"></div>
       <div class="aimbox">
-        <div class="gauge"><div>Spannung (Kraft)</div><div class="bar"><div class="fill tfill"></div></div></div>
+        <div class="gauge"><div>Nachladen</div><div class="bar"><div class="fill tfill"></div></div></div>
         <div class="weapon"></div>
         <div class="gauge"><div class="clabel">Kurve</div><div class="bar"><div class="cfill"></div><div class="mid"></div></div></div>
       </div>
@@ -237,7 +238,7 @@ export class UI {
       hearts: q('.hearts'), lv: q('.lvname'), stars: q('.starcount'), enemies: q('.enemies'), time: q('.time'),
       boss: q('.bossbar'), bname: q('.bname'), bfill: q('.bossbar .fill'), tfill: q('.tfill'), cfill: q('.cfill'), clabel: q('.clabel'),
       weapon: q('.weapon'), battery: q('.battery'), bat: q('.battery .fill'), prompt: q('.prompt'), toast: q('.toast'),
-      banner: q('.banner'), b1: q('.banner .t1'), b2: q('.banner .t2'), b3: q('.banner .t3'), scope: q('.scope'), hurt: q('.hurt'),
+      banner: q('.banner'), b1: q('.banner .t1'), b2: q('.banner .t2'), b3: q('.banner .t3'), scope: q('.scope'), bmark: q('.bossmark'), barrow: q('.bossmark .barrow'), blabel: q('.bossmark .blabel'), hurt: q('.hurt'),
       cross: q('.cross'), mini: q('.mini'), aim: q('.aimbox'), wheel: q('.wheel'), segs: [...this.hud.querySelectorAll('.wheel .seg')],
     };
     this._lastHearts = '';
@@ -300,6 +301,16 @@ export class UI {
       }
     }
     h.scope.style.display = st.scope ? 'block' : 'none';
+    // Boss-Anzeige: über dem Boss oder als Pfeil am Bildrand
+    const bm = st.bossMark;
+    if (bm && !st.scope) {
+      h.bmark.style.display = 'flex';
+      h.bmark.style.left = `${bm.x * 100}%`;
+      h.bmark.style.top = `${bm.y * 100}%`;
+      h.barrow.style.display = bm.inside ? 'none' : 'block';
+      h.barrow.style.transform = `rotate(${bm.ang}rad)`;
+      h.blabel.textContent = `👑 Boss ${bm.dist} m`;
+    } else h.bmark.style.display = 'none';
     h.cross.style.display = st.scope ? 'none' : 'block';
     h.aim.style.display = st.scope ? 'none' : 'flex';
     h.battery.style.display = st.battery !== null ? 'block' : 'none';

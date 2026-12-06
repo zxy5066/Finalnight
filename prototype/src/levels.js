@@ -93,6 +93,7 @@ export function levelDef(L) {
     region: th.region,
     spots: th.spots,
     count,
+    small: Math.min(18, 3 + Math.floor(L * 0.3)),
     types,
     forceSpaeher: th.forceSpaeher || 0,
     boss: { ...th.bossAt, chambers },

@@ -103,3 +103,8 @@ html, body { touch-action: none; -webkit-user-select: none; user-select: none; -
 #touch .tpause.on { transform: translateX(-50%) scale(0.94); }
 body.touchmode .aimbox { bottom: auto; top: 74px; transform: translateX(-50%) scale(0.85); }
 body.touchmode .battery { bottom: auto; top: 140px; }
+
+/* Boss-Anzeige */
+.bossmark { position: absolute; transform: translate(-50%, -50%); display: none; flex-direction: column; align-items: center; gap: 2px; pointer-events: none; }
+.bossmark .barrow { font-size: 34px; color: #ffd23f; text-shadow: 0 0 6px #000, 0 2px 0 #000; line-height: 1; }
+.bossmark .blabel { font-size: 15px; font-weight: 800; padding: 3px 9px; border-radius: 10px; background: rgba(120, 20, 60, 0.75); white-space: nowrap; }

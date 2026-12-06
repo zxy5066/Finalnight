@@ -20,9 +20,9 @@ const SWORD_CD = 0.4, SWORD_RANGE = 2.6;
 // Steinschleuder: Schüsse bis zum Platzen. Level-1-Stein / Level-2-Stein
 const SLING_SHOTS = { normal: [2, 1], boss: [10, 5] };
 // Schleuder: schiesst gerade wie eine Sniper, mit Zielfernrohr und leichter Zielhilfe
-const SLING_SPEED = 110, SLING_CD = 0.45, SLING_ASSIST_COS = Math.cos(3.5 * Math.PI / 180), SLING_ASSIST_RANGE = 150;
+const SLING_SPEED = 110, SLING_CD = 0.3, SLING_ASSIST_COS = Math.cos(7 * Math.PI / 180), SLING_ASSIST_RANGE = 150;
 // Schwert: Hiebe bis zum Platzen
-const SWORD_HITS = { normal: 5, boss: 10 };
+const SWORD_HITS = { normal: 5, boss: 10, small: 2 };
 const AR_SPEED = 60, AR_GRAV = 9, AR_INTERVAL = 0.125, AR_SPREAD = 0.03;
 
 function seeded(seed) {
@@ -207,6 +207,13 @@ class Game {
       this.spawnEnemy(type, p, { mode });
     }
 
+    // Viele Kleinwichtel (platzen nach 2 Treffern)
+    for (let i = 0; i < def.small; i++) {
+      const p = pick('street') || pick('arcade');
+      if (!p) break;
+      this.spawnEnemy('kleinwichtel', p, { mode: 'walk' });
+    }
+
     // Boss
     const b = def.boss;
     let bp, bopts = { mode: b.mode, chambers: b.chambers, minions: !!b.minions };
@@ -216,7 +223,13 @@ class Game {
       bp = roofs.sort((a, c) => c.y - a.y)[0].clone();
     } else if (b.boat) { bp = new THREE.Vector3(0, 0, b.boat.side); Object.assign(bopts, b.boat, { riverS: (b.boat.sMin + b.boat.sMax) / 2 }); }
     else if (b.fly) { bp = new THREE.Vector3(b.fly.center[0], b.fly.h, b.fly.center[1]); Object.assign(bopts, { flyR: b.fly.r, flyH: b.fly.h }); }
-    if (b.mode === 'walk') bp.y = W.collision.groundAt(bp.x, bp.z, bp.y + 2, 3).h;
+    // Alle Bosse kämpfen im Nahkampf: Boss auf Boot/Luftschiff/Turm steht auf der nächsten Strasse
+    if (b.mode !== 'walk') {
+      const near = W.spots.street.slice().sort((p, q) => Math.hypot(p.x - bp.x, p.z - bp.z) - Math.hypot(q.x - bp.x, q.z - bp.z))[0];
+      bp = near.clone();
+      bopts = { mode: 'walk', chambers: b.chambers, minions: !!b.minions };
+    }
+    bp.y = W.collision.groundAt(bp.x, bp.z, bp.y + 2, 3).h;
     this.boss = this.spawnEnemy('boss', bp, bopts);
 
     // Ballons
@@ -378,7 +391,7 @@ class Game {
     // Schleuder: Antippen = Schuss (gerade Flugbahn)
     if (this.tension) { this.tension = 0; this.audio.stretch(0); }
     this.slingCd = (this.slingCd || 0) - dt;
-    if (alive && this.weapon === 'sling' && inp.fire && !this.fireHeld && this.slingCd <= 0) this.shootSling(scope);
+    if (alive && this.weapon === 'sling' && inp.fire && this.slingCd <= 0) this.shootSling(scope); // gedrückt halten = Serienfeuer
     this.sniperCd -= dt;
     if (alive && this.weapon === 'sniper' && inp.fire && !this.fireHeld && this.sniperCd <= 0 && this.useAmmo()) this.shootSniper(scope);
     this.arCd = (this.arCd || 0) - dt;
@@ -525,8 +538,30 @@ class Game {
       boss: bossAlive ? { name: this.level.bossName, hearts: this.boss.hearts, max: this.boss.maxHearts } : null,
       tension: this.weapon === 'sling' ? Math.max(0, 1 - (this.slingCd || 0) / SLING_CD) : this.weapon === 'sniper' ? Math.max(0, 1 - this.sniperCd / SNIPER_CD) : 0, curve: this.curve,
       ammo: this.weapon === 'sling' || this.weapon === 'sword' ? null : this.save.ammo, stone: this.stone, stoneCount: this.stone === 'kiesel' ? null : this.save.stones[this.stone], stones: this.save.stones, wheel: this.wheelOpen ? this.wheelSel : null, weapon: this.weapon, dmg: this.save.stonePower > 0 ? 2 : 1,
-      scope, battery: P.balloon ? P.balloon.battery : null, prompt, device: this.input.lastDevice,
+      bossMark: this.bossMarker(), scope, battery: P.balloon ? P.balloon.battery : null, prompt, device: this.input.lastDevice,
     });
+  }
+
+  // Wo ist der Boss? Bildschirmposition (am Rand festgeklemmt, wenn ausserhalb) + Distanz
+  bossMarker() {
+    const e = this.boss;
+    if (!e || !e.alive) return null;
+    const v = e.pos.clone();
+    v.y += 3.2 * e.scale;
+    const dist = Math.round(v.distanceTo(this.player.pos));
+    v.project(this.camera);
+    let x = v.x, y = v.y;
+    const behind = v.z > 1;
+    if (behind) { x = -x; y = -y; }
+    const inside = !behind && Math.abs(x) < 0.92 && Math.abs(y) < 0.88;
+    let ang = 0;
+    if (!inside) {
+      const m = Math.max(Math.abs(x) / 0.92, Math.abs(y) / 0.85, 1e-6);
+      if (behind && m < 1) { x /= m; y /= m; }
+      else { x /= m; y /= m; }
+      ang = Math.atan2(-y, x);
+    }
+    return { x: (x + 1) / 2, y: (1 - y) / 2, dist, inside, ang };
   }
 
   launchParams(t) {
@@ -604,7 +639,7 @@ class Game {
     // Normale Gegner: 5 Hiebe. Endbosse: 10 Hiebe, auf die Luftkammern verteilt.
     const c = best.chambers.find((c) => c.alive);
     if (c) {
-      let hits = SWORD_HITS.normal;
+      let hits = best.type === 'kleinwichtel' ? SWORD_HITS.small : SWORD_HITS.normal;
       if (best.isBoss) {
         // 10 Hiebe exakt auf n Kammern verteilen (z. B. 3 Kammern: 3 + 4 + 3)
         const n = best.chambers.length, i = best.chambers.indexOf(c);
