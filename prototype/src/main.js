@@ -95,6 +95,7 @@ class Game {
     this.net.onOpen = () => this.onNetOpen();
     this.net.onMessage = (m) => this.onNet(m);
     this.net.onClose = () => this.onNetClose();
+    this.net.info = () => ({ w: this.worldKind, lvl: this.duel ? 0 : (this.state === 'playing' || this.state === 'paused') && this.level ? this.level.L : 0 });
     this.duel = null;
     this.remote = null;
     this.weapon = 'sword';
@@ -173,6 +174,17 @@ class Game {
     else if (a === 'restart') { if (this.duel) { this.resume(); this.duelRespawn(); } else this.startLevel(this.level.L); }
     else if (a === 'controls') { this.ui.controls(); this.ui.nav.onSelect = () => this.ui.pause(); this.menuBack = () => this.ui.pause(); }
     else if (a === 'menu') this.toMenu();
+    else if (a === 'lan') this.openLan();
+  }
+
+  // Laufendes Spiel für den Bruder öffnen: er sieht es unter „LAN-Spiele“ und landet neben dir
+  openLan() {
+    this.resume();
+    if (this.net.code) { this.ui.toast(`📡 LAN ist offen · Zahl ${this.net.code}`, 4); return; }
+    try { const pc = new RTCPeerConnection(); pc.close(); } catch (e) { this.ui.toast('Hier geht kein LAN (nur in der Offline-Version / Zip).', 4); return; }
+    this.ui.toast('📡 Öffne LAN …', 3);
+    this.net.hostRoom().then((c) => this.ui.toast(`📡 LAN offen! Dein Bruder: Einstellungen → „LAN-Spiele“ (oder Zahl ${c})`, 7))
+      .catch((e) => this.ui.toast('LAN-Fehler: ' + e.message, 5));
   }
 
   resultAction(a) {
@@ -341,8 +353,12 @@ class Game {
   // ---------------- LAN-Duell ----------------
   onNetOpen() {
     if (this.net.isHost) {
-      this.net.send({ t: 'start', w: this.worldKind, s: this.worldSeed });
-      this.startDuel(true);
+      // Bin ich gerade in meiner Welt unterwegs? Dann bleibe ich da, wo ich bin.
+      const keep = !this.duel && (this.state === 'playing' || this.state === 'paused');
+      const P = this.player;
+      this.net.send({ t: 'start', w: this.worldKind, s: this.worldSeed, hp: keep ? [P.pos.x, P.pos.y, P.pos.z] : null });
+      this.startDuel(true, keep ? { keep: true } : {});
+      this.ui.toast('🎉 Dein Bruder ist da!', 3);
     }
   }
 
@@ -356,7 +372,7 @@ class Game {
   onNet(m) {
     if (m.t === 'start') {
       if (m.w !== this.worldKind || m.s !== this.worldSeed) this.buildWorld(m.w, m.s);
-      this.startDuel(false);
+      this.startDuel(false, m.hp ? { near: new THREE.Vector3(m.hp[0], m.hp[1], m.hp[2]) } : {});
       return;
     }
     if (!this.duel) return;
@@ -380,7 +396,7 @@ class Game {
     }
   }
 
-  startDuel(isHost) {
+  startDuel(isHost, opts = {}) {
     this.clearLevel();
     this.audio.init();
     this.level = { L: 0, name: 'LAN-Duell', bossName: '' };
@@ -399,12 +415,20 @@ class Game {
     this.remote.world = this.world;
     this.remote.model.visible = false;
     this.remote.hearts = 6;
-    const sp = this.duelSpawnPoint(isHost ? -1 : 1);
     this.player.maxHearts = 6 + this.save.extraHearts;
-    this.player.reset(sp.pos, sp.yaw + Math.PI);
+    if (opts.keep) {
+      // Host bleibt stehen, wo er ist
+      const P = this.player;
+      P.ride = null; P.balloon = null;
+      this.player.reset(P.pos.clone(), P.yaw);
+    } else {
+      const sp = opts.near ? this.nearSpawn(opts.near) : this.duelSpawnPoint(isHost ? -1 : 1);
+      this.player.reset(sp.pos, sp.yaw + Math.PI);
+      this.cam.yaw = sp.yaw; this.cam.pitch = -0.12;
+      this.tension = 0; this.curve = 0; this.weapon = 'sword';
+    }
     this.player.model.visible = true;
-    this.cam.yaw = sp.yaw; this.cam.pitch = -0.12;
-    this.tension = 0; this.curve = 0; this.weapon = 'sword'; this.sniperCd = 0; this.swordCd = 0;
+    this.sniperCd = 0; this.swordCd = 0;
     this.levelTime = 0; this.levelStars = 0; this.popped = 0; this.damageTaken = false;
     this.winT = 0; this.loseT = 0;
     this.projectiles.newPlayer = [];
@@ -413,6 +437,22 @@ class Game {
     this.ui.showHud(true);
     this.ui.banner('LAN-Duell', 'Du gegen deinen Bruder', 'Alle deine gekauften Waffen gehen. Wer erwischt wird, steigt nach 3 Sekunden wieder ein. Du bist blau, dein Bruder rot.', 6);
     this.menuBack = null;
+  }
+
+  // Gast landet ca. 6 m neben dem Host, Blick zu ihm
+  nearSpawn(h) {
+    const C = this.world.collision;
+    for (const r of [6, 4, 8, 3, 10, 2]) {
+      for (let k = 0; k < 8; k++) {
+        const a = (k / 8) * Math.PI * 2;
+        const x = h.x + Math.cos(a) * r, z = h.z + Math.sin(a) * r;
+        const gh = C.groundAt(x, z, h.y + 3, 6).h;
+        if (Math.abs(gh - h.y) > 2.5 || C.pointBlocked(x, gh + 1, z) || C.segmentFree(x, gh + 1.2, z, h.x, h.y + 1.2, h.z, 20) < 0.97) continue;
+        const pos = new THREE.Vector3(x, gh, z);
+        return { pos, yaw: Math.atan2(x - h.x, z - h.z) };
+      }
+    }
+    return { pos: h.clone().add(new THREE.Vector3(1.5, 0.5, 0)), yaw: 0 };
   }
 
   // Startpunkt: Host links, Gast rechts der Weltmitte; beim Wiedereinstieg möglichst weit weg vom Bruder

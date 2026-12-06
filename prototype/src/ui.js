@@ -174,20 +174,68 @@ export class UI {
   settings() {
     const s = this.game.save;
     const items = [
+      ['lanList', '📡 LAN-Spiele – zum Bruder dazu'],
       ['roomHost', '🎮 Duell: Spiel erstellen'],
       ['roomJoin', '🎮 Duell: Spiel beitreten'],
       ['music', `Musik: ${s.music ? 'an' : 'aus'}`],
       ['back', 'Zurück'],
     ];
     const el = this.screen('settings', { cls: 'menu', body: `<h1>Einstellungen</h1>${items.map(([, t]) => `<div class="btn">${t}</div>`).join('')}
-      <div class="hint">Duell gegen deinen Bruder: Einer erstellt das Spiel und bekommt eine 4-stellige Zahl.<br>Der andere tippt die Zahl bei „Spiel beitreten“ ein – fertig.</div>` });
+      <div class="hint">Zusammen spielen: Dein Bruder spielt und drückt im Pausenmenü „📡 Für LAN öffnen“.<br>Du wählst hier „📡 LAN-Spiele“ und klickst auf sein Spiel – du landest direkt neben ihm.</div>` });
     this.show('settings');
     this.nav = new NavList([...el.querySelectorAll('.btn')], (i) => {
       const a = items[i][0], g = this.game;
       if (a === 'back') g.toMenu();
-      else if (a === 'music') { s.music = !s.music; g.audio.setMusic(s.music); g.persist(); this.settings(); this.nav.i = 2; this.nav.render(); }
-      else { g.menuBack = () => { g.net.close(); this.settings(); g.menuBack = () => g.toMenu(); }; if (a === 'roomHost') this.roomHost(); else this.roomJoin(); }
+      else if (a === 'music') { s.music = !s.music; g.audio.setMusic(s.music); g.persist(); this.settings(); this.nav.i = 3; this.nav.render(); }
+      else { g.menuBack = () => { g.net.close(); this.settings(); g.menuBack = () => g.toMenu(); }; if (a === 'roomHost') this.roomHost(); else if (a === 'lanList') this.lanList(); else this.roomJoin(); }
     });
+  }
+
+  // Offene Spiele im Heimnetz anzeigen
+  lanList() {
+    const g = this.game;
+    const el = this.screen('room', { cls: 'menu lan', body: `<h1>📡 LAN-Spiele</h1>
+      <div class="hint" id="lanMsg">Suche Spiele im Heimnetz …</div>
+      <div id="lanGames"></div>
+      <div class="btn" data-a="scan">🔄 Nochmal suchen</div>
+      <div class="btn" data-a="code">🔢 Zahl eingeben</div>
+      <div class="btn" data-a="back">Zurück</div>` });
+    this.show('room');
+    const say = (t) => { el.querySelector('#lanMsg').textContent = t; };
+    const WN = { fantasy: '🌍 Zufallswelt', selenit: '💎 Selenitturm' };
+    let games = [], busy = false;
+    const bind = () => {
+      const btns = [...el.querySelectorAll('.btn')];
+      const i0 = this.nav ? Math.min(this.nav.i, btns.length - 1) : 0;
+      this.nav = new NavList(btns, async (i) => {
+        const b = btns[i];
+        if (b.dataset.g !== undefined) {
+          const gm = games[+b.dataset.g];
+          if (busy) return;
+          busy = true; say('Verbinde …');
+          try { await g.net.joinId(gm.id); say('Verbunden! ✅'); } catch (e) { say('Fehler: ' + e.message); } finally { busy = false; }
+        } else if (b.dataset.a === 'scan') scan();
+        else if (b.dataset.a === 'code') this.roomJoin();
+        else if (b.dataset.a === 'back') g.menuBack && g.menuBack();
+      });
+      this.nav.i = i0; this.nav.render();
+    };
+    const scan = async () => {
+      if (!this.rtcOk()) { say('Hier geht kein LAN (WebRTC gesperrt). Bitte die Offline-Version (Zip) im Browser öffnen.'); return; }
+      if (busy) return;
+      busy = true; say('Suche Spiele im Heimnetz …'); el.querySelector('#lanGames').innerHTML = '';
+      let res = null;
+      try { res = await g.net.scanLan(); } catch (e) { res = null; }
+      busy = false;
+      if (this.screens.room !== el) return;
+      if (res === null) { say('Heimnetz nicht erkennbar (Internet an?). Nimm „Zahl eingeben“.'); bind(); return; }
+      games = res.filter((x) => !x.busy);
+      el.querySelector('#lanGames').innerHTML = games.map((x, k) => `<div class="btn lanGame" data-g="${k}">▶ Spiel deines Bruders${x.w ? ' · ' + (WN[x.w] || '🌍 Welt') : ''}${x.lvl ? ' · Level ' + (+x.lvl) : ''}${x.code ? ' · Zahl ' + String(x.code).replace(/\D/g, '') : ''}</div>`).join('');
+      say(games.length ? 'Klick auf das Spiel deines Bruders:' : 'Kein offenes Spiel gefunden. Dein Bruder: Pause → „📡 Für LAN öffnen“. Dann „Nochmal suchen“.');
+      bind();
+    };
+    bind();
+    scan();
   }
 
   rtcOk() {
@@ -337,7 +385,9 @@ export class UI {
   }
 
   pause() {
+    const g = this.game;
     const items = [['resume', 'Weiter'], ['restart', 'Level neu starten'], ['controls', 'Steuerung'], ['menu', 'Hauptmenü']];
+    if (!g.duel) items.splice(1, 0, ['lan', g.net.code ? `📡 LAN ist offen · Zahl ${g.net.code}` : '📡 Für LAN öffnen (Bruder kommt dazu)']);
     const el = this.screen('pause', { cls: 'menu', body: `<h1>Pause</h1>${items.map(([, t]) => `<div class="btn">${t}</div>`).join('')}` });
     this.show('pause');
     this.nav = new NavList([...el.querySelectorAll('.btn')], (i) => this.game.pauseAction(items[i][0]));

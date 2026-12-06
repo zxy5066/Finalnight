@@ -105,13 +105,51 @@ export class Net {
       this.connected = true;
       this.onOpen();
       // Vermittlung wird nicht mehr gebraucht
-      try { if (this.peer) this.peer.disconnect(); } catch (e) { /* */ }
+      try { if (this.peer) this.peer.disconnect(); if (this.lanPeer) this.lanPeer.disconnect(); } catch (e) { /* */ }
     });
     conn.on('data', (d) => { try { this.onMessage(typeof d === 'string' ? JSON.parse(d) : d); } catch (e) { /* */ } });
     conn.on('close', () => { if (this.connected) { this.connected = false; this.onClose(); } });
   }
 
-  // Spieler 1: Raum öffnen -> 4-stelliger Code
+  // Öffentliche IP des Heimnetzes per STUN: gleiche IP = gleiches WLAN/Haus
+  static publicIp() {
+    return new Promise((res) => {
+      let pc;
+      try { pc = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:global.stun.twilio.com:3478' }] }); } catch (e) { res(null); return; }
+      let done = false;
+      const fin = (ip) => { if (done) return; done = true; try { pc.close(); } catch (e) { /* */ } res(ip); };
+      pc.createDataChannel('x');
+      pc.onicecandidate = (e) => {
+        if (!e.candidate) { fin(null); return; }
+        const m = / ([0-9a-f.:]+) \d+ typ srflx/.exec(e.candidate.candidate);
+        if (m) fin(m[1]);
+      };
+      pc.createOffer().then((o) => pc.setLocalDescription(o)).catch(() => fin(null));
+      setTimeout(() => fin(null), 5000);
+    });
+  }
+
+  static async lanIds() {
+    if (Net._lanBase === undefined) {
+      const ip = await Net.publicIp();
+      if (!ip) Net._lanBase = null;
+      else { let h = 5381; for (const c of ip) h = ((h * 33) ^ c.charCodeAt(0)) >>> 0; Net._lanBase = Net.PREFIX + 'lan-' + h.toString(36) + '-'; }
+    }
+    return Net._lanBase ? [1, 2, 3, 4].map((k) => Net._lanBase + k) : [];
+  }
+
+  // Eingehende Verbindung: kurze Anfrage („wer spielt hier?“) oder echter Beitritt
+  _incoming(conn) {
+    const md = conn.metadata || {};
+    if (md.probe) {
+      conn.on('open', () => { conn.send({ t: 'info', ...(this.info ? this.info() : {}), code: this.code, busy: !!this.conn }); setTimeout(() => { try { conn.close(); } catch (e) { /* */ } }, 1500); });
+      return;
+    }
+    if (this.conn) { conn.on('open', () => conn.close()); return; }
+    this._bindConn(conn);
+  }
+
+  // Spieler 1: Spiel öffnen -> 4-stelliger Code; zusätzlich im Heimnetz sichtbar
   hostRoom(tries = 5) {
     this.close();
     this.isHost = true;
@@ -119,8 +157,8 @@ export class Net {
     return new Promise((res, rej) => {
       const peer = this._peer(Net.PREFIX + code);
       this.peer = peer;
-      peer.on('open', () => res(code));
-      peer.on('connection', (conn) => { if (this.conn) { conn.close(); return; } this._bindConn(conn); });
+      peer.on('open', () => { this.code = code; res(code); this._announce(); });
+      peer.on('connection', (conn) => this._incoming(conn));
       peer.on('error', (e) => {
         if (e.type === 'unavailable-id' && tries > 0) { this.hostRoom(tries - 1).then(res, rej); return; }
         if (!this.connected) rej(new Error(Net.errText(e)));
@@ -128,20 +166,71 @@ export class Net {
     });
   }
 
+  // Zweite Kennung im Heimnetz (Slot 1–4), damit der Bruder das Spiel in der Liste sieht
+  async _announce() {
+    const ids = await Net.lanIds();
+    const myPeer = this.peer;
+    for (const id of ids) {
+      if (this.peer !== myPeer) return;
+      const ok = await new Promise((res) => {
+        const lp = this._peer(id);
+        lp.on('open', () => { this.lanPeer = lp; res(true); });
+        lp.on('connection', (conn) => this._incoming(conn));
+        lp.on('error', (e) => { if (e.type === 'unavailable-id') { lp.destroy(); res(false); } });
+        setTimeout(() => res(false), 6000);
+      });
+      if (ok) return;
+    }
+  }
+
+  // Spieler 2: offene Spiele im Heimnetz suchen
+  async scanLan() {
+    const ids = await Net.lanIds();
+    if (!ids.length) return null;
+    this.close();
+    const peer = this._peer();
+    this.peer = peer;
+    const gone = new Set(), info = {};
+    await new Promise((res) => {
+      const check = () => { if (ids.every((id) => gone.has(id) || info[id])) res(); };
+      peer.on('open', () => {
+        for (const id of ids) {
+          const c = peer.connect(id, { metadata: { probe: 1 }, serialization: 'json' });
+          c.on('data', (d) => { if (d && d.t === 'info') info[id] = d; try { c.close(); } catch (e) { /* */ } check(); });
+        }
+        setTimeout(res, 9500);
+      });
+      // Der Vermittler meldet sofort, welche Kennungen es nicht gibt
+      peer.on('error', (e) => {
+        if (e.type === 'peer-unavailable') { const m = /peer (\S+)/.exec(e.message || ''); if (m) gone.add(m[1]); check(); }
+        else res();
+      });
+      setTimeout(res, 12000);
+    });
+    let found = peer.open ? ids.filter((id) => !gone.has(id)).map((id) => ({ ...(info[id] || {}), id })) : [];
+    // Wenn sich Spiele gemeldet haben, nur diese zeigen
+    if (found.some((f) => f.t === 'info')) found = found.filter((f) => f.t === 'info');
+    try { peer.destroy(); } catch (e) { /* */ }
+    this.peer = null;
+    return found;
+  }
+
   // Spieler 2: Code eingeben -> verbinden
-  joinRoom(code) {
+  joinRoom(code) { return this.joinId(Net.PREFIX + code); }
+
+  joinId(id) {
     this.close();
     this.isHost = false;
     return new Promise((res, rej) => {
       const peer = this._peer();
       this.peer = peer;
       peer.on('open', () => {
-        const conn = peer.connect(Net.PREFIX + code, { reliable: true, serialization: 'json' });
+        const conn = peer.connect(id, { reliable: true, serialization: 'json', metadata: { join: 1 } });
         this._bindConn(conn);
         conn.on('open', () => res());
       });
       peer.on('error', (e) => { if (!this.connected) rej(new Error(Net.errText(e))); });
-      setTimeout(() => { if (!this.connected) rej(new Error('Keine Verbindung – stimmt der Code? Hat dein Bruder das Spiel erstellt?')); }, 30000);
+      setTimeout(() => { if (!this.connected) rej(new Error('Keine Verbindung – ist das Spiel noch offen?')); }, 30000);
     });
   }
 
@@ -161,7 +250,8 @@ export class Net {
     this.connected = false;
     try { if (this.conn) this.conn.close(); } catch (e) { /* */ }
     try { if (this.peer) this.peer.destroy(); } catch (e) { /* */ }
-    this.conn = null; this.peer = null;
+    try { if (this.lanPeer) this.lanPeer.destroy(); } catch (e) { /* */ }
+    this.conn = null; this.peer = null; this.lanPeer = null; this.code = null;
     try { if (this.dc) this.dc.close(); } catch (e) { /* */ }
     try { if (this.pc) this.pc.close(); } catch (e) { /* */ }
     this.dc = null; this.pc = null;

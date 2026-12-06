@@ -1,5 +1,10 @@
 # Finalnight – Versionen
 
+## v0.3.1 – Für LAN öffnen
+
+- **Zusammen in deiner Welt:** Im Spiel Pause → „📡 Für LAN öffnen“. Dein Bruder: Hauptmenü → ⚙️ Einstellungen → „📡 LAN-Spiele“ → auf dein Spiel klicken. Er landet in genau deiner Welt, ca. 6 m neben dir; du bleibst, wo du bist.
+- Spiele im selben Heimnetz werden automatisch gefunden (gleiche Internet-Adresse). Sonst: „🔢 Zahl eingeben“ (die Zahl steht nach dem Öffnen oben und im Pausenmenü).
+
 ## v0.3.0 – Einfaches Duell & schnellere Gegner
 
 - **Duell viel einfacher:** Einstellungen → „Spiel erstellen“ zeigt eine 4-stellige Zahl. Der Bruder tippt sie bei „Spiel beitreten“ ein (Tastatur, Touch-Zahlenfeld oder Controller) – das Duell startet automatisch. Braucht kurz Internet für die Vermittlung (PeerJS), das Spiel selbst läuft direkt zwischen den Geräten; klappt damit auch ausserhalb vom selben WLAN.
