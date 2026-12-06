@@ -29,10 +29,10 @@ export function makeHero() {
   const root = new THREE.Group();
   const inner = new THREE.Group();
   root.add(inner);
-  const skin = std('#f1c27d', 0.6), tunic = std('#c8102e', 0.85), trim = std('#ffcd00', 0.6),
-    pants = std('#6b5a45'), boots = std('#4a3020', 0.7), hair = std('#7a4a22', 0.9),
+  const skin = std('#f1c27d', 0.6), tunic = std('#1f5fbf', 0.85), trim = std('#ffcd00', 0.6),
+    pants = std('#6b5a45'), boots = std('#4a3020', 0.7), hair = std('#f0cf6a', 0.75),
     belt = std('#5a3a22', 0.6), metal = std('#e0b84a', 0.3, { metalness: 0.7 });
-  const capeMat = std('#f2b705', 0.9, { side: THREE.DoubleSide });
+  const capeMat = std('#123f8c', 0.9, { side: THREE.DoubleSide });
 
   // Beine
   const mkLeg = (x) => {
