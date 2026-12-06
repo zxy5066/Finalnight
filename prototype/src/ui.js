@@ -164,11 +164,9 @@ export class UI {
         <span>Kamera</span><span>Rechter Stick</span><span>Maus / Pfeiltasten</span>
         <span>Springen / Doppelsprung</span><span>A</span><span>Leertaste</span>
         <span>Rennen</span><span>Linker Stick drücken / X</span><span>Shift</span>
-        <span>Schwert: Hieb</span><span>RT</span><span>Linke Maustaste</span>
-        <span>Schleuder spannen (Kraft)</span><span>RT halten, loslassen = Schuss</span><span>Linke Maustaste</span>
-        <span>Zielmodus / Sniper-Zoom</span><span>LT</span><span>Rechte Maustaste</span>
-        <span>Kurve links / rechts spannen</span><span>LB / RB halten</span><span>Q / E, Mausrad</span>
-        <span>Kurve zurücksetzen</span><span>Rechter Stick drücken</span><span>R</span>
+        <span>Schwert: Hieb (5 · Boss 10)</span><span>RT</span><span>Linke Maustaste</span>
+        <span>Schleuder: Schuss (gerade)</span><span>RT</span><span>Linke Maustaste</span>
+        <span>Zielfernrohr (Schleuder / Sniper)</span><span>LT</span><span>Rechte Maustaste</span>
         <span>Waffe wechseln</span><span>D-Pad ↑</span><span>1 Schwert · 2 Schleuder · 3 Sniper · 4 AR · Tab</span>
         <span>Steinrad (Steinsorte)</span><span>D-Pad ↓ halten + rechter Stick</span><span>V halten + Pfeile/Maus</span>
         <span>Ballon ein-/aussteigen</span><span>Y</span><span>F</span>
@@ -290,8 +288,8 @@ export class UI {
     h.cfill.style.width = `${Math.abs(c) * 50}%`;
     h.cfill.style.background = c < 0 ? '#8ecae6' : '#ffd166';
     h.clabel.textContent = c === 0 ? 'Kurve: gerade' : `Kurve: ${c < 0 ? '◀ links' : 'rechts ▶'} ${Math.round(Math.abs(c) * 100)}%`;
-    h.weapon.textContent = (st.weapon === 'sword' ? '🗡️ Schwert (1 Hieb)' : st.weapon === 'sniper' ? '🎯 Sniper (Kopf 1 · Bauch 2 · Bein 5)' : st.weapon === 'ar' ? '⚡ AR (1 s draufhalten)' : `🪃 Schleuder (Level-${st.dmg}-Stein)`) + (st.ammo !== null ? ` · 📦 ${st.ammo}` : '') + (st.weapon === 'sling' ? ` · ${STONES[st.stone].icon} ${STONES[st.stone].name}${st.stoneCount !== null ? ' ×' + st.stoneCount : ''}` : '');
-    h.cfill.parentElement.parentElement.style.opacity = st.weapon === 'sling' ? 1 : 0.35;
+    h.weapon.textContent = (st.weapon === 'sword' ? '🗡️ Schwert (5 Hiebe · Boss 10)' : st.weapon === 'sniper' ? '🎯 Sniper (Kopf 1 · Bauch 2 · Bein 5)' : st.weapon === 'ar' ? '⚡ AR (1 s draufhalten)' : `🪃 Schleuder (Zielfernrohr · ${st.dmg > 1 ? 1 : 2} Schuss)`) + (st.ammo !== null ? ` · 📦 ${st.ammo}` : '') + (st.weapon === 'sling' ? ` · ${STONES[st.stone].icon} ${STONES[st.stone].name}${st.stoneCount !== null ? ' ×' + st.stoneCount : ''}` : '');
+    h.cfill.parentElement.parentElement.style.display = 'none';
     h.wheel.style.display = st.wheel ? 'block' : 'none';
     if (st.wheel) {
       for (const el of h.segs) {

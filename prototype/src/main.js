@@ -18,7 +18,11 @@ const SNIPER_ZONE = { head: 1, body: 0.5, legs: 0.2 };
 const AR_HITS_TO_POP = 8;
 const SWORD_CD = 0.4, SWORD_RANGE = 2.6;
 // Steinschleuder: Schüsse bis zum Platzen. Level-1-Stein / Level-2-Stein
-const SLING_SHOTS = { normal: [5, 3], boss: [50, 20] };
+const SLING_SHOTS = { normal: [2, 1], boss: [50, 20] };
+// Schleuder: schiesst gerade wie eine Sniper, mit Zielfernrohr und leichter Zielhilfe
+const SLING_SPEED = 110, SLING_CD = 0.45, SLING_ASSIST_COS = Math.cos(3.5 * Math.PI / 180), SLING_ASSIST_RANGE = 150;
+// Schwert: Hiebe bis zum Platzen
+const SWORD_HITS = { normal: 5, boss: 10 };
 const AR_SPEED = 60, AR_GRAV = 9, AR_INTERVAL = 0.125, AR_SPREAD = 0.03;
 
 function seeded(seed) {
@@ -369,26 +373,12 @@ class Game {
 
     const alive = P.alive && this.winT <= 0;
     const aiming = alive && inp.aim;
-    const scope = aiming && this.weapon === 'sniper';
+    const scope = aiming && (this.weapon === 'sniper' || this.weapon === 'sling');
 
-    // Spannung / Kurve
-    if (alive && this.weapon === 'sling') {
-      if (inp.curveLeft) this.curve = Math.max(-1, this.curve - dt * 1.1);
-      if (inp.curveRight) this.curve = Math.min(1, this.curve + dt * 1.1);
-      if (inp.curveWheel) this.curve = Math.max(-1, Math.min(1, this.curve + inp.curveWheel * 0.1));
-      if (Math.abs(this.curve) < 0.04 && !inp.curveLeft && !inp.curveRight) this.curve = 0;
-      if (inp.curveReset) this.curve = 0;
-      if (inp.fire) {
-        this.tension = Math.min(1, this.tension + dt / 1.0);
-        this.audio.stretch(this.tension);
-      } else if (this.fireHeld) {
-        if (this.tension > 0.06) this.shootSling();
-        this.tension = 0;
-        this.audio.stretch(0);
-      }
-    } else {
-      if (this.tension) { this.tension = 0; this.audio.stretch(0); }
-    }
+    // Schleuder: Antippen = Schuss (gerade Flugbahn)
+    if (this.tension) { this.tension = 0; this.audio.stretch(0); }
+    this.slingCd = (this.slingCd || 0) - dt;
+    if (alive && this.weapon === 'sling' && inp.fire && !this.fireHeld && this.slingCd <= 0) this.shootSling(scope);
     this.sniperCd -= dt;
     if (alive && this.weapon === 'sniper' && inp.fire && !this.fireHeld && this.sniperCd <= 0 && this.useAmmo()) this.shootSniper(scope);
     this.arCd = (this.arCd || 0) - dt;
@@ -527,7 +517,7 @@ class Game {
       hearts: P.hearts, maxHearts: P.maxHearts, levelName: `Level ${this.level.L}: ${this.level.name}`,
       stars: this.save.stars, enemiesLeft: this.enemies.filter((e) => e.alive && !e.isBoss).length, time: this.levelTime,
       boss: bossAlive ? { name: this.level.bossName, hearts: this.boss.hearts, max: this.boss.maxHearts } : null,
-      tension: this.weapon === 'sling' ? this.tension : this.weapon === 'sniper' ? Math.max(0, 1 - this.sniperCd / SNIPER_CD) : 0, curve: this.curve,
+      tension: this.weapon === 'sling' ? Math.max(0, 1 - (this.slingCd || 0) / SLING_CD) : this.weapon === 'sniper' ? Math.max(0, 1 - this.sniperCd / SNIPER_CD) : 0, curve: this.curve,
       ammo: this.weapon === 'sling' || this.weapon === 'sword' ? null : this.save.ammo, stone: this.stone, stoneCount: this.stone === 'kiesel' ? null : this.save.stones[this.stone], stones: this.save.stones, wheel: this.wheelOpen ? this.wheelSel : null, weapon: this.weapon, dmg: this.save.stonePower > 0 ? 2 : 1,
       scope, battery: P.balloon ? P.balloon.battery : null, prompt, device: this.input.lastDevice,
     });
@@ -545,19 +535,34 @@ class Game {
       if (!(this.cam.fov < 30)) origin.copy(P.handPos());
       return { origin, vel: fwd.multiplyScalar(SNIPER_SPEED), curve: 0, grav: SNIPER_GRAV };
     }
-    // leicht nach oben gerichtet, damit ein gerader Schuss die Mitte trifft
-    const right = new THREE.Vector3(Math.cos(this.cam.yaw), 0, -Math.sin(this.cam.yaw));
-    fwd.applyAxisAngle(right, 0.05).normalize();
-    const speed = MIN_SPEED + t * (MAX_SPEED - MIN_SPEED);
-    const origin = P.balloon ? P.balloon.pos.clone().add(new THREE.Vector3(0, 2, 0)) : P.handPos();
-    return { origin, vel: fwd.multiplyScalar(speed), curve: this.curve, grav: G_PROJ };
+    // Schleuder: schnurgerade vom Fadenkreuz aus
+    const origin = this.cam.cam.position.clone().addScaledVector(fwd, 1.0);
+    return { origin, vel: fwd.multiplyScalar(SLING_SPEED), curve: 0, grav: 0 };
   }
 
-  shootSling() {
-    const t = this.tension;
-    const { origin, vel, curve } = this.launchParams(t);
-    const p = this.projectiles.spawn('player', origin, vel, curve);
-    p.damage = stoneDamage(this.save) * (0.6 + 0.9 * t);
+  shootSling(scope) {
+    const t = 1;
+    const { origin, vel, grav } = this.launchParams(t);
+    // Leichte Zielhilfe: liegt eine Luftkammer innerhalb von 3,5° ums Fadenkreuz, genau darauf zielen
+    const dir = vel.clone().normalize();
+    let best = null, bc = SLING_ASSIST_COS;
+    const w = new THREE.Vector3();
+    for (const e of this.enemies) {
+      if (!e.alive) continue;
+      for (const c of e.chambers) {
+        if (!c.alive) continue;
+        e.chamberWorld(c, w);
+        const to = w.clone().sub(origin);
+        const d = to.length();
+        if (d > SLING_ASSIST_RANGE) continue;
+        const cos = to.divideScalar(d).dot(dir);
+        if (cos > bc) { bc = cos; best = w.clone(); }
+      }
+    }
+    if (best) vel.copy(best.sub(origin).normalize().multiplyScalar(SLING_SPEED));
+    const p = this.projectiles.spawn('player', origin, vel, 0, grav);
+    p.damage = stoneDamage(this.save);
+    this.slingCd = SLING_CD;
     if (this.stone !== 'kiesel') {
       if (this.save.stones[this.stone] > 0) {
         this.save.stones[this.stone]--;
@@ -590,13 +595,18 @@ class Game {
     if (!best) return;
     P.yaw = Math.atan2(best.pos.x - P.pos.x, best.pos.z - P.pos.z);
     const dir = new THREE.Vector3(best.pos.x - P.pos.x, 0, best.pos.z - P.pos.z).normalize().multiplyScalar(8);
-    if (best.isBoss) {
-      const c = best.chambers.find((c) => c.alive);
-      if (c) best.applyHit(c, c.hp + 1, dir);
-    } else {
-      for (const c of best.chambers) if (c.alive && best.alive) best.applyHit(c, c.hp + 1, dir);
+    // Normale Gegner: 5 Hiebe. Endbosse: 10 Hiebe, auf die Luftkammern verteilt.
+    const c = best.chambers.find((c) => c.alive);
+    if (c) {
+      let hits = SWORD_HITS.normal;
+      if (best.isBoss) {
+        // 10 Hiebe exakt auf n Kammern verteilen (z. B. 3 Kammern: 3 + 4 + 3)
+        const n = best.chambers.length, i = best.chambers.indexOf(c);
+        const B = (k) => Math.round((k * SWORD_HITS.boss) / n);
+        hits = Math.max(1, B(i + 1) - B(i));
+      }
+      best.applyHit(c, c.maxHp / hits + 1e-4, dir);
     }
-    this.ui.toast(best.isBoss ? '⚔️ Treffer!' : '⚔️ Ein Hieb!', 0.8);
     this.input.rumble(0.6, 0.6, 120);
     this.cam.shake = 0.25;
   }

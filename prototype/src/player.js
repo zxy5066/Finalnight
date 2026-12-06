@@ -4,7 +4,7 @@ import { WATER_Y, currentAt } from './world.js';
 
 const GRAVITY = 30;
 const JUMP_V = 10.5, DOUBLE_JUMP_V = 9.5;
-const TRAMPOLINE_V = 31, TRAMPOLINE_BOOST_V = 36;
+const TRAMPOLINE_V = 48, TRAMPOLINE_BOOST_V = 64; // ca. 38 m bzw. 68 m hoch
 export const SWING_T = 0.3;
 const RADIUS = 0.45, HEIGHT = 2.2, STEP = 0.55;
 

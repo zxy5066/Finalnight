@@ -120,12 +120,12 @@ export function storeSave(s) {
 export const SHOP = [
   {
     id: 'sniper', name: 'Sniper-Schleuder', icon: '🎯',
-    desc: 'Zielfernrohr, flache Flugbahn. Kopf = 1 Schuss, Bauch = 2, Bein = 5. Inkl. 100 Schuss. D-Pad ↑ / Taste 2.',
+    desc: 'Zielfernrohr, flache Flugbahn. Kopf = 1 Schuss, Bauch = 2, Bein = 5. Inkl. 100 Schuss. D-Pad ↑ / Taste 3.',
     cost: () => 1000, owned: (s) => s.sniper, can: (s) => !s.sniper, buy: (s) => { s.sniper = true; s.ammo += 100; },
   },
   {
     id: 'ar', name: 'AR – Schnellfeuer-Schleuder', icon: '⚡',
-    desc: 'Automatisch, 8 Schuss/s: 1 Sekunde draufhalten lässt jeden Wichtel platzen. Inkl. 100 Schuss. D-Pad ↑ / Taste 3.',
+    desc: 'Automatisch, 8 Schuss/s: 1 Sekunde draufhalten lässt jeden Wichtel platzen. Inkl. 100 Schuss. D-Pad ↑ / Taste 4.',
     cost: () => 1000, owned: (s) => s.ar, can: (s) => !s.ar, buy: (s) => { s.ar = true; s.ammo += 100; },
   },
   {
@@ -155,7 +155,7 @@ export const SHOP = [
   },
   {
     id: 'stone', name: 'Level-2-Steine', icon: '🪨',
-    desc: 'Wichtel platzen nach 3 statt 5 Schüssen, Bosse nach ca. 20 statt 50 (gilt auch für Eis-, Klebe-, Magnetsteine).',
+    desc: 'Wichtel platzen nach 1 statt 2 Schüssen, Bosse nach ca. 20 statt 50 (gilt auch für Eis-, Klebe-, Magnetsteine).',
     cost: () => 100, owned: (s) => s.stonePower > 0, can: (s) => s.stonePower === 0, buy: (s) => { s.stonePower = 1; },
   },
 ];

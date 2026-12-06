@@ -40,7 +40,7 @@ namespace FNBallistics
 }
 
 UENUM(BlueprintType)
-enum class EFNWeapon : uint8 { Slingshot, Sniper, AR };
+enum class EFNWeapon : uint8 { Sword, Slingshot, Sniper, AR };
 
 // Trefferzone (Kopf / Bauch inkl. Rüstung / Beine)
 UENUM(BlueprintType)
@@ -61,17 +61,37 @@ namespace FNWeaponDamage
 		default: return 0.2f;
 		}
 	}
+	constexpr float Epsilon = 1e-4f;
 	constexpr int32 ARHitsToPop = 8;
-	// Steinschleuder: Schüsse bis zum Platzen [Level-1-Stein, Level-2-Stein]
-	constexpr int32 SlingShotsNormal[2] = { 5, 3 };
+	// Steinschleuder (gerade Flugbahn, Zielfernrohr, leichte Zielhilfe 3.5°):
+	// Schüsse bis zum Platzen [Level-1-Stein, Level-2-Stein]
+	constexpr int32 SlingShotsNormal[2] = { 2, 1 };
 	constexpr int32 SlingShotsBoss[2] = { 50, 20 };   // gesamt, auf die Luftkammern verteilt
+	constexpr float SlingSpeed = 11000.f;             // cm/s, keine Schwerkraft
+	constexpr float SlingCooldown = 0.45f;
+	constexpr float SlingAssistDeg = 3.5f;
 	inline float Sling(bool bBoss, int32 BossChambers, bool bLevel2, float ChamberMaxHp)
 	{
 		const int32 L = bLevel2 ? 1 : 0;
 		const int32 Shots = bBoss ? FMath::Max(1, FMath::RoundToInt((float)SlingShotsBoss[L] / FMath::Max(1, BossChambers))) : SlingShotsNormal[L];
 		return ChamberMaxHp / Shots + Epsilon;
 	}
-	constexpr float Epsilon = 1e-4f;
+	// Schwert (Startwaffe): normale Gegner 5 Hiebe, Endbosse 10 Hiebe exakt auf die Kammern verteilt
+	constexpr int32 SwordHitsNormal = 5;
+	constexpr int32 SwordHitsBoss = 10;
+	constexpr float SwordRange = 260.f;               // cm
+	constexpr float SwordCooldown = 0.4f;
+	inline float Sword(bool bBoss, int32 ChamberIndex, int32 BossChambers, float ChamberMaxHp)
+	{
+		int32 Hits = SwordHitsNormal;
+		if (bBoss)
+		{
+			const int32 N = FMath::Max(1, BossChambers);
+			auto B = [N](int32 K) { return FMath::RoundToInt((float)(K * SwordHitsBoss) / N); };
+			Hits = FMath::Max(1, B(ChamberIndex + 1) - B(ChamberIndex));
+		}
+		return ChamberMaxHp / Hits + Epsilon;
+	}
 	inline float Sniper(EFNHitZone Z, float ChamberMaxHp) { return ChamberMaxHp * SniperFraction(Z) + Epsilon; }
 	inline float AR(float ChamberMaxHp) { return ChamberMaxHp / ARHitsToPop + Epsilon; }
 }

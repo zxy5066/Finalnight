@@ -73,8 +73,8 @@ public:
 	UPROPERTY(VisibleAnywhere) TObjectPtr<UStaticMeshComponent> Mat;
 	UPROPERTY(VisibleAnywhere) TObjectPtr<UStaticMeshComponent> Frame;
 	UPROPERTY(VisibleAnywhere) TObjectPtr<UBoxComponent> Trigger;
-	UPROPERTY(EditAnywhere, Category = "Finalnight") float LaunchSpeed = 3100.f;
-	UPROPERTY(EditAnywhere, Category = "Finalnight") float BoostSpeed = 3600.f;
+	UPROPERTY(EditAnywhere, Category = "Finalnight") float LaunchSpeed = 4800.f;
+	UPROPERTY(EditAnywhere, Category = "Finalnight") float BoostSpeed = 6400.f;
 	void Wobble() { WobbleT = 1.f; }
 private:
 	UFUNCTION() void OnOverlap(UPrimitiveComponent* Comp, AActor* Other, UPrimitiveComponent* OtherComp, int32 Idx, bool bSweep, const FHitResult& Hit);
