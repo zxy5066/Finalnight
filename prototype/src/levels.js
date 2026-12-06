@@ -47,7 +47,9 @@ export function levelDef(L) {
   return {
     L, theme: ti, round,
     name: `${th.name}${round > 1 ? ' ' + (round < ROMAN.length ? ROMAN[round] : round) : ''}`,
-    bossName: th.boss + (round > 1 ? ` (${round}. Runde)` : ''),
+    // Jedes 10. Level: Mega-Boss General Goliath (500 Final Stars)
+    mega: L % 10 === 0,
+    bossName: L % 10 === 0 ? 'General Goliath 💀' : th.boss + (round > 1 ? ` (${round}. Runde)` : ''),
     intro: th.intro,
     start: ANCHORS ? ANCHORS[ti].start : [0, 0],
     region: ANCHORS ? ANCHORS[ti].region : { c: [0, 0], r: 300 },
@@ -56,7 +58,7 @@ export function levelDef(L) {
     small: Math.min(25, 6 + Math.floor(L * 0.4)),
     types,
     forceSpaeher: th.forceSpaeher || 0,
-    boss: { near: ANCHORS ? ANCHORS[ti].boss : [0, 0], bridge: !!th.bridge, minions: !!th.minions, chambers },
+    boss: { near: ANCHORS ? ANCHORS[ti].boss : [0, 0], bridge: !!th.bridge, minions: !!th.minions || L % 10 === 0, chambers: L % 10 === 0 ? 6 : chambers, mega: L % 10 === 0 },
     balloon,
     hearts: Math.min(8, 2 + Math.floor(L / 10)),
     seed: L * 7919,

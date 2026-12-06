@@ -73,6 +73,7 @@ export class Enemy {
     this.type = type;
     this.cfg = TYPES[type];
     this.isBoss = type === 'boss';
+    this.mega = this.isBoss && !!opts.mega;
     const sc = game.scaling;
     this.damage = sc.enemyDamage * (this.isBoss ? 1.5 : type === 'dicker' ? 1.25 : type === 'kleinwichtel' ? 0.5 : 1);
     this.accuracy = sc.accuracy;
@@ -89,15 +90,17 @@ export class Enemy {
         { pos: [0, 2.25, 0], r: 0.33 },                    // Hutballon
         { pos: [0, 0.45, -0.45], r: 0.35 },                // Hinten unten
       ];
-      chambers = all.slice(0, n).map((c, i) => ({ ...c, color: ARMOR[(i * 3) % ARMOR.length], hp: baseHearts }));
+      chambers = all.slice(0, n).map((c, i) => ({ ...c, color: this.mega ? ['#ffd23f', '#2b2b2b'][i % 2] : ARMOR[(i * 3) % ARMOR.length], hp: baseHearts * (this.mega ? 2 : 1) }));
     } else {
       chambers = [{ pos: [0, 0.82, 0], r: 0.6, hp: baseHearts, color: ARMOR[(r() * ARMOR.length) | 0] }];
     }
     this.root = makeSoldier({
       chambers,
-      helmet: this.isBoss ? '#b8962e' : HATS[(r() * HATS.length) | 0],
-      cloth: this.isBoss ? '#6b1f2a' : CLOTH[(r() * CLOTH.length) | 0],
-      plume: this.isBoss ? '#e63946' : null,
+      helmet: this.mega ? '#1a1a1a' : this.isBoss ? '#b8962e' : HATS[(r() * HATS.length) | 0],
+      cloth: this.mega ? '#2a2a2e' : this.isBoss ? '#6b1f2a' : CLOTH[(r() * CLOTH.length) | 0],
+      pants: this.mega ? '#141416' : undefined,
+      plume: this.mega ? '#ffd23f' : this.isBoss ? '#e63946' : null,
+      foam: this.mega ? '#ff2f2f' : undefined,
     });
     this.scale = this.cfg.scale * (opts.scale || 1);
     this.root.scale.setScalar(this.scale);
@@ -192,6 +195,8 @@ export class Enemy {
 
   applyHit(chamber, dmg, from) {
     const g = this.game;
+    // General Goliath: doppelt so viele Herzen -> jeder Treffer zählt nur halb
+    if (this.mega) dmg *= 0.5;
     chamber.hp -= dmg;
     chamber.wobble = 1;
     this.flinch = 0.35;

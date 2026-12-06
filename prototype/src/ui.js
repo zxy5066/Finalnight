@@ -146,7 +146,7 @@ export class UI {
         return `<div class="shopitem ${!can ? 'dis' : ''}"><div class="ic">${it.icon}</div><div><div class="nm">${it.name} ${it.level ? `<small>(${it.level(s)})</small>` : ''}</div><div class="ds">${it.desc}</div></div><div class="pr">${price}</div></div>`;
       }).join('')}
       <div class="btn">Zurück</div>
-      <div class="hint" id="shopmsg">Final Stars bekommst du für geplatzte Gegner, Bosse und geschaffte Levels.</div><div class="hint">T = Shop verlassen</div>`,
+      <div class="hint" id="shopmsg">Final Stars bekommst du für geplatzte Gegner, Bosse und geschaffte Levels.</div><div class="hint">Kaufen: Linksklick · K oder A · 🎮 A — T = Shop verlassen</div>`,
     });
     this.show('shop');
     const items = [...el.querySelectorAll('.shopitem, .btn')];

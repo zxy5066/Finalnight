@@ -254,7 +254,7 @@ class Game {
     const b = def.boss;
     // Alle Bosse kämpfen zu Fuss im Nahkampf, auf der nächsten Strasse (oder Brücke)
     const bp = nearest(b.near[0], b.near[1], b.bridge && W.spots.bridge.length ? W.spots.bridge : W.spots.street);
-    const bopts = { mode: 'walk', chambers: b.chambers, minions: !!b.minions };
+    const bopts = { mode: 'walk', chambers: b.chambers, minions: !!b.minions, mega: !!b.mega, scale: b.mega ? 1.45 : 1 };
     bp.y = W.collision.groundAt(bp.x, bp.z, bp.y + 2, 3).h;
     this.boss = this.spawnEnemy('boss', bp, bopts);
 
@@ -311,7 +311,7 @@ class Game {
   onEnemyDefeated(e) {
     this.popped++;
     const L = this.level.L;
-    const stars = e.isBoss ? TYPES.boss.stars + Math.floor(L / 5) * 2 : e.cfg.stars + Math.floor(L / 10);
+    const stars = e.mega ? 500 : e.isBoss ? TYPES.boss.stars + Math.floor(L / 5) * 2 : e.cfg.stars + Math.floor(L / 10);
     this.levelStars += stars;
     this.save.stars += stars;
     this.save.totalStars += stars;
@@ -1140,7 +1140,9 @@ class Game {
       this.updatePlaying(dt, inp);
     } else {
       if (this.state !== 'paused') this.updateAttract(dt);
-      const r = this.ui.handleNav(inp);
+      let r = this.ui.handleNav(inp);
+      // Im Shop kaufen: K oder A (Tastatur), A am Controller, linke Maustaste (Klick)
+      if (!r && inp.buy && this.ui.current === 'shop' && this.ui.nav) { this.ui.nav.onSelect(this.ui.nav.i); r = 'select'; }
       if (!r && (inp.back || (inp.shopExit && this.ui.current === 'shop')) && this.menuBack) this.menuBack();
       else if (this.state === 'paused' && inp.pause) this.resume();
     }
