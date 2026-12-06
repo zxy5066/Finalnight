@@ -1,7 +1,7 @@
 {
   "name": "finalnight",
   "productName": "Finalnight",
-  "version": "0.2.2",
+  "version": "0.3.0",
   "description": "Finalnight – fröhliches Steinschleuder-Spiel in einer Berner Altstadt",
   "main": "electron/main.cjs",
   "private": true,
@@ -15,9 +15,32 @@
   "build": {
     "appId": "ch.finalnight.game",
     "productName": "Finalnight",
-    "files": ["app/**/*", "electron/**/*"],
-    "mac": { "category": "public.app-category.games", "target": [{ "target": "dmg", "arch": ["universal"] }], "identity": null },
-    "win": { "target": [{ "target": "portable", "arch": ["x64"] }] }
+    "files": [
+      "app/**/*",
+      "electron/**/*"
+    ],
+    "mac": {
+      "category": "public.app-category.games",
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "universal"
+          ]
+        }
+      ],
+      "identity": null
+    },
+    "win": {
+      "target": [
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    }
   },
   "devDependencies": {
     "electron": "^39.0.0",
@@ -25,6 +48,7 @@
     "esbuild": "^0.28.0"
   },
   "dependencies": {
+    "peerjs": "^1.5.5",
     "three": "^0.187.0"
   }
 }

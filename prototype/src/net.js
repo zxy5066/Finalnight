@@ -1,4 +1,8 @@
-// LAN-Verbindung ohne Server: WebRTC-Datenkanal, die Verbindungsdaten werden einmal als Code
+import { Peer } from 'peerjs';
+
+// Einfacher Weg: 4-stelliger Raumcode. Ein öffentlicher Vermittlungsserver (PeerJS) bringt die
+// beiden Geräte nur zusammen; danach läuft das Spiel direkt zwischen den Geräten.
+// Fallback: LAN-Verbindung ohne Server: WebRTC-Datenkanal, die Verbindungsdaten werden einmal als Code
 // ausgetauscht (kopieren und z. B. per AirDrop/Nachricht schicken). Kein Internet nötig, wenn
 // beide Geräte im selben WLAN sind.
 
@@ -27,6 +31,9 @@ async function unpack(code) {
 const slim = (sdp) => sdp.split('\r\n').filter((l) => !/^a=(extmap|rtcp-fb|ssrc|msid|max-message-size)/.test(l)).join('\r\n');
 
 export class Net {
+  static PREFIX = 'finalnight-duell-';
+  static signal = null; // Tests: eigener Vermittlungsserver
+
   constructor() {
     this.pc = null; this.dc = null; this.connected = false; this.isHost = false;
     this.onMessage = () => {}; this.onOpen = () => {}; this.onClose = () => {};
@@ -86,10 +93,75 @@ export class Net {
     return pack({ t: 'a', s: slim(pc.localDescription.sdp) });
   }
 
-  send(obj) { if (this.dc && this.dc.readyState === 'open') this.dc.send(JSON.stringify(obj)); }
+  // ---- Raumcode (einfach) ----
+  _peer(id) {
+    const opt = Object.assign({ debug: 0 }, Net.signal || {});
+    return id ? new Peer(id, opt) : new Peer(opt);
+  }
+
+  _bindConn(conn) {
+    this.conn = conn;
+    conn.on('open', () => {
+      this.connected = true;
+      this.onOpen();
+      // Vermittlung wird nicht mehr gebraucht
+      try { if (this.peer) this.peer.disconnect(); } catch (e) { /* */ }
+    });
+    conn.on('data', (d) => { try { this.onMessage(typeof d === 'string' ? JSON.parse(d) : d); } catch (e) { /* */ } });
+    conn.on('close', () => { if (this.connected) { this.connected = false; this.onClose(); } });
+  }
+
+  // Spieler 1: Raum öffnen -> 4-stelliger Code
+  hostRoom(tries = 5) {
+    this.close();
+    this.isHost = true;
+    const code = String(1000 + Math.floor(Math.random() * 9000));
+    return new Promise((res, rej) => {
+      const peer = this._peer(Net.PREFIX + code);
+      this.peer = peer;
+      peer.on('open', () => res(code));
+      peer.on('connection', (conn) => { if (this.conn) { conn.close(); return; } this._bindConn(conn); });
+      peer.on('error', (e) => {
+        if (e.type === 'unavailable-id' && tries > 0) { this.hostRoom(tries - 1).then(res, rej); return; }
+        if (!this.connected) rej(new Error(Net.errText(e)));
+      });
+    });
+  }
+
+  // Spieler 2: Code eingeben -> verbinden
+  joinRoom(code) {
+    this.close();
+    this.isHost = false;
+    return new Promise((res, rej) => {
+      const peer = this._peer();
+      this.peer = peer;
+      peer.on('open', () => {
+        const conn = peer.connect(Net.PREFIX + code, { reliable: true, serialization: 'json' });
+        this._bindConn(conn);
+        conn.on('open', () => res());
+      });
+      peer.on('error', (e) => { if (!this.connected) rej(new Error(Net.errText(e))); });
+      setTimeout(() => { if (!this.connected) rej(new Error('Keine Verbindung – stimmt der Code? Hat dein Bruder das Spiel erstellt?')); }, 30000);
+    });
+  }
+
+  static errText(e) {
+    if (e.type === 'peer-unavailable') return 'Kein Spiel mit diesem Code gefunden.';
+    if (e.type === 'network' || e.type === 'server-error' || e.type === 'socket-error') return 'Vermittlung nicht erreichbar – Internet an? Sonst „Ohne Internet“ nehmen.';
+    if (e.type === 'browser-incompatible') return 'Dieser Browser kann kein Duell (WebRTC fehlt).';
+    return e.message || String(e.type);
+  }
+
+  send(obj) {
+    if (this.conn && this.conn.open) { this.conn.send(obj); return; }
+    if (this.dc && this.dc.readyState === 'open') this.dc.send(JSON.stringify(obj));
+  }
 
   close() {
     this.connected = false;
+    try { if (this.conn) this.conn.close(); } catch (e) { /* */ }
+    try { if (this.peer) this.peer.destroy(); } catch (e) { /* */ }
+    this.conn = null; this.peer = null;
     try { if (this.dc) this.dc.close(); } catch (e) { /* */ }
     try { if (this.pc) this.pc.close(); } catch (e) { /* */ }
     this.dc = null; this.pc = null;

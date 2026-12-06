@@ -112,3 +112,8 @@ body.touchmode .battery { bottom: auto; top: 140px; }
 .lan .btn { min-width: 280px; padding: 9px 20px; font-size: 18px; }
 .lan h1 { margin-bottom: 4px; }
 .lan .hint { margin-top: 8px; }
+.roomcode { display: block; margin: 8px auto; width: 4.2em; text-align: center; font: 800 64px/1.1 system-ui, sans-serif; letter-spacing: 0.12em; color: #1d3557; background: #fff; border: 3px solid #1d3557; border-radius: 16px; padding: 4px 0; }
+input.roomcode { outline: none; }
+input.roomcode:focus { border-color: #e63946; }
+.lan .keypad { display: grid; grid-template-columns: repeat(3, 84px); gap: 8px; justify-content: center; margin: 8px 0; }
+.lan .keypad .btn { min-width: 0; width: 84px; padding: 10px 0; font-size: 26px; margin: 0; }

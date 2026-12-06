@@ -13,12 +13,12 @@ const CLOTH = ['#5d6b3f', '#7a6a48', '#55606b', '#6b5440', '#4b5a48'];
 
 // Grundtypen. Herzen/Schaden kommen aus dem Level (scaling).
 export const TYPES = {
-  kleinwichtel: { scale: 0.6, speed: 5.2, range: 0, cd: [9, 9], shots: 1, heartMul: 0.5, stars: 1 },
-  wichtel: { scale: 1.0, speed: 3.2, range: 42, cd: [2.2, 3.6], shots: 1, heartMul: 1, stars: 1 },
-  flitzer: { scale: 0.8, speed: 6.5, range: 36, cd: [1.6, 2.6], shots: 1, heartMul: 0.7, stars: 1 },
-  dicker: { scale: 1.35, speed: 2.0, range: 46, cd: [3.0, 4.2], shots: 3, heartMul: 1.8, stars: 2 },
-  spaeher: { scale: 0.9, speed: 3.6, range: 70, cd: [1.8, 2.8], shots: 1, heartMul: 0.8, stars: 2 },
-  boss: { scale: 2.3, speed: 2.6, range: 90, cd: [1.1, 1.9], shots: 5, heartMul: 2, stars: 10 },
+  kleinwichtel: { scale: 0.6, speed: 8.3, range: 0, cd: [9, 9], shots: 1, heartMul: 0.5, stars: 1 },
+  wichtel: { scale: 1.0, speed: 5.1, range: 42, cd: [2.2, 3.6], shots: 1, heartMul: 1, stars: 1 },
+  flitzer: { scale: 0.8, speed: 10.4, range: 36, cd: [1.6, 2.6], shots: 1, heartMul: 0.7, stars: 1 },
+  dicker: { scale: 1.35, speed: 3.2, range: 46, cd: [3.0, 4.2], shots: 3, heartMul: 1.8, stars: 2 },
+  spaeher: { scale: 0.9, speed: 5.8, range: 70, cd: [1.8, 2.8], shots: 1, heartMul: 0.8, stars: 2 },
+  boss: { scale: 2.3, speed: 4.2, range: 90, cd: [1.1, 1.9], shots: 5, heartMul: 2, stars: 10 },
 };
 
 // Herz-Anzeige über dem Kopf (Canvas-Sprite)
@@ -494,7 +494,7 @@ export class Enemy {
     const lead = Math.min(1.2, dist / 25);
     target.addScaledVector(g.player.vel.clone().setY(0), lead * 0.6);
     const err = (0.6 + dist * 0.045) * this.accuracy;
-    const tryT = [Math.max(0.5, dist / 20), Math.max(1.0, dist / 11), Math.max(1.6, dist / 7)];
+    const tryT = [Math.max(0.4, dist / 28), Math.max(0.9, dist / 14), Math.max(1.5, dist / 8)];
     for (const T of tryT) {
       const tg = target.clone().add(new THREE.Vector3((Math.random() - 0.5) * err, (Math.random() - 0.5) * err * 0.5, (Math.random() - 0.5) * err));
       const v = new THREE.Vector3().subVectors(tg, from).divideScalar(T);

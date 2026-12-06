@@ -1,5 +1,12 @@
 # Finalnight – Versionen
 
+## v0.3.0 – Einfaches Duell & schnellere Gegner
+
+- **Duell viel einfacher:** Einstellungen → „Spiel erstellen“ zeigt eine 4-stellige Zahl. Der Bruder tippt sie bei „Spiel beitreten“ ein (Tastatur, Touch-Zahlenfeld oder Controller) – das Duell startet automatisch. Braucht kurz Internet für die Vermittlung (PeerJS), das Spiel selbst läuft direkt zwischen den Geräten; klappt damit auch ausserhalb vom selben WLAN.
+- Ohne Internet: weiterhin „📶 Ohne Internet (Codes austauschen)“.
+- **Schwieriger:** Gegner laufen rund 60 % schneller, schiessen 25 % öfter, genauer und mit schnelleren Schaumbällen; steigt mit dem Level weiter an.
+- Im Claude-Artifact ist WebRTC gesperrt: Duell nur in der Offline-Version (Zip).
+
 ## v0.2.2 – Nunchaku & Sterne-Pistole
 
 - **Nunchaku (neu, 1500 ⭐, Taste Y):** Feuer gedrückt halten = wirbeln. Schlägt Gegner in Reichweite und schleudert gegnerische Schüsse zurück auf den nächsten Gegner (1 Treffer, Boss 10).

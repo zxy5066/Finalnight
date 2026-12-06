@@ -174,20 +174,89 @@ export class UI {
   settings() {
     const s = this.game.save;
     const items = [
-      ['lanHost', '🔌 LAN-Duell: Spiel erstellen'],
-      ['lanJoin', '🔌 LAN-Duell: Spiel beitreten'],
+      ['roomHost', '🎮 Duell: Spiel erstellen'],
+      ['roomJoin', '🎮 Duell: Spiel beitreten'],
       ['music', `Musik: ${s.music ? 'an' : 'aus'}`],
       ['back', 'Zurück'],
     ];
     const el = this.screen('settings', { cls: 'menu', body: `<h1>Einstellungen</h1>${items.map(([, t]) => `<div class="btn">${t}</div>`).join('')}
-      <div class="hint">LAN-Duell: Beide Geräte im selben WLAN. Einer erstellt das Spiel, der andere tritt bei.<br>Die Codes schickt ihr euch einmal hin und her (z. B. AirDrop oder Nachricht).</div>` });
+      <div class="hint">Duell gegen deinen Bruder: Einer erstellt das Spiel und bekommt eine 4-stellige Zahl.<br>Der andere tippt die Zahl bei „Spiel beitreten“ ein – fertig.</div>` });
     this.show('settings');
     this.nav = new NavList([...el.querySelectorAll('.btn')], (i) => {
       const a = items[i][0], g = this.game;
       if (a === 'back') g.toMenu();
       else if (a === 'music') { s.music = !s.music; g.audio.setMusic(s.music); g.persist(); this.settings(); this.nav.i = 2; this.nav.render(); }
-      else { this.lan(a === 'lanHost' ? 'host' : 'join'); g.menuBack = () => { g.net.close(); this.settings(); g.menuBack = () => g.toMenu(); }; }
+      else { g.menuBack = () => { g.net.close(); this.settings(); g.menuBack = () => g.toMenu(); }; if (a === 'roomHost') this.roomHost(); else this.roomJoin(); }
     });
+  }
+
+  rtcOk() {
+    try { const pc = new RTCPeerConnection(); pc.close(); return true; } catch (e) { return false; }
+  }
+
+  // Spiel erstellen: grosse 4-stellige Zahl anzeigen und warten
+  roomHost() {
+    const g = this.game;
+    const el = this.screen('room', { cls: 'menu lan', body: `<h1>🎮 Spiel erstellen</h1>
+      <div class="hint">Sag deinem Bruder diese Zahl:</div>
+      <div class="roomcode" id="roomCode">····</div>
+      <div class="hint" id="lanMsg">Verbinde mit der Vermittlung …</div>
+      <div class="btn" data-a="new">🔄 Neue Zahl</div>
+      <div class="btn" data-a="manual">📶 Ohne Internet (Codes austauschen)</div>
+      <div class="btn" data-a="back">Zurück</div>` });
+    this.show('room');
+    const say = (t) => { el.querySelector('#lanMsg').textContent = t; };
+    const open = () => {
+      if (!this.rtcOk()) { say('Hier geht kein Duell (WebRTC gesperrt). Bitte die Offline-Version (Zip) im Browser öffnen.'); return; }
+      el.querySelector('#roomCode').textContent = '····';
+      say('Verbinde mit der Vermittlung …');
+      g.net.hostRoom().then((c) => { el.querySelector('#roomCode').textContent = c; say('Warte auf deinen Bruder … Das Duell startet automatisch.'); })
+        .catch((e) => say('Fehler: ' + e.message));
+    };
+    open();
+    const btns = [...el.querySelectorAll('.btn')];
+    this.nav = new NavList(btns, (i) => {
+      const a = btns[i].dataset.a;
+      if (a === 'back') g.menuBack && g.menuBack();
+      else if (a === 'new') open();
+      else { g.net.close(); this.lan('host'); }
+    });
+  }
+
+  // Spiel beitreten: Zahl eintippen (Tastatur, Touch oder Controller über das Zahlenfeld)
+  roomJoin() {
+    const g = this.game;
+    const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '⌫', '0', '✅'];
+    const el = this.screen('room', { cls: 'menu lan', body: `<h1>🎮 Spiel beitreten</h1>
+      <div class="hint">Zahl deines Bruders eintippen:</div>
+      <input class="roomcode" id="roomIn" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="····">
+      <div class="keypad">${keys.map((k) => `<div class="btn" data-k="${k}">${k}</div>`).join('')}</div>
+      <div class="hint" id="lanMsg"></div>
+      <div class="btn" data-a="manual">📶 Ohne Internet (Codes austauschen)</div>
+      <div class="btn" data-a="back">Zurück</div>` });
+    this.show('room');
+    const inp = el.querySelector('#roomIn');
+    const say = (t) => { el.querySelector('#lanMsg').textContent = t; };
+    let busy = false;
+    const go = async () => {
+      const c = inp.value.replace(/\D/g, '');
+      if (c.length !== 4) { say('Die Zahl hat 4 Ziffern.'); return; }
+      if (!this.rtcOk()) { say('Hier geht kein Duell (WebRTC gesperrt). Bitte die Offline-Version (Zip) im Browser öffnen.'); return; }
+      if (busy) return;
+      busy = true; say('Verbinde …');
+      try { await g.net.joinRoom(c); say('Verbunden! ✅'); } catch (e) { say('Fehler: ' + e.message); } finally { busy = false; }
+    };
+    inp.addEventListener('input', () => { inp.value = inp.value.replace(/\D/g, '').slice(0, 4); if (inp.value.length === 4) go(); });
+    inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') go(); e.stopPropagation(); });
+    const btns = [...el.querySelectorAll('.btn')];
+    this.nav = new NavList(btns, (i) => {
+      const b = btns[i], k = b.dataset.k, a = b.dataset.a;
+      if (k === '⌫') inp.value = inp.value.slice(0, -1);
+      else if (k === '✅') go();
+      else if (k) { if (inp.value.length < 4) inp.value += k; if (inp.value.length === 4) go(); }
+      else if (a === 'back') g.menuBack && g.menuBack();
+      else if (a === 'manual') { g.net.close(); this.lan('join'); }
+    }, 3);
   }
 
   lan(mode) {
