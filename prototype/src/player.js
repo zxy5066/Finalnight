@@ -140,8 +140,9 @@ export class Player {
       return;
     }
 
-    if (this.balloon) {
-      // Position wird vom Ballon gesetzt
+    if (this.balloon || this.ride) {
+      // Position wird vom Ballon / Laubbläser gesetzt
+      this.crouch = false;
       this.grounded = true;
       this.vel.set(0, 0, 0);
       this.animatePose(dt, 0, aiming, tension, camYaw);
@@ -161,6 +162,9 @@ export class Player {
     if (this.swimming) speed = 4.5;
     if (this.prone) speed = 2.2; // robben
     if (this.shield) speed = Math.min(speed, 5);
+    // Ducken (Shift): langsam, aber man fällt nirgends herunter
+    this.crouch = !!input.crouch && !this.swimming && !this.prone;
+    if (this.crouch) speed = Math.min(speed, 3.5);
     const accel = this.grounded || this.swimming ? 45 : 14;
     const tvx = mx * speed, tvz = mz * speed;
     if (this.dashT > 0) {
@@ -191,6 +195,7 @@ export class Player {
 
     if (!this.swimming) this.vel.y -= GRAVITY * dt;
     const prevVy = this.vel.y;
+    const ox = this.pos.x, oy = this.pos.y, oz = this.pos.z, edgeGuard = this.crouch && this.grounded && this.vel.y <= 0;
     this.pos.addScaledVector(this.vel, dt);
 
     // Weltgrenzen
@@ -199,6 +204,21 @@ export class Player {
 
     // Kollision mit Wänden
     this.world.collision.resolveCylinder(this.pos, RADIUS, HEIGHT, this.vel, STEP);
+
+    // Ducken: Schritt über eine Kante (oder ins Wasser) wird verhindert
+    if (edgeGuard) {
+      const col = this.world.collision;
+      const safe = (x, z) => {
+        const h = col.groundAt(x, z, oy, STEP).h;
+        if (h < oy - 0.7) return false;
+        return !(h < WATER_Y && this.world.isInWater(x, WATER_Y - 0.3, z));
+      };
+      if (!safe(this.pos.x, this.pos.z)) {
+        if (safe(this.pos.x, oz)) { this.pos.z = oz; this.vel.z = 0; }
+        else if (safe(ox, this.pos.z)) { this.pos.x = ox; this.vel.x = 0; }
+        else { this.pos.x = ox; this.pos.z = oz; this.vel.x = 0; this.vel.z = 0; }
+      }
+    }
 
     // Boden
     const wasGrounded = this.grounded;
@@ -303,8 +323,9 @@ export class Player {
     // Liegen: Körper nach vorne gekippt, Arme mit der Waffe nach vorne gestreckt
     const lie = this.prone ? 1 : 0;
     this.lieK = (this.lieK || 0) + (lie - (this.lieK || 0)) * Math.min(1, dt * 10);
-    u.inner.rotation.x = this.lieK * Math.PI / 2;
-    u.inner.position.y = this.lieK * 0.3;
+    this.crouchK = (this.crouchK || 0) + ((this.crouch ? 1 : 0) - (this.crouchK || 0)) * Math.min(1, dt * 12);
+    u.inner.rotation.x = this.lieK * Math.PI / 2 + this.crouchK * 0.35;
+    u.inner.position.y = this.lieK * 0.3 - this.crouchK * 0.25;
     if (this.prone) {
       u.armR.rotation.set(-Math.PI + 0.08, 0, 0.12);
       u.armL.rotation.set(-Math.PI + 0.25, 0, -0.3);

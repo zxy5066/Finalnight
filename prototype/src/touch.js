@@ -14,6 +14,8 @@ const BUTTONS = [
   { id: 'grenade', label: '💣', r: 236, b: 116, s: 56 },
   { id: 'prone', label: '🛌', r: 236, b: 176, s: 52 },
   { id: 'shield', label: '🛡️', r: 236, b: 236, s: 56, hold: true },
+  { id: 'crouch', label: '🧎', r: 300, b: 46, s: 52, hold: true },
+  { id: 'blower', label: '🌬️', r: 300, b: 116, s: 52 },
   { id: 'down', label: '⤓', r: 40, b: 30, s: 60, hold: true },
 ];
 
@@ -123,7 +125,7 @@ export class Touch {
     show('aim', weapon !== 'sword' && weapon !== 'cannon');
     const a = this.root.querySelector('[data-id="aim"]'); if (a) a.textContent = weapon === 'scythe' ? '🚀' : '🎯';
     show('down', !!balloon);
-    show('prone', !balloon); show('grenade', !balloon); show('shield', !balloon);
+    show('prone', !balloon); show('grenade', !balloon); show('shield', !balloon); show('crouch', !balloon); show('blower', !balloon);
     const f = this.root.querySelector('[data-id="fire"]');
     f.textContent = weapon === 'bsniper' ? '💥' : weapon === 'hmini' ? '💫' : weapon === 'minigun' ? '🌀' : weapon === 'hsniper' ? '🔭' : weapon === 'rpg' ? '🧨' : weapon === 'giga' ? '🔱' : weapon === 'fart' ? '💨' : weapon === 'ear' ? '✴️' : weapon === 'scythe' ? '🌙' : weapon === 'blitz' ? '🌩️' : weapon === 'pistols' ? '💠' : weapon === 'cannon' ? '💥' : weapon === 'sword' ? '⚔️' : weapon === 'sling' ? '🪃' : weapon === 'sniper' ? '🎯' : '⚡';
   }
@@ -153,6 +155,8 @@ export class Touch {
     s.grenade = s.grenade || p.has('grenade');
     s.prone = s.prone || p.has('prone');
     s.shield = s.shield || !!h.shield;
+    s.crouch = s.crouch || !!h.crouch;
+    s.placeBlower = s.placeBlower || p.has('blower');
     s.pause = s.pause || p.has('pause');
     const any = p.size > 0 || this.lookDX || this.lookDY || this.move.x || this.move.y;
     this.pressed.clear();

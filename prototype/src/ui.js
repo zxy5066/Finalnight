@@ -176,7 +176,10 @@ export class UI {
         <span>Laufen</span><span>Linker Stick</span><span>W A S D</span>
         <span>Kamera</span><span>Rechter Stick</span><span>Maus / Pfeiltasten</span>
         <span>Springen / Doppelsprung</span><span>A</span><span>Leertaste</span>
-        <span>Rennen</span><span>Linker Stick drücken / X</span><span>Shift</span>
+        <span>Rennen</span><span>Linker Stick drücken / X</span><span>Strg</span>
+        <span>Ducken (fällt nirgends runter)</span><span>Rechten Stick drücken</span><span>Shift</span>
+        <span>Laubbläser hinstellen</span><span>D-Pad →</span><span>O</span>
+        <span>Auf Laubbläser steigen / ab</span><span>Y</span><span>F</span>
         <span>Schwert: Hieb (5 · Boss 10)</span><span>RT</span><span>Linke Maustaste</span>
         <span>Schleuder: Schuss (gerade)</span><span>RT</span><span>Linke Maustaste</span>
         <span>Zielfernrohr (Schleuder / Sniper) · Sense-Boost</span><span>LT</span><span>Rechte Maustaste</span>

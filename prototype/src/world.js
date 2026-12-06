@@ -159,6 +159,14 @@ export class World {
     const mountains = new THREE.Mesh(mg.build(), new THREE.MeshBasicMaterial({ vertexColors: true, fog: false, side: THREE.DoubleSide }));
     s.add(mountains);
 
+    // Berner Oberland: Eiger, Mönch und Jungfrau als echte 3D-Gipfel im Süden (+z), davor weitere Alpengipfel
+    const ALPS = [
+      // [Winkel, Distanz, Radius, Höhe, Typ, Seed] – von links nach rechts: Eiger, Mönch, Jungfrau
+      [-0.75, 1350, 300, 380, 'peak', 3], [-0.5, 1300, 280, 420, 'peak', 4],
+      [-0.24, 1150, 300, 600, 'eiger', 5], [0.02, 1200, 330, 620, 'moench', 6], [0.3, 1220, 380, 680, 'jungfrau', 7],
+      [0.58, 1320, 300, 450, 'peak', 8], [0.82, 1380, 280, 400, 'peak', 9],    ];
+    for (const [ang, dist, rad, hgt, kind, seed] of ALPS) s.add(makeAlp(-Math.sin(ang) * dist, Math.cos(ang) * dist, rad, hgt, kind, seed));
+
     // Wolken
     const ct = TX.cloudTexture();
     this.clouds = [];
@@ -785,4 +793,71 @@ export class World {
     if (MAP) return y < WATER_Y + 0.1 && MAP.isWater(x, z);
     return y < WATER_Y + 0.1 && riverDist(x, z) < 17;
   }
+}
+
+
+// Ein Alpengipfel: elliptisches Netz mit Graten, Schnee oben, Fels unten, Sonnen-Schattierung und Dunst
+function makeAlp(cx, cz, R, H, kind, seed) {
+  const rnd = rng(seed * 101 + 7);
+  const RINGS = 22, SEG = 48;
+  const harm = [2, 3, 5, 7, 11].map((k) => [k, (rnd() - 0.5) * (kind === 'moench' ? 0.08 : 0.22), rnd() * Math.PI * 2]);
+  const vl = Math.hypot(cx, cz), V = [-cx / vl, -cz / vl], T = [-V[1], V[0]]; // V: zur Spielwelt, T: entlang der Kette
+  const SX = kind === 'jungfrau' ? 1.7 : kind === 'moench' ? 1.35 : kind === 'eiger' ? 1.25 : 1.2 + rnd() * 0.5;
+  const prof = (t, th) => {
+    const front = Math.cos(th), side = Math.sin(th); // front > 0: Seite zur Spielwelt
+    let h;
+    if (kind === 'moench') h = Math.pow(Math.cos(t * Math.PI / 2), 1.25);           // runde Schneekuppe
+    else if (kind === 'jungfrau') {
+      h = Math.pow(1 - t, 1.05) * (1 - 0.18 * Math.max(0, side) * t);              // breites Massiv
+      h = Math.max(h, 0.82 * Math.pow(Math.max(0, 1 - Math.hypot(t * side + 0.45, t * front) / 0.55), 0.9)); // Nebengipfel
+    } else if (kind === 'eiger') {
+      h = Math.pow(1 - t, 0.95);
+      h *= 1 - 0.32 * Math.max(0, front) * Math.min(1, t * 1.6);                   // senkrechte Nordwand
+      h *= 1 + 0.18 * Math.max(0, -side) * t;                                      // langer Westgrat
+    } else h = Math.pow(1 - t, 1.15 + rnd() * 0.01);
+    let ridge = 0;
+    for (const [k, amp, ph] of harm) ridge += amp * Math.sin(k * th + ph);
+    return Math.max(0, h * (1 + ridge * t));
+  };
+  const pos = [], col = [], idx = [], fr = [];
+  const put = (u, v, y, f) => { pos.push(cx + T[0] * u + V[0] * v, y, cz + T[1] * u + V[1] * v); col.push(1, 1, 1); fr.push(f); };
+  put(0, 0, H - 30, 0);
+  for (let i = 1; i <= RINGS; i++) {
+    const t = i / RINGS;
+    for (let j = 0; j < SEG; j++) {
+      const th = (j / SEG) * Math.PI * 2;
+      const rr = R * t * (1 + 0.12 * Math.sin(3 * th + seed) * t);
+      put(Math.sin(th) * rr * SX, Math.cos(th) * rr, H * prof(t, th) - 30, Math.cos(th));
+    }
+  }
+  for (let j = 0; j < SEG; j++) idx.push(0, 1 + ((j + 1) % SEG), 1 + j);
+  for (let i = 1; i < RINGS; i++) for (let j = 0; j < SEG; j++) {
+    const a = 1 + (i - 1) * SEG + j, b = 1 + (i - 1) * SEG + ((j + 1) % SEG), c = a + SEG, d = b + SEG;
+    idx.push(a, b, c, b, d, c);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setIndex(idx);
+  geo.computeVertexNormals();
+  const n = geo.attributes.normal, P = geo.attributes.position;
+  const L = new THREE.Vector3(-0.4, 0.8, 0.45).normalize();
+  const snow = new THREE.Color('#f7faff'), rock = new THREE.Color('#8a90a0'), dark = new THREE.Color('#5a6070'), meadow = new THREE.Color('#86a67c'), haze = new THREE.Color('#bcd0e6');
+  const snowLine = kind === 'moench' ? 0.25 : kind === 'jungfrau' ? 0.3 : kind === 'eiger' ? 0.55 : 0.45;
+  const c = new THREE.Color();
+  for (let k = 0; k < P.count; k++) {
+    const y = (P.getY(k) + 30) / H;
+    const ny = n.getY(k);
+    const steep = ny < (kind === 'eiger' ? 0.7 : 0.5);
+    const north = kind === 'eiger' && fr[k] > 0.3;
+    if (y > snowLine + (steep ? 0.2 : 0) + (north ? 0.25 : 0) + (rnd() - 0.5) * 0.1) c.copy(snow);
+    else if (y < 0.1) c.copy(meadow);
+    else c.copy(steep || north ? dark : rock);
+    const sh = 0.6 + 0.4 * Math.max(0, n.getX(k) * L.x + ny * L.y + n.getZ(k) * L.z);
+    c.multiplyScalar(sh).lerp(haze, 0.3);
+    col[k * 3] = c.r; col[k * 3 + 1] = c.g; col[k * 3 + 2] = c.b;
+  }
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ vertexColors: true, fog: false }));
+  m.userData.noToon = true;
+  return m;
 }

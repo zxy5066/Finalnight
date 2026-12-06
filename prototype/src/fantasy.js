@@ -75,7 +75,8 @@ export function generateWorld(seed) {
     h *= smooth(HW + 4, HW + 70, riverDist(x, z));
     for (const f of flats) { const d = Math.hypot(x - f.x, z - f.z); if (d < f.R + 45) h = f.h + (h - f.h) * smooth(f.R, f.R + 45, d); }
     const e = Math.max(Math.abs(x) - BX, Math.abs(z) - BZ, 0);
-    return h + e * 0.9;
+    // Rand: erst steil (Weltgrenze), dann flache Voralpen-Hügel, damit die Alpen dahinter sichtbar bleiben
+    return h + (e < 40 ? e * 0.9 : 36 + (e - 40) * 0.1);
   };
 
   const buildings = [], roads = [], green = [], fountains = [], villagePolys = [];

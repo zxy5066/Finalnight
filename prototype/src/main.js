@@ -8,6 +8,7 @@ import { Particles } from './particles.js';
 import { Projectiles, AimPreview, MIN_SPEED, MAX_SPEED, G_PROJ } from './projectiles.js';
 import { Player, SWING_T } from './player.js';
 import { Enemy, TYPES } from './enemies.js';
+import { Blower } from './blower.js';
 import { Balloon } from './balloon.js';
 import { FollowCamera } from './camera.js';
 import { UI } from './ui.js';
@@ -175,6 +176,8 @@ class Game {
   clearLevel() {
     for (const e of this.enemies) e.remove();
     for (const b of this.balloons) b.remove();
+    if (this.blower) { this.blower.remove(); this.blower = null; }
+    if (this.player) this.player.ride = null;
     for (const p of this.pickups) this.scene.remove(p.mesh);
     this.enemies = []; this.balloons = []; this.pickups = [];
     this.projectiles.clear();
@@ -455,7 +458,7 @@ class Game {
     }
     this.cam.prone = P.prone;
     // Schild (C / LB / 🛡️ gedrückt halten): wehrt Schaumbälle von vorne ab
-    P.shield = alive && !!inp.shield && !P.balloon && !P.prone && !P.swimming;
+    P.shield = alive && !!inp.shield && !P.balloon && !P.ride && !P.prone && !P.swimming;
     // Handgranate (G / RB / 💣)
     this.grenadeCd = (this.grenadeCd || 0) - dt;
     if (alive && !P.balloon && inp.grenade && this.grenadeCd <= 0) this.throwGrenade();
@@ -504,8 +507,35 @@ class Game {
     this.aimHeld = inp.aim;
     this.fireHeld = inp.fire;
 
-    // Ballon ein-/aussteigen
+    // Laubbläser platzieren (O / D-Pad → / 🌬️) und draufsteigen (F / Y)
     let prompt = null;
+    if (alive && inp.placeBlower && !P.balloon && !P.ride) {
+      if (!this.blower) this.blower = new Blower(this);
+      const fx = -Math.sin(this.cam.yaw), fz = -Math.cos(this.cam.yaw);
+      this.blower.place(P.pos.x + fx * 2.6, P.pos.y, P.pos.z + fz * 2.6, this.cam.yaw + Math.PI);
+      this.audio.pickup();
+      this.ui.toast('🌬️ Laubbläser hingestellt – F / Y zum Draufsteigen', 2);
+    }
+    if (alive && P.ride && inp.interact) {
+      P.ride.occupied = false;
+      P.pos.copy(P.ride.pos).add(new THREE.Vector3(Math.cos(this.cam.yaw) * 1.6, 1, -Math.sin(this.cam.yaw) * 1.6));
+      P.vel.copy(P.ride.vel); P.vel.y = Math.max(0, P.vel.y);
+      P.grounded = false;
+      P.ride = null;
+      this.audio.blowerSound(false);
+      this.ui.toast('Abgestiegen', 1);
+      inp.interact = false;
+    } else if (alive && !P.ride && !P.balloon && this.blower && Math.hypot(this.blower.pos.x - P.pos.x, this.blower.pos.z - P.pos.z) < 2.6 && Math.abs(this.blower.pos.y - P.pos.y) < 2.5) {
+      prompt = `${this.input.lastDevice === 'gamepad' ? 'Y' : this.input.lastDevice === 'touch' ? '🎈' : 'F'}: Auf den Laubbläser steigen`;
+      if (inp.interact) {
+        P.ride = this.blower; this.blower.occupied = true; P.prone = false;
+        this.audio.pickup();
+        this.ui.toast('🌬️ Laubbläser-Ritt! Leertaste/A = hoch, C/B = runter, Strg/L3 = schneller, F/Y = absteigen', 3.5);
+        inp.interact = false;
+      }
+    }
+    if (P.ride) prompt = null;
+    // Ballon ein-/aussteigen
     if (alive && P.balloon) {
       prompt = null;
       if (inp.interact) {
@@ -520,7 +550,7 @@ class Game {
         this.audio.blowerSound(false);
         this.ui.toast('Ausgestiegen', 1);
       }
-    } else if (alive) {
+    } else if (alive && !P.ride) {
       const near = this.balloons.find((b) => !b.occupied && Math.hypot(b.pos.x - P.pos.x, b.pos.z - P.pos.z) < 4.2 && Math.abs(b.pos.y - P.pos.y) < 3);
       if (near) {
         prompt = `${this.input.lastDevice === 'gamepad' ? 'Y' : this.input.lastDevice === 'touch' ? '🎈' : 'F'}: In den Heissluftballon steigen`;
@@ -538,6 +568,8 @@ class Game {
     const balloonInput = P.balloon ? inp : null;
     for (const b of this.balloons) b.update(dt, b === P.balloon ? balloonInput : null, this.cam.yaw);
     if (P.balloon) P.balloon.seat(P.pos);
+    if (this.blower) this.blower.update(dt, P.ride ? inp : null, this.cam.yaw);
+    if (P.ride) P.ride.seat(P.pos);
     P.weapon = this.weapon;
     this.input.touch.setContext({ weapon: P.balloon ? 'cannon' : this.weapon, balloon: !!P.balloon });
     P.update(dt, alive ? inp : { ...inp, moveX: 0, moveY: 0, jump: false }, this.cam.yaw, (aiming && !scope) || P.shield, this.tension);

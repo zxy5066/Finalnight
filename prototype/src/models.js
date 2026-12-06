@@ -426,6 +426,35 @@ export function makeHyperRPG() {
 }
 
 // Energie-AR im Hypersniper-Look: langer Lauf, grosses Zielfernrohr, goldene Leuchtlinien
+// Profi-Laubbläser (Motorgerät, kein Akku) – liegend, gross genug zum Draufstehen.
+// Lokale Achsen: +z = vorne (Griff), Luftrohr zeigt nach hinten-unten.
+export function makeRideBlower() {
+  const g = new THREE.Group();
+  const orange = new THREE.MeshStandardMaterial({ color: '#e8542a', roughness: 0.5 });
+  const dark = new THREE.MeshStandardMaterial({ color: '#26282c', roughness: 0.6 });
+  const grey = new THREE.MeshStandardMaterial({ color: '#9aa0a8', metalness: 0.5, roughness: 0.4 });
+  const body = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.42, 1.3), orange); body.position.y = 0.36;
+  const deck = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.05, 1.1), dark); deck.position.y = 0.6;
+  const motor = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.26, 0.3, 16), dark); motor.rotation.z = Math.PI / 2; motor.position.set(0.55, 0.36, 0.1);
+  const fins = [0, 1, 2, 3].map((i) => { const f = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.5, 0.06), grey); f.position.set(0.62 + i * 0.0, 0.36, -0.12 + i * 0.12); return f; });
+  // Ansauggitter mit Lüfterrad
+  const grill = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.03, 6, 20), grey); grill.rotation.y = Math.PI / 2; grill.position.set(-0.47, 0.36, 0.05);
+  const fan = new THREE.Group(); fan.position.set(-0.47, 0.36, 0.05); fan.rotation.y = Math.PI / 2;
+  for (let i = 0; i < 5; i++) { const b = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.36, 0.02), dark); b.rotation.z = (i / 5) * Math.PI; fan.add(b); }
+  // Luftrohr nach hinten-unten
+  const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.14, 1.3, 14), orange); tube.rotation.x = Math.PI / 2 - 0.5; tube.position.set(0, 0.22, -1.1);
+  const tip = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.11, 0.12, 14), dark); tip.rotation.x = Math.PI / 2 - 0.5; tip.position.set(0, -0.05, -1.65);
+  // Griff vorne und Zugstarter (statt Akku)
+  const handle = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.035, 6, 14, Math.PI), dark); handle.position.set(0, 0.62, 0.55); handle.rotation.y = Math.PI / 2;
+  const pull = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 6), dark); pull.position.set(-0.47, 0.55, 0.45);
+  const tank = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.16, 0.35), grey); tank.position.set(0.3, 0.12, 0.45);
+  g.add(body, deck, motor, ...fins, grill, fan, tube, tip, handle, pull, tank);
+  g.userData.fan = fan;
+  g.userData.nozzleLocal = new THREE.Vector3(0, -0.1, -1.7);
+  g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+  return g;
+}
+
 // Rundschild: Holz mit Eisenrand, Buckel und Sonnen-Emblem
 export function makeShield() {
   const g = new THREE.Group();

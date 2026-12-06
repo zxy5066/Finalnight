@@ -74,7 +74,7 @@ export class Input {
       curveLeft: false, curveRight: false, curveReset: false, curveWheel: 0,
       interact: false, sprint: false, pause: false, ascend: false, descend: false,
       menuUp: false, menuDown: false, menuLeft: false, menuRight: false, confirm: false, back: false,
-      toggleMusic: false, anyKey: false, weaponSwitch: false, weapon1: false, weapon2: false, weapon3: false, weapon4: false, weapon5: false, weapon6: false, weapon7: false, weapon8: false, weapon9: false, weapon0: false, weaponHS: false, weaponRPG: false, weaponMini: false, weaponHMini: false, weaponBS: false, shield: false, grenade: false, prone: false, shopExit: false, buy: false, stoneCycle: false, wheel: false, wheelX: 0, wheelY: 0,
+      toggleMusic: false, anyKey: false, weaponSwitch: false, weapon1: false, weapon2: false, weapon3: false, weapon4: false, weapon5: false, weapon6: false, weapon7: false, weapon8: false, weapon9: false, weapon0: false, weaponHS: false, weaponRPG: false, weaponMini: false, weaponHMini: false, weaponBS: false, shield: false, crouch: false, placeBlower: false, grenade: false, prone: false, shopExit: false, buy: false, stoneCycle: false, wheel: false, wheelX: 0, wheelY: 0,
     };
   }
 
@@ -111,10 +111,11 @@ export class Input {
     s.curveReset = kp.has('KeyR');
     s.curveWheel = this.mouseWheel;
     s.interact = kp.has('KeyF');
-    s.sprint = k.has('ShiftLeft') || k.has('ShiftRight');
+    s.sprint = k.has('ControlLeft') || k.has('ControlRight');
+    s.crouch = k.has('ShiftLeft') || k.has('ShiftRight');
     s.pause = kp.has('Escape') || kp.has('KeyP');
     s.ascend = k.has('Space');
-    s.descend = k.has('KeyC') || k.has('ControlLeft');
+    s.descend = k.has('KeyC');
     s.menuUp = kp.has('ArrowUp') || kp.has('KeyW');
     s.menuDown = kp.has('ArrowDown') || kp.has('KeyS');
     s.menuLeft = kp.has('ArrowLeft') || kp.has('KeyA');
@@ -143,6 +144,7 @@ export class Input {
     s.weaponHMini = kp.has('KeyH');
     s.weaponBS = kp.has('KeyL');
     s.shield = k.has('KeyC');
+    s.placeBlower = kp.has('KeyO');
     // Steinrad: V halten, Richtung mit Pfeiltasten oder Maus
     s.wheel = k.has('KeyV');
     s.wheelX = (k.has('ArrowRight') ? 1 : 0) - (k.has('ArrowLeft') ? 1 : 0) + this.mouseDX * 0.05;
@@ -180,8 +182,8 @@ export class Input {
       s.aim = s.aim || b(6);
       s.curveLeft = s.curveLeft || b(14);
       s.shield = s.shield || b(4);
-      s.curveRight = s.curveRight || b(15);
-      s.curveReset = s.curveReset || pressed(11);
+      s.placeBlower = s.placeBlower || pressed(15);
+      s.crouch = s.crouch || b(11);
       // Steinrad: D-Pad unten halten, rechter Stick wählt
       s.wheel = s.wheel || b(13);
       if (b(13)) { s.wheelX = p.axes[2] || 0; s.wheelY = p.axes[3] || 0; }
