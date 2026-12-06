@@ -37,7 +37,7 @@ export function levelDef(L) {
   const ti = (L - 1) % THEMES.length;
   const round = Math.floor((L - 1) / THEMES.length) + 1;
   const th = THEMES[ti];
-  const count = Math.min(22, 4 + Math.floor(L * 0.35));
+  const count = Math.min(40, 10 + Math.floor(L * 0.5));
   const types = ['wichtel'];
   if (L >= 3) types.push('flitzer');
   if (L >= 4) types.push('spaeher');
@@ -53,7 +53,7 @@ export function levelDef(L) {
     region: ANCHORS ? ANCHORS[ti].region : { c: [0, 0], r: 300 },
     spots: th.spots,
     count,
-    small: Math.min(18, 3 + Math.floor(L * 0.3)),
+    small: Math.min(25, 6 + Math.floor(L * 0.4)),
     types,
     forceSpaeher: th.forceSpaeher || 0,
     boss: { near: ANCHORS ? ANCHORS[ti].boss : [0, 0], bridge: !!th.bridge, minions: !!th.minions, chambers },
