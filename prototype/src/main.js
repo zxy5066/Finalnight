@@ -526,7 +526,7 @@ class Game {
             if (p.weapon === 'sniper') {
               // Kopf = 1 Schuss, Bauch = 2 Schüsse, Bein = 5 Schüsse (bei Bossen pro Luftkammer)
               dmg = c.maxHp * SNIPER_ZONE[h.zone] + 1e-4;
-              if (h.zone === 'head') this.ui.toast('KOPFTREFFER! 🎯', 1.2);
+              if (p.ally) { /* still */ } else if (h.zone === 'head') this.ui.toast('KOPFTREFFER! 🎯', 1.2);
               else if (far > 55) this.ui.toast(`Weitschuss! ${Math.round(far)} m`, 1);
             } else if (p.weapon === 'ear') {
               let shots = 1;
@@ -569,7 +569,7 @@ class Game {
               }
               dmg = c.maxHp / shots + 1e-4;
               if (p.curve !== 0 && Math.abs(p.curve) > 0.2) this.ui.toast('Kurvenschuss!', 1);
-              else if (far > 55) this.ui.toast(`Weitschuss! ${Math.round(far)} m`, 1);
+              else if (far > 55 && !p.ally) this.ui.toast(`Weitschuss! ${Math.round(far)} m`, 1);
             }
             e.applyHit(c, dmg, p.vel);
             if (e.alive && p.stone === 'eis') { e.frozenT = e.isBoss ? FREEZE_BOSS_T : FREEZE_T; this.ui.toast('Eingefroren! 🧊', 1); this.particles.puff(p.pos, new THREE.Vector3(0, 1, 0), 0.6, 0.6, '#d8f6ff'); }
@@ -848,6 +848,23 @@ class Game {
     this.audio.zap(kind);
     if (kind === 'blitz') { this.input.rumble(0.3, 0.6, 70); this.cam.shake = Math.max(this.cam.shake, 0.1); }
     else this.input.rumble(0.05, 0.25, 20);
+  }
+
+  // Schuss eines Verbündeten mit derselben Waffe wie der Held (gleicher Schaden, keine Munition)
+  allyShoot(kind, origin, aim) {
+    const speed = { sling: SLING_SPEED, sniper: SNIPER_SPEED, ar: 110, blitz: ENERGY_SPEED.blitz, pistols: ENERGY_SPEED.pistols, ear: EAR_SPEED }[kind] || SLING_SPEED;
+    const dir = aim.clone().sub(origin).normalize();
+    const spread = kind === 'sniper' || kind === 'ear' ? 0.004 : 0.015;
+    dir.x += (Math.random() - 0.5) * spread; dir.y += (Math.random() - 0.5) * spread; dir.z += (Math.random() - 0.5) * spread;
+    dir.normalize();
+    const p = this.projectiles.spawn('player', origin, dir.multiplyScalar(speed), 0, 0);
+    p.weapon = kind;
+    p.ally = true;
+    if (kind === 'sniper') p.sniper = true;
+    if (kind === 'sling') p.damage = stoneDamage(this.save);
+    if (kind === 'blitz' || kind === 'pistols') this.projectiles.setEnergy(p, kind === 'blitz' ? 'blitz' : Math.random() < 0.5 ? 'pistolR' : 'pistolL', 3);
+    if (kind === 'ear') this.projectiles.setEnergy(p, 'hyper', 0);
+    if (kind !== 'pistols' && Math.random() < 0.5) this.audio.zap(kind === 'ear' ? 'ear' : 'pistols');
   }
 
   // Spieler wird getroffen (Fernwurf oder Nahkampf)
