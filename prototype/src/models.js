@@ -881,3 +881,44 @@ export function makeParachute() {
   g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
   return g;
 }
+
+// Nunchaku: zwei Holzstäbe an einer Kette; userData.spin dreht sich
+export function makeNunchaku() {
+  const g = new THREE.Group();
+  const wood = new THREE.MeshStandardMaterial({ color: '#2b1a12', roughness: 0.5 });
+  const band = new THREE.MeshStandardMaterial({ color: '#d4a537', metalness: 0.6, roughness: 0.3 });
+  const chainM = new THREE.MeshStandardMaterial({ color: '#c9ccd2', metalness: 0.8, roughness: 0.3 });
+  const stick = () => {
+    const s = new THREE.Group();
+    const b = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.04, 0.42, 10), wood);
+    const r = new THREE.Mesh(new THREE.CylinderGeometry(0.043, 0.043, 0.03, 10), band); r.position.y = 0.19;
+    s.add(b, r); return s;
+  };
+  const s1 = stick(); s1.rotation.x = Math.PI / 2; s1.position.z = 0.06; // in der Hand
+  const spin = new THREE.Group(); spin.position.z = 0.29;
+  const chain = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.14, 4), chainM); chain.rotation.x = Math.PI / 2; chain.position.z = 0.07;
+  const s2 = stick(); s2.rotation.x = Math.PI / 2; s2.position.z = 0.35;
+  spin.add(chain, s2);
+  g.add(s1, spin);
+  g.userData.spin = spin;
+  g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+  return g;
+}
+
+// Sterne-Pistole: goldene Pistole mit leuchtendem Stern
+export function makeStarPistol() {
+  const g = new THREE.Group();
+  const gold = new THREE.MeshStandardMaterial({ color: '#ffcf4a', metalness: 0.8, roughness: 0.25, emissive: '#7a5200', emissiveIntensity: 0.3 });
+  const dark = new THREE.MeshStandardMaterial({ color: '#3a2a10', roughness: 0.5 });
+  const glow = new THREE.MeshBasicMaterial({ color: '#fff6a0' });
+  const body = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.11, 0.34), gold); body.position.z = 0.1;
+  const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.18, 10), gold); barrel.rotation.x = Math.PI / 2; barrel.position.set(0, 0.02, 0.33);
+  const grip = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.17, 0.08), dark); grip.position.set(0, -0.12, -0.03); grip.rotation.x = -0.3;
+  const shape = new THREE.Shape();
+  for (let i = 0; i < 10; i++) { const r = i % 2 ? 0.035 : 0.08, a = (i / 10) * Math.PI * 2 + Math.PI / 2; const x = Math.cos(a) * r, y = Math.sin(a) * r; if (i) shape.lineTo(x, y); else shape.moveTo(x, y); }
+  const star = new THREE.Mesh(new THREE.ShapeGeometry(shape), glow); star.position.set(0.04, 0.02, 0.1); star.rotation.y = Math.PI / 2;
+  const star2 = star.clone(); star2.position.x = -0.04; star2.rotation.y = -Math.PI / 2;
+  g.add(body, barrel, grip, star, star2);
+  g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+  return g;
+}

@@ -22,6 +22,7 @@ const SNIPER_ZONE = { head: 1, body: 0.5, legs: 0.2 };
 const AR_HITS_TO_POP = 8;
 const BSNIPER_CD = 0.2;
 const REV_CD = 0.28, REV_SPEED = 170, REV_MAG = 6, REV_RELOAD = 1.0, REV_BOSS_SHOTS = 10, NET_SPEED = 60, NET_CD = 0.9, NET_RADIUS = 4;
+const NUN_CD = 0.3, NUN_REACH = 2.4, NUN_REFLECT_SPEED = 90, SPISTOL_CD = 0.35, SPISTOL_SPEED = 150, SPISTOL_STARS = 10000;
 const MINI_CD = 1 / 30, MINI_SPEED = 180, MINI_HITS = 3, MINI_BOSS_HITS = 40;
 const SWORD_CD = 0.4, SWORD_RANGE = 2.6;
 // Steinschleuder: Schüsse bis zum Platzen. Level-1-Stein / Level-2-Stein
@@ -523,7 +524,7 @@ class Game {
   onEnemyDefeated(e) {
     this.popped++;
     const L = this.level.L;
-    const stars = e.isBoss ? 500 : e.cfg.stars + Math.floor(L / 10);
+    const stars = e.lastWeapon === 'spistol' ? SPISTOL_STARS : e.isBoss ? 500 : e.cfg.stars + Math.floor(L / 10);
     this.levelStars += stars;
     this.save.stars += stars;
     this.save.totalStars += stars;
@@ -610,7 +611,7 @@ class Game {
     // Waffe
     // Revolver in der Hand: Taste 1 lädt nach statt Waffenwechsel
     if (this.weapon === 'revolver' && inp.weapon1) { inp.weapon1 = false; inp.reload = true; }
-    if (inp.weaponSwitch || inp.weapon1 || inp.weapon2 || inp.weapon3 || inp.weapon4 || inp.weapon5 || inp.weapon6 || inp.weapon7 || inp.weapon8 || inp.weapon9 || inp.weapon0 || inp.weaponHS || inp.weaponRPG || inp.weaponMini || inp.weaponHMini || inp.weaponBS || inp.weaponRev || inp.weaponNet) {
+    if (inp.weaponSwitch || inp.weapon1 || inp.weapon2 || inp.weapon3 || inp.weapon4 || inp.weapon5 || inp.weapon6 || inp.weapon7 || inp.weapon8 || inp.weapon9 || inp.weapon0 || inp.weaponHS || inp.weaponRPG || inp.weaponMini || inp.weaponHMini || inp.weaponBS || inp.weaponRev || inp.weaponNet || inp.weaponNun || inp.weaponStar) {
       const owned = ['sword', 'sling'];
       if (this.save.sniper) owned.push('sniper');
       if (this.save.ar) owned.push('ar');
@@ -627,6 +628,8 @@ class Game {
       if (this.save.bsniper) owned.push('bsniper');
       if (this.save.revolver) owned.push('revolver');
       if (this.save.netgun) owned.push('netgun');
+      if (this.save.nunchaku) owned.push('nunchaku');
+      if (this.save.spistol) owned.push('spistol');
       let w = this.weapon;
       if (inp.weapon1) w = 'sword';
       else if (inp.weapon2) w = 'sling';
@@ -645,11 +648,13 @@ class Game {
       else if (inp.weaponBS) w = 'bsniper';
       else if (inp.weaponRev) w = 'revolver';
       else if (inp.weaponNet) w = 'netgun';
+      else if (inp.weaponNun) w = 'nunchaku';
+      else if (inp.weaponStar) w = 'spistol';
       else w = owned[(owned.indexOf(this.weapon) + 1) % owned.length];
-      if (!owned.includes(w)) this.ui.toast({ ar: 'AR im Shop kaufen (1000 ⭐)', sniper: 'Sniper im Shop kaufen (1000 ⭐)', blitz: 'Blitzkanone im Shop kaufen (4000 ⭐)', pistols: 'Energie-Pistolen im Shop kaufen (7000 ⭐)', scythe: 'Boost-Sense im Shop kaufen (3000 ⭐)', ear: 'Energie-AR im Shop kaufen (10000 ⭐)', giga: 'Giga-Pistole im Shop kaufen (40000 ⭐)', fart: 'Furzkanone im Shop kaufen (500 ⭐)', hsniper: 'Hyper-Sniper im Shop kaufen (5000 ⭐)', rpg: 'Hyper-RPG im Shop kaufen (8000 ⭐)', minigun: 'Minigun im Shop kaufen (3000 ⭐)', hmini: 'Hyper-Minigun im Shop kaufen (40000 ⭐)', bsniper: 'Raketen-Sniper im Shop kaufen (20000 ⭐)', revolver: 'Revolver im Shop kaufen (2 ⭐)', netgun: 'Netzkanone im Shop kaufen (2500 ⭐)' }[w], 1.5);
+      if (!owned.includes(w)) this.ui.toast({ ar: 'AR im Shop kaufen (1000 ⭐)', sniper: 'Sniper im Shop kaufen (1000 ⭐)', blitz: 'Blitzkanone im Shop kaufen (4000 ⭐)', pistols: 'Energie-Pistolen im Shop kaufen (7000 ⭐)', scythe: 'Boost-Sense im Shop kaufen (3000 ⭐)', ear: 'Energie-AR im Shop kaufen (10000 ⭐)', giga: 'Giga-Pistole im Shop kaufen (40000 ⭐)', fart: 'Furzkanone im Shop kaufen (500 ⭐)', hsniper: 'Hyper-Sniper im Shop kaufen (5000 ⭐)', rpg: 'Hyper-RPG im Shop kaufen (8000 ⭐)', minigun: 'Minigun im Shop kaufen (3000 ⭐)', hmini: 'Hyper-Minigun im Shop kaufen (40000 ⭐)', bsniper: 'Raketen-Sniper im Shop kaufen (20000 ⭐)', revolver: 'Revolver im Shop kaufen (2 ⭐)', netgun: 'Netzkanone im Shop kaufen (2500 ⭐)', nunchaku: 'Nunchaku im Shop kaufen (1500 ⭐)', spistol: 'Sterne-Pistole im Shop kaufen (1 ⭐)' }[w], 1.5);
       else if (w !== this.weapon) {
         this.weapon = w; this.tension = 0;
-        this.ui.toast({ sniper: '🎯 Sniper-Schleuder', ar: '⚡ AR – Schnellfeuer', sword: '🗡️ Schwert', sling: '🪃 Steinschleuder', blitz: '🌩️ Blitzkanone', pistols: '💠 Energie-Pistolen', scythe: '🌙 Boost-Sense', ear: '✴️ Energie-AR (Hypersniper)', giga: '🔱 Giga-Pistole', fart: '💨 Furzkanone', hsniper: '🔭 Hyper-Sniper', rpg: '🧨 Hyper-RPG', minigun: '🌀 Minigun', hmini: '💫 Hyper-Minigun', bsniper: '💥 Raketen-Sniper', revolver: '🔫 Revolver', netgun: '🕸️ Netzkanone' }[w], 1);
+        this.ui.toast({ sniper: '🎯 Sniper-Schleuder', ar: '⚡ AR – Schnellfeuer', sword: '🗡️ Schwert', sling: '🪃 Steinschleuder', blitz: '🌩️ Blitzkanone', pistols: '💠 Energie-Pistolen', scythe: '🌙 Boost-Sense', ear: '✴️ Energie-AR (Hypersniper)', giga: '🔱 Giga-Pistole', fart: '💨 Furzkanone', hsniper: '🔭 Hyper-Sniper', rpg: '🧨 Hyper-RPG', minigun: '🌀 Minigun', hmini: '💫 Hyper-Minigun', bsniper: '💥 Raketen-Sniper', revolver: '🔫 Revolver', netgun: '🕸️ Netzkanone', nunchaku: '🥢 Nunchaku – gedrückt halten wehrt Schüsse ab', spistol: '🌟 Sterne-Pistole – 10 000 ⭐ pro Kill' }[w], 1);
         this.audio.click();
       }
     }
@@ -730,6 +735,13 @@ class Game {
     // Netzkanone
     this.netCd = (this.netCd || 0) - dt;
     if (alive && !P.balloon && this.weapon === 'netgun' && inp.fire && this.netCd <= 0) this.shootNet();
+    // Nunchaku: Feuer gedrückt = wirbeln, schlägt zu und wehrt Schüsse ab
+    this.nunCd = (this.nunCd || 0) - dt;
+    P.nunSpin = alive && !P.balloon && !P.ride && this.weapon === 'nunchaku' && !!inp.fire;
+    if (P.nunSpin && this.nunCd <= 0) { this.nunCd = NUN_CD; this.swingSword(NUN_REACH); this.swordCd = 0; }
+    // Sterne-Pistole
+    this.spCd = (this.spCd || 0) - dt;
+    if (alive && !P.balloon && this.weapon === 'spistol' && inp.fire && !this.fireHeld && this.spCd <= 0) this.shootStarPistol();
     this.swordCd = (this.swordCd || 0) - dt;
     if (alive && this.weapon === 'sword' && inp.fire && !this.fireHeld && this.swordCd <= 0 && !P.balloon) this.swingSword();
     if (alive && this.weapon === 'scythe' && inp.fire && !this.fireHeld && this.swordCd <= 0 && !P.balloon) this.swingSword(SCYTHE_RANGE);
@@ -810,7 +822,7 @@ class Game {
     this.cam.update(dt, P.pos, inp, mode, 1);
 
     // Zielvorschau
-    const showPreview = alive && !scope && !['sword', 'scythe', 'ear', 'giga', 'fart', 'hsniper', 'rpg', 'minigun', 'hmini', 'bsniper', 'revolver', 'netgun'].includes(this.weapon) && (aiming || this.tension > 0);
+    const showPreview = alive && !scope && !['sword', 'scythe', 'ear', 'giga', 'fart', 'hsniper', 'rpg', 'minigun', 'hmini', 'bsniper', 'revolver', 'netgun', 'nunchaku', 'spistol'].includes(this.weapon) && (aiming || this.tension > 0);
     this.preview.setVisible(showPreview);
     if (showPreview) {
       const { origin, vel, curve, grav } = this.launchParams(this.weapon === 'sling' ? this.tension : 1);
@@ -830,6 +842,7 @@ class Game {
           const h = e.testHit(p.pos);
           if (h) {
             const c = h.chamber;
+            e.lastWeapon = p.weapon;
             const far = p.pos.distanceTo(p.start);
             let dmg;
             if (p.weapon === 'sniper') {
@@ -860,7 +873,7 @@ class Game {
             } else if (p.weapon === 'netgun') {
               this.explodeRocket(p);
               return true;
-            } else if (p.weapon === 'revolver') {
+            } else if (p.weapon === 'revolver' || p.weapon === 'spistol' || p.weapon === 'nunref') {
               let shots = 1;
               if (e.isBoss) {
                 const n = e.chambers.length, i = e.chambers.indexOf(c);
@@ -932,6 +945,7 @@ class Game {
       // Gegnerischer Schaumball trifft Spieler?
       const pc = P.center(this._pc || (this._pc = new THREE.Vector3()));
       if (P.balloon) pc.y = P.balloon.pos.y + 1.4;
+      if (P.alive && P.nunSpin && p.owner === 'enemy' && p.pos.distanceToSquared(pc) < NUN_REACH * NUN_REACH) { this.nunReflect(p, pc); return false; }
       if (P.alive && P.shield && p.pos.distanceToSquared(pc) < 1.4) {
         // Schild: alles, was von vorne kommt (±80° um die Blickrichtung), prallt ab
         const fx = -Math.sin(this.cam.yaw), fz = -Math.cos(this.cam.yaw);
@@ -985,7 +999,7 @@ class Game {
       stars: this.save.stars, enemiesLeft: this.enemies.filter((e) => e.alive && !e.isBoss).length, time: this.levelTime,
       boss: bossAlive ? { name: this.level.bossName, hearts: this.boss.hearts, max: this.boss.maxHearts } : null,
       tension: this.weapon === 'sling' ? Math.max(0, 1 - (this.slingCd || 0) / SLING_CD) : this.weapon === 'sniper' ? Math.max(0, 1 - this.sniperCd / SNIPER_CD) : 0, curve: this.curve,
-      ammo: P.balloon || ['sling', 'sword', 'blitz', 'pistols', 'scythe', 'ear', 'giga', 'fart', 'hsniper', 'rpg', 'minigun', 'hmini', 'bsniper', 'revolver', 'netgun'].includes(this.weapon) ? null : this.save.ammo, stone: this.stone, stoneCount: this.stone === 'kiesel' ? null : this.save.stones[this.stone], stones: this.save.stones, wheel: this.wheelOpen ? this.wheelSel : null, weapon: P.balloon ? 'cannon' : this.weapon, dmg: this.save.stonePower > 0 ? 2 : 1,
+      ammo: P.balloon || ['sling', 'sword', 'blitz', 'pistols', 'scythe', 'ear', 'giga', 'fart', 'hsniper', 'rpg', 'minigun', 'hmini', 'bsniper', 'revolver', 'netgun', 'nunchaku', 'spistol'].includes(this.weapon) ? null : this.save.ammo, stone: this.stone, stoneCount: this.stone === 'kiesel' ? null : this.save.stones[this.stone], stones: this.save.stones, wheel: this.wheelOpen ? this.wheelSel : null, weapon: P.balloon ? 'cannon' : this.weapon, dmg: this.save.stonePower > 0 ? 2 : 1,
       rev: this.weapon === 'revolver' ? { mag: this.revMag || 0, ammo: this.save.revAmmo, re: this.revReloadT > 0 } : null, bossMark: this.bossMarker(), scope, battery: P.balloon ? P.balloon.battery : null, prompt, device: this.input.lastDevice,
     });
   }
@@ -1091,6 +1105,7 @@ class Game {
   // Ein Nahkampftreffer (Schwert/Sense). Normale Gegner: 5 Hiebe. Endbosse: 10 Hiebe, auf die Luftkammern verteilt.
   meleeHit(e) {
     const P = this.player;
+    e.lastWeapon = this.weapon;
     const dir = new THREE.Vector3(e.pos.x - P.pos.x, 0, e.pos.z - P.pos.z).normalize().multiplyScalar(8);
     const c = e.chambers.find((c) => c.alive);
     if (!c) return;
@@ -1216,6 +1231,39 @@ class Game {
     this.input.rumble(0.5, 0.7, 90);
     this.cam.shake = Math.max(this.cam.shake, 0.15);
     if (this.revMag === 0) this.reloadRevolver();
+  }
+
+  shootStarPistol() {
+    const P = this.player;
+    const fwd = this.cam.forward;
+    const origin = this.cam.cam.position.clone().addScaledVector(fwd, 1.2);
+    const p = this.projectiles.spawn('player', origin, fwd.clone().multiplyScalar(SPISTOL_SPEED), 0, 0);
+    p.weapon = 'spistol';
+    this.projectiles.setEnergy(p, 'mini', 0);
+    this.spCd = SPISTOL_CD;
+    P.fireT = 0.4;
+    this.audio.shoot(0.6);
+    this.input.rumble(0.3, 0.4, 60);
+  }
+
+  // Nunchaku schlägt einen Gegnerschuss zurück: fliegt auf den nächsten Gegner
+  nunReflect(p, pc) {
+    let best = null, bd = 90 * 90;
+    for (const e of this.enemies) {
+      if (!e.alive) continue;
+      const d = e.pos.distanceToSquared(pc);
+      if (d < bd) { bd = d; best = e; }
+    }
+    const dir = best ? best.pos.clone().add(new THREE.Vector3(0, 1.1 * best.scale, 0)).sub(p.pos).normalize() : p.vel.clone().negate().normalize();
+    p.owner = 'player';
+    p.weapon = 'nunref';
+    p.vel.copy(dir).multiplyScalar(NUN_REFLECT_SPEED);
+    p.grav = 0; p.curve = 0; p.life = 2; p.start.copy(p.pos);
+    this.projectiles.setEnergy(p, 'mini', 0);
+    this.audio.click();
+    this.particles.puff(p.pos, new THREE.Vector3(0, 1.5, 0), 0.4, 0.35, '#ffe08a');
+    this.input.rumble(0.3, 0.2, 60);
+    this.nunBlocks = (this.nunBlocks || 0) + 1;
   }
 
   shootNet() {

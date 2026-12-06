@@ -1,5 +1,10 @@
 # Finalnight – Versionen
 
+## v0.2.2 – Nunchaku & Sterne-Pistole
+
+- **Nunchaku (neu, 1500 ⭐, Taste Y):** Feuer gedrückt halten = wirbeln. Schlägt Gegner in Reichweite und schleudert gegnerische Schüsse zurück auf den nächsten Gegner (1 Treffer, Boss 10).
+- **Sterne-Pistole (neu, 1 ⭐, Taste Komma):** jeder Kill bringt 10 000 Final Stars, auch Bosse. 1 Schuss pro Gegner, Boss 10.
+
 ## v0.2.1 – Revolver & Netzkanone
 
 - **Revolver (neu, 2 ⭐, Taste U):** 6 Schuss, Nachladen mit 1 / R / 🎮 Steuerkreuz ← / 🔄. Braucht Munition: Shop „Revolver-Munition ×1 000 000“ für 5 ⭐ (6 Schuss gratis beim Kauf). Ein Schuss pro Gegner, Boss 10.

@@ -69,7 +69,7 @@ export function levelDef(L) {
 const KEY = 'finalnight-save-v1';
 
 export function loadSave() {
-  const def = { unlocked: 1, stars: 0, sniper: false, ar: false, blitz: false, pistols: false, scythe: false, ear: false, allies: 0, giga: false, fart: false, hsniper: false, rpg: false, minigun: false, hmini: false, bsniper: false, revolver: false, revAmmo: 0, netgun: false, ammo: 0, stones: { eis: 0, klebe: 0, magnet: 0 }, extraHearts: 0, stonePower: 0, sniperPower: 0, best: {}, music: true, world: 'fantasy', totalStars: 0 };
+  const def = { unlocked: 1, stars: 0, sniper: false, ar: false, blitz: false, pistols: false, scythe: false, ear: false, allies: 0, giga: false, fart: false, hsniper: false, rpg: false, minigun: false, hmini: false, bsniper: false, revolver: false, revAmmo: 0, netgun: false, nunchaku: false, spistol: false, ammo: 0, stones: { eis: 0, klebe: 0, magnet: 0 }, extraHearts: 0, stonePower: 0, sniperPower: 0, best: {}, music: true, world: 'fantasy', totalStars: 0 };
   try {
     const s = JSON.parse(localStorage.getItem(KEY) || '{}');
     return { ...def, ...s, stones: { ...def.stones, ...(s.stones || {}) } };
@@ -175,6 +175,16 @@ export const SHOP = [
     id: 'netgun', name: 'Netzkanone', icon: '🕸️',
     desc: 'Schiesst ein Netz: alle Soldaten im Umkreis von 4 m hängen 10 Sekunden fest (Boss 4 s) – dann in Ruhe draufhauen. Keine Munition. Taste I.',
     cost: () => 2500, owned: (s) => s.netgun, can: (s) => !s.netgun, buy: (s) => { s.netgun = true; },
+  },
+  {
+    id: 'spistol', name: 'Sterne-Pistole', icon: '🌟',
+    desc: 'Goldene Pistole: jeder Kill bringt 10 000 Final Stars (auch Bosse). Taste , (Komma).',
+    cost: () => 1, owned: (s) => s.spistol, can: (s) => !s.spistol, buy: (s) => { s.spistol = true; },
+  },
+  {
+    id: 'nunchaku', name: 'Nunchaku', icon: '🥢',
+    desc: 'Feuer gedrückt halten: wirbelt, schlägt zu und schleudert Gegnerschüsse zurück. Taste Y.',
+    cost: () => 1500, owned: (s) => s.nunchaku, can: (s) => !s.nunchaku, buy: (s) => { s.nunchaku = true; },
   },
   {
     id: 'bsniper', name: 'Raketen-Sniper', icon: '💥',
