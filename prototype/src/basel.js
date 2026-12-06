@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { PolyCollider, Collider } from './collision.js';
 
 export const WATER_Y = -6.5;
-const CELL = 2; // m, Rasterweite für Gelände/Wasser
+export const CELL = 2; // m, Rasterweite für Gelände/Wasser
 const BANK = 8; // m, Uferböschung im Wasser (zum Hinausklettern)
 
 // Höhen- und Wasserraster aus den Rhein-Polygonen
@@ -53,6 +53,16 @@ export class BaselMap {
     // Grünflächen-Maske (nur Farbe)
     this.green = new Uint8Array(n);
     for (const poly of data.green) this.fill(poly, this.green, 1);
+    // Zufallswelt: Hügelgelände, Flussbett darunter
+    this.terrain = data.terrain || null;
+    if (this.terrain) {
+      for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
+        const k = j * nx + i, t = this.terrain(this.x0 + (i + 0.5) * CELL, this.z0 + (j + 0.5) * CELL);
+        this.h[k] = this.water[k] ? Math.min(t, this.h[k]) : t;
+      }
+      this.village = new Uint8Array(n);
+      for (const poly of data.village || []) this.fill(poly, this.village, 1);
+    }
   }
 
   fill(poly, arr, v) {
@@ -93,6 +103,7 @@ export class BaselMap {
 
   // Hügel ausserhalb der Karte (Rand der Spielwelt)
   edgeHeight(x, z) {
+    if (this.terrain) return this.terrain(x, z);
     const ex = Math.max(this.x0 - x, x - (this.x0 + this.nx * CELL), 0);
     const ez = Math.max(this.z0 - z, z - (this.z0 + this.nz * CELL), 0);
     const e = Math.max(ex, ez);
@@ -100,13 +111,14 @@ export class BaselMap {
   }
 
   isWater(x, z) { const k = this.cell(x, z); return k >= 0 && this.water[k] === 1; }
+  isVillage(x, z) { const k = this.cell(x, z); return !!this.village && k >= 0 && this.village[k] === 1; }
   isGreen(x, z) { const k = this.cell(x, z); return k >= 0 && this.green[k] === 1; }
 }
 
 // Rhein fliesst in Basel von Südosten (Wettstein) nach Nordwesten (Johanniter)
 export function baselCurrent() { return [-1.7, -1.0]; }
 
-function rng(seed) {
+export function rng(seed) {
   let s = seed >>> 0;
   return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
 }
@@ -118,9 +130,9 @@ const NAMED = [
   [/rathaus/i, '#c23b2a'], [/münster|muenster/i, '#b0604f'], [/spalentor|st\. alban-tor|st\.johanns-tor/i, '#c9a27a'],
 ];
 
-const area = (p) => { let s = 0; for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2) s += p[j] * p[i + 1] - p[i] * p[j + 1]; return s / 2; };
+export const area = (p) => { let s = 0; for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2) s += p[j] * p[i + 1] - p[i] * p[j + 1]; return s / 2; };
 
-function insidePoint(p, c) {
+export function insidePoint(p, c) {
   // Schwerpunkt, sonst Mittelpunkt einer Kante leicht nach innen versetzt
   let cx = 0, cz = 0; const m = p.length / 2;
   for (let i = 0; i < p.length; i += 2) { cx += p[i]; cz += p[i + 1]; }

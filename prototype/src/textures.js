@@ -237,3 +237,67 @@ export function clockTexture() {
   g.beginPath(); g.moveTo(64, 64); g.lineTo(90, 70); g.stroke();
   return tex(c, false);
 }
+
+// ---------- Fantasy-Stil (weiche, gemalte Farben) ----------
+// Fachwerk: heller Putz, dunkle Balken, kleines Holzfenster. Kachel = 3 m breit x 3 m Stockwerk.
+export function timberTexture() {
+  const [c, g] = canvas(128, 128);
+  const r = rnd(21);
+  g.fillStyle = '#f4efe2'; g.fillRect(0, 0, 128, 128);
+  speckle(g, 128, 128, 500, ['#ece5d4', '#f8f4ea', '#e6dfcc'], r, 3);
+  g.fillStyle = '#6b4a33';
+  g.fillRect(0, 0, 128, 8); g.fillRect(0, 120, 128, 8); g.fillRect(0, 0, 8, 128);
+  g.save(); g.translate(8, 8); g.rotate(0.62); g.fillRect(0, -3, 70, 6); g.restore();
+  g.save(); g.translate(120, 8); g.rotate(Math.PI - 0.62); g.fillRect(0, -3, 70, 6); g.restore();
+  // Fenster
+  g.fillStyle = '#7a5537'; g.fillRect(44, 40, 40, 46);
+  const gr = g.createLinearGradient(0, 44, 0, 82); gr.addColorStop(0, '#bfe0ee'); gr.addColorStop(1, '#5d86a3');
+  g.fillStyle = gr; g.fillRect(48, 44, 32, 38);
+  g.fillStyle = '#7a5537'; g.fillRect(62, 44, 4, 38); g.fillRect(48, 61, 32, 4);
+  g.fillStyle = '#6b4a33'; g.fillRect(40, 86, 48, 5);
+  // Blumen
+  for (let i = 0; i < 9; i++) { g.fillStyle = ['#ff7a8a', '#ffd166', '#ffffff'][i % 3]; g.beginPath(); g.arc(44 + i * 5, 84, 2.6, 0, 6.3); g.fill(); }
+  return tex(c);
+}
+
+// Grobe Steinquader, neutral grau (Farbe kommt über die Vertexfarbe)
+export function stoneTexture() {
+  const [c, g] = canvas(128, 128);
+  const r = rnd(33);
+  g.fillStyle = '#9d9a93'; g.fillRect(0, 0, 128, 128);
+  for (let y = 0; y < 128; y += 21) {
+    const off = (y / 21) % 2 ? 0 : 18;
+    for (let x = -18 + off; x < 128; x += 36) {
+      const v = Math.floor(r() * 40);
+      g.fillStyle = `rgb(${190 + v},${188 + v},${180 + v})`;
+      g.fillRect(x + 2, y + 2, 32, 17);
+      g.fillStyle = 'rgba(255,255,255,0.25)'; g.fillRect(x + 2, y + 2, 32, 3);
+    }
+  }
+  return tex(c);
+}
+
+// Holzschindeln, hell und neutral (Dachfarbe kommt über die Vertexfarbe)
+export function shingleTexture() {
+  const [c, g] = canvas(128, 128);
+  const r = rnd(44);
+  g.fillStyle = '#b9b9b9'; g.fillRect(0, 0, 128, 128);
+  for (let y = 0; y < 128; y += 10) {
+    const off = (y / 10) % 2 ? 0 : 7;
+    for (let x = -7 + off; x < 128; x += 14) {
+      const v = Math.floor(r() * 35);
+      g.fillStyle = `rgb(${215 + v * 0.5},${215 + v * 0.5},${215 + v * 0.5})`;
+      g.beginPath(); g.moveTo(x + 1, y); g.lineTo(x + 13, y); g.lineTo(x + 13, y + 8); g.quadraticCurveTo(x + 7, y + 12, x + 1, y + 8); g.closePath(); g.fill();
+    }
+  }
+  return tex(c);
+}
+
+// Erdweg mit Kieseln
+export function dirtTexture() {
+  const [c, g] = canvas(128, 128);
+  const r = rnd(55);
+  g.fillStyle = '#ffffff'; g.fillRect(0, 0, 128, 128);
+  speckle(g, 128, 128, 1400, ['#efe6d6', '#e2d6c0', '#f7f1e6', '#d9cbb2'], r, 4);
+  return tex(c);
+}
