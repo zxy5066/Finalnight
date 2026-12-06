@@ -47,7 +47,7 @@ export function levelDef(L) {
   return {
     L, theme: ti, round,
     name: `${th.name}${round > 1 ? ' ' + (round < ROMAN.length ? ROMAN[round] : round) : ''}`,
-    // Jedes 10. Level: Mega-Boss General Goliath (500 Final Stars)
+    // Jeder Boss gibt 500 Final Stars; jedes 10. Level: Mega-Boss General Goliath (doppelte Herzen)
     mega: L % 10 === 0,
     bossName: L % 10 === 0 ? 'General Goliath 💀' : th.boss + (round > 1 ? ` (${round}. Runde)` : ''),
     intro: th.intro,
@@ -69,7 +69,7 @@ export function levelDef(L) {
 const KEY = 'finalnight-save-v1';
 
 export function loadSave() {
-  const def = { unlocked: 1, stars: 0, sniper: false, ar: false, blitz: false, pistols: false, scythe: false, ear: false, allies: 0, giga: false, fart: false, hsniper: false, rpg: false, ammo: 0, stones: { eis: 0, klebe: 0, magnet: 0 }, extraHearts: 0, stonePower: 0, sniperPower: 0, best: {}, music: true, autoAim: 1, totalStars: 0 };
+  const def = { unlocked: 1, stars: 0, sniper: false, ar: false, blitz: false, pistols: false, scythe: false, ear: false, allies: 0, giga: false, fart: false, hsniper: false, rpg: false, minigun: false, ammo: 0, stones: { eis: 0, klebe: 0, magnet: 0 }, extraHearts: 0, stonePower: 0, sniperPower: 0, best: {}, music: true, totalStars: 0 };
   try {
     const s = JSON.parse(localStorage.getItem(KEY) || '{}');
     return { ...def, ...s, stones: { ...def.stones, ...(s.stones || {}) } };
@@ -135,7 +135,7 @@ export const SHOP = [
     id: 'stone', name: 'Level-2-Steine', icon: '🪨',
     desc: 'Soldaten platzen nach 1 statt 2 Schüssen, Bosse nach 5 statt 10 (gilt auch für Eis-, Klebe-, Magnetsteine).',
     cost: () => 100, owned: (s) => s.stonePower > 0, can: (s) => s.stonePower === 0, buy: (s) => { s.stonePower = 1; },
-  },,
+  },
   {
     id: 'fart', name: 'Furzkanone', icon: '💨',
     desc: 'Wie die Steinschleuder (2 Schuss pro Soldat, Boss 10, Zielfernrohr, Dauerfeuer), aber sie schiesst grüne Furzwolken – mit Sound. Taste 0.',
@@ -150,6 +150,11 @@ export const SHOP = [
     id: 'rpg', name: 'Hyper-RPG', icon: '🧨',
     desc: 'Raketenwerfer im Hyper-Skin: die Rakete explodiert und lässt alle Soldaten im Umkreis von 7 m platzen. Boss: 4 Raketen. Keine Munition. Taste = oder X.',
     cost: () => 8000, owned: (s) => s.rpg, can: (s) => !s.rpg, buy: (s) => { s.rpg = true; },
+  },
+  {
+    id: 'minigun', name: 'Minigun', icon: '🌀',
+    desc: 'Sechs drehende Läufe, 30 Schuss pro Sekunde, schnurgerade. Soldat: 3 Treffer, Boss: 40 Treffer. Keine Munition. Taste B.',
+    cost: () => 3000, owned: (s) => s.minigun, can: (s) => !s.minigun, buy: (s) => { s.minigun = true; },
   },
   {
     id: 'ear', name: 'Energie-AR „Hypersniper“', icon: '✴️',

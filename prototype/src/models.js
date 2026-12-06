@@ -419,6 +419,30 @@ export function makeHyperRPG() {
 }
 
 // Energie-AR im Hypersniper-Look: langer Lauf, grosses Zielfernrohr, goldene Leuchtlinien
+// Minigun: sechs Läufe um eine Achse, die Trommel (userData.spin) dreht sich beim Feuern
+export function makeMinigun() {
+  const g = new THREE.Group();
+  const dark = new THREE.MeshStandardMaterial({ color: '#2b2f36', metalness: 0.7, roughness: 0.3 });
+  const steel = new THREE.MeshStandardMaterial({ color: '#8d96a3', metalness: 0.8, roughness: 0.25 });
+  const orange = new THREE.MeshStandardMaterial({ color: '#ff8a1f', emissive: '#ff6a00', emissiveIntensity: 0.6 });
+  const body = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.22, 0.5), dark); body.position.z = 0.05;
+  const box = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.18, 0.22), orange); box.position.set(-0.16, -0.04, 0.0);
+  const handle = new THREE.Mesh(new THREE.TorusGeometry(0.08, 0.018, 6, 14, Math.PI), dark); handle.position.set(0, 0.13, 0.05); handle.rotation.y = Math.PI / 2;
+  const grip = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.17, 0.09), dark); grip.position.set(0, -0.16, -0.08); grip.rotation.x = -0.25;
+  const spin = new THREE.Group(); spin.position.z = 0.3;
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2;
+    const b = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.8, 8), steel);
+    b.rotation.x = Math.PI / 2; b.position.set(Math.cos(a) * 0.06, Math.sin(a) * 0.06, 0.4);
+    spin.add(b);
+  }
+  for (const z of [0.1, 0.55, 0.78]) { const r = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.095, 0.05, 14), dark); r.rotation.x = Math.PI / 2; r.position.z = z; spin.add(r); }
+  g.add(body, box, handle, grip, spin);
+  g.userData.spin = spin;
+  g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+  return g;
+}
+
 export function makeHyperRifle() {
   const g = new THREE.Group();
   const shell = new THREE.MeshStandardMaterial({ color: '#1c1f2b', metalness: 0.6, roughness: 0.3 });

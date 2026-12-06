@@ -74,7 +74,7 @@ export class Input {
       curveLeft: false, curveRight: false, curveReset: false, curveWheel: 0,
       interact: false, sprint: false, pause: false, ascend: false, descend: false,
       menuUp: false, menuDown: false, menuLeft: false, menuRight: false, confirm: false, back: false,
-      toggleMusic: false, anyKey: false, weaponSwitch: false, weapon1: false, weapon2: false, weapon3: false, weapon4: false, weapon5: false, weapon6: false, weapon7: false, weapon8: false, weapon9: false, weapon0: false, weaponHS: false, weaponRPG: false, grenade: false, prone: false, shopExit: false, buy: false, stoneCycle: false, wheel: false, wheelX: 0, wheelY: 0,
+      toggleMusic: false, anyKey: false, weaponSwitch: false, weapon1: false, weapon2: false, weapon3: false, weapon4: false, weapon5: false, weapon6: false, weapon7: false, weapon8: false, weapon9: false, weapon0: false, weaponHS: false, weaponRPG: false, weaponMini: false, grenade: false, prone: false, shopExit: false, buy: false, stoneCycle: false, wheel: false, wheelX: 0, wheelY: 0,
     };
   }
 
@@ -139,6 +139,7 @@ export class Input {
     s.grenade = kp.has('KeyG');
     s.weaponHS = kp.has('Minus') || kp.has('KeyZ');
     s.weaponRPG = kp.has('Equal') || kp.has('KeyX');
+    s.weaponMini = kp.has('KeyB');
     // Steinrad: V halten, Richtung mit Pfeiltasten oder Maus
     s.wheel = k.has('KeyV');
     s.wheelX = (k.has('ArrowRight') ? 1 : 0) - (k.has('ArrowLeft') ? 1 : 0) + this.mouseDX * 0.05;

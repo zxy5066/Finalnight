@@ -124,7 +124,7 @@ export class Touch {
     show('down', !!balloon);
     show('prone', !balloon); show('grenade', !balloon);
     const f = this.root.querySelector('[data-id="fire"]');
-    f.textContent = weapon === 'hsniper' ? '🔭' : weapon === 'rpg' ? '🧨' : weapon === 'giga' ? '🔱' : weapon === 'fart' ? '💨' : weapon === 'ear' ? '✴️' : weapon === 'scythe' ? '🌙' : weapon === 'blitz' ? '🌩️' : weapon === 'pistols' ? '💠' : weapon === 'cannon' ? '💥' : weapon === 'sword' ? '⚔️' : weapon === 'sling' ? '🪃' : weapon === 'sniper' ? '🎯' : '⚡';
+    f.textContent = weapon === 'minigun' ? '🌀' : weapon === 'hsniper' ? '🔭' : weapon === 'rpg' ? '🧨' : weapon === 'giga' ? '🔱' : weapon === 'fart' ? '💨' : weapon === 'ear' ? '✴️' : weapon === 'scythe' ? '🌙' : weapon === 'blitz' ? '🌩️' : weapon === 'pistols' ? '💠' : weapon === 'cannon' ? '💥' : weapon === 'sword' ? '⚔️' : weapon === 'sling' ? '🪃' : weapon === 'sniper' ? '🎯' : '⚡';
   }
 
   // In den Eingabezustand einmischen
