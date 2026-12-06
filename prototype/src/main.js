@@ -31,6 +31,8 @@ const CANNON_SPEED = 95, CANNON_CD = 0.3, CANNON_BOSS_SHOTS = 10, CANNON_ASSIST_
 const BLITZ_CD = 0.25, PISTOL_CD = 0.01, ENERGY_SPEED = { blitz: 150, pistols: 120 }, ENERGY_HITS = { normal: 2, boss: 10 };
 const BLIND_T = 3, BLIND_BOSS_T = 1.5;
 const SWORD_HITS = { normal: 5, boss: 10, small: 2 };
+const HSNIPER_CD = 0.9, HSNIPER_SPEED = 300, HSNIPER_BOSS_SHOTS = 3, RPG_CD = 1.0, RPG_SPEED = 70, RPG_RADIUS = 7, RPG_BOSS_SHOTS = 4;
+const GIGA_BOSS_T = 2, GIGA_CONE = Math.cos(5 * Math.PI / 180), FART_SPEED = 80;
 const EAR_CD = 0.085, EAR_SPEED = 220, EAR_BOSS_SHOTS = 5;
 const SCYTHE_RANGE = 3.3, SCYTHE_DASH_CD = 0.9, SCYTHE_DASH_V = 34, SCYTHE_DASH_T = 0.35;
 const AR_SPEED = 60, AR_GRAV = 9, AR_INTERVAL = 0.125, AR_SPREAD = 0.03;
@@ -68,6 +70,7 @@ class Game {
     this.world = new World(this.scene, wdata);
     this.particles = new Particles(this.scene);
     this.projectiles = new Projectiles(this.scene, this.world, this.particles, this.audio);
+    this.projectiles.onRocket = (p) => this.explodeRocket(p);
     this.preview = new AimPreview(this.scene);
     this.projectiles.homing = (p) => this.magnetTarget(p);
     // Zielhilfe für alle Spieler-Geschosse: kurze Reichweite, sanftes Einlenken
@@ -397,7 +400,7 @@ class Game {
     if (inp.toggleMusic) { this.save.music = !this.save.music; this.audio.setMusic(this.save.music); this.persist(); this.ui.toast(`Musik ${this.save.music ? 'an' : 'aus'}`); }
 
     // Waffe
-    if (inp.weaponSwitch || inp.weapon1 || inp.weapon2 || inp.weapon3 || inp.weapon4 || inp.weapon5 || inp.weapon6 || inp.weapon7 || inp.weapon8) {
+    if (inp.weaponSwitch || inp.weapon1 || inp.weapon2 || inp.weapon3 || inp.weapon4 || inp.weapon5 || inp.weapon6 || inp.weapon7 || inp.weapon8 || inp.weapon9 || inp.weapon0 || inp.weaponHS || inp.weaponRPG) {
       const owned = ['sword', 'sling'];
       if (this.save.sniper) owned.push('sniper');
       if (this.save.ar) owned.push('ar');
@@ -405,6 +408,10 @@ class Game {
       if (this.save.pistols) owned.push('pistols');
       if (this.save.scythe) owned.push('scythe');
       if (this.save.ear) owned.push('ear');
+      if (this.save.giga) owned.push('giga');
+      if (this.save.fart) owned.push('fart');
+      if (this.save.hsniper) owned.push('hsniper');
+      if (this.save.rpg) owned.push('rpg');
       let w = this.weapon;
       if (inp.weapon1) w = 'sword';
       else if (inp.weapon2) w = 'sling';
@@ -414,11 +421,15 @@ class Game {
       else if (inp.weapon6) w = 'pistols';
       else if (inp.weapon7) w = 'scythe';
       else if (inp.weapon8) w = 'ear';
+      else if (inp.weapon9) w = 'giga';
+      else if (inp.weapon0) w = 'fart';
+      else if (inp.weaponHS) w = 'hsniper';
+      else if (inp.weaponRPG) w = 'rpg';
       else w = owned[(owned.indexOf(this.weapon) + 1) % owned.length];
-      if (!owned.includes(w)) this.ui.toast({ ar: 'AR im Shop kaufen (1000 ⭐)', sniper: 'Sniper im Shop kaufen (1000 ⭐)', blitz: 'Blitzkanone im Shop kaufen (4000 ⭐)', pistols: 'Energie-Pistolen im Shop kaufen (7000 ⭐)', scythe: 'Boost-Sense im Shop kaufen (3000 ⭐)', ear: 'Energie-AR im Shop kaufen (10000 ⭐)' }[w], 1.5);
+      if (!owned.includes(w)) this.ui.toast({ ar: 'AR im Shop kaufen (1000 ⭐)', sniper: 'Sniper im Shop kaufen (1000 ⭐)', blitz: 'Blitzkanone im Shop kaufen (4000 ⭐)', pistols: 'Energie-Pistolen im Shop kaufen (7000 ⭐)', scythe: 'Boost-Sense im Shop kaufen (3000 ⭐)', ear: 'Energie-AR im Shop kaufen (10000 ⭐)', giga: 'Giga-Pistole im Shop kaufen (40000 ⭐)', fart: 'Furzkanone im Shop kaufen (500 ⭐)', hsniper: 'Hyper-Sniper im Shop kaufen (5000 ⭐)', rpg: 'Hyper-RPG im Shop kaufen (8000 ⭐)' }[w], 1.5);
       else if (w !== this.weapon) {
         this.weapon = w; this.tension = 0;
-        this.ui.toast({ sniper: '🎯 Sniper-Schleuder', ar: '⚡ AR – Schnellfeuer', sword: '🗡️ Schwert', sling: '🪃 Steinschleuder', blitz: '🌩️ Blitzkanone', pistols: '💠 Energie-Pistolen', scythe: '🌙 Boost-Sense', ear: '✴️ Energie-AR (Hypersniper)' }[w], 1);
+        this.ui.toast({ sniper: '🎯 Sniper-Schleuder', ar: '⚡ AR – Schnellfeuer', sword: '🗡️ Schwert', sling: '🪃 Steinschleuder', blitz: '🌩️ Blitzkanone', pistols: '💠 Energie-Pistolen', scythe: '🌙 Boost-Sense', ear: '✴️ Energie-AR (Hypersniper)', giga: '🔱 Giga-Pistole', fart: '💨 Furzkanone', hsniper: '🔭 Hyper-Sniper', rpg: '🧨 Hyper-RPG' }[w], 1);
         this.audio.click();
       }
     }
@@ -426,12 +437,18 @@ class Game {
     const alive = P.alive && this.winT <= 0;
     // Sense: Zielen-Taste = Boost, kein Zielmodus
     const aiming = alive && inp.aim && this.weapon !== 'scythe';
-    const scope = aiming && (this.weapon === 'sniper' || this.weapon === 'sling' || this.weapon === 'ear');
+    const scope = aiming && (this.weapon === 'sniper' || this.weapon === 'sling' || this.weapon === 'ear' || this.weapon === 'fart' || this.weapon === 'giga' || this.weapon === 'hsniper');
 
     // Schleuder: Antippen = Schuss (gerade Flugbahn)
     if (this.tension) { this.tension = 0; this.audio.stretch(0); }
     this.slingCd = (this.slingCd || 0) - dt;
-    if (alive && !P.balloon && this.weapon === 'sling' && inp.fire && this.slingCd <= 0) this.shootSling(scope); // gedrückt halten = Serienfeuer
+    if (alive && !P.balloon && (this.weapon === 'sling' || this.weapon === 'fart') && inp.fire && this.slingCd <= 0) this.shootSling(scope, this.weapon === 'fart');
+    // Giga-Pistole: Dauerstrahl, trifft sofort
+    if (this.gigaBeam) this.gigaBeam.visible = false;
+    if (alive && !P.balloon && this.weapon === 'giga' && inp.fire) this.fireGiga(dt);
+    // Hyper-Sniper und Hyper-RPG
+    this.hyperCd = (this.hyperCd || 0) - dt;
+    if (alive && !P.balloon && (this.weapon === 'hsniper' || this.weapon === 'rpg') && inp.fire && this.hyperCd <= 0) this.shootHyper(this.weapon); // gedrückt halten = Serienfeuer
     this.sniperCd -= dt;
     if (alive && !P.balloon && this.weapon === 'sniper' && inp.fire && !this.fireHeld && this.sniperCd <= 0 && this.useAmmo()) this.shootSniper(scope);
     this.arCd = (this.arCd || 0) - dt;
@@ -507,7 +524,7 @@ class Game {
     this.cam.update(dt, P.pos, inp, mode, 1);
 
     // Zielvorschau
-    const showPreview = alive && !scope && this.weapon !== 'sword' && this.weapon !== 'scythe' && this.weapon !== 'ear' && (aiming || this.tension > 0);
+    const showPreview = alive && !scope && !['sword', 'scythe', 'ear', 'giga', 'fart', 'hsniper', 'rpg'].includes(this.weapon) && (aiming || this.tension > 0);
     this.preview.setVisible(showPreview);
     if (showPreview) {
       const { origin, vel, curve, grav } = this.launchParams(this.weapon === 'sling' ? this.tension : 1);
@@ -528,6 +545,18 @@ class Game {
               dmg = c.maxHp * SNIPER_ZONE[h.zone] + 1e-4;
               if (p.ally) { /* still */ } else if (h.zone === 'head') this.ui.toast('KOPFTREFFER! 🎯', 1.2);
               else if (far > 55) this.ui.toast(`Weitschuss! ${Math.round(far)} m`, 1);
+            } else if (p.weapon === 'rpg') {
+              this.explodeRocket(p);
+              return true;
+            } else if (p.weapon === 'hsniper') {
+              let shots = 1;
+              if (e.isBoss) {
+                const n = e.chambers.length, i = e.chambers.indexOf(c);
+                const B = (k) => Math.round((k * HSNIPER_BOSS_SHOTS) / n);
+                shots = Math.max(1, B(i + 1) - B(i));
+              }
+              dmg = c.maxHp / shots + 1e-4;
+              if (!p.ally && far > 55) this.ui.toast(`Hyper-Treffer! ${Math.round(far)} m`, 1);
             } else if (p.weapon === 'ear') {
               let shots = 1;
               if (e.isBoss) {
@@ -572,6 +601,7 @@ class Game {
               else if (far > 55 && !p.ally) this.ui.toast(`Weitschuss! ${Math.round(far)} m`, 1);
             }
             e.applyHit(c, dmg, p.vel);
+            if (p.fart) for (let k = 0; k < 10; k++) this.particles.puff(p.pos, new THREE.Vector3((Math.random() - 0.5) * 3, 0.5 + Math.random(), (Math.random() - 0.5) * 3), 0.5, 1.0, '#a7d86a');
             if (e.alive && p.stone === 'eis') { e.frozenT = e.isBoss ? FREEZE_BOSS_T : FREEZE_T; this.ui.toast('Eingefroren! 🧊', 1); this.particles.puff(p.pos, new THREE.Vector3(0, 1, 0), 0.6, 0.6, '#d8f6ff'); }
             if (e.alive && p.stone === 'klebe') { e.slowT = STICKY_T; this.ui.toast('Klebt! 🍯', 1); }
             return true;
@@ -629,7 +659,7 @@ class Game {
       stars: this.save.stars, enemiesLeft: this.enemies.filter((e) => e.alive && !e.isBoss).length, time: this.levelTime,
       boss: bossAlive ? { name: this.level.bossName, hearts: this.boss.hearts, max: this.boss.maxHearts } : null,
       tension: this.weapon === 'sling' ? Math.max(0, 1 - (this.slingCd || 0) / SLING_CD) : this.weapon === 'sniper' ? Math.max(0, 1 - this.sniperCd / SNIPER_CD) : 0, curve: this.curve,
-      ammo: P.balloon || ['sling', 'sword', 'blitz', 'pistols', 'scythe', 'ear'].includes(this.weapon) ? null : this.save.ammo, stone: this.stone, stoneCount: this.stone === 'kiesel' ? null : this.save.stones[this.stone], stones: this.save.stones, wheel: this.wheelOpen ? this.wheelSel : null, weapon: P.balloon ? 'cannon' : this.weapon, dmg: this.save.stonePower > 0 ? 2 : 1,
+      ammo: P.balloon || ['sling', 'sword', 'blitz', 'pistols', 'scythe', 'ear', 'giga', 'fart', 'hsniper', 'rpg'].includes(this.weapon) ? null : this.save.ammo, stone: this.stone, stoneCount: this.stone === 'kiesel' ? null : this.save.stones[this.stone], stones: this.save.stones, wheel: this.wheelOpen ? this.wheelSel : null, weapon: P.balloon ? 'cannon' : this.weapon, dmg: this.save.stonePower > 0 ? 2 : 1,
       bossMark: this.bossMarker(), scope, battery: P.balloon ? P.balloon.battery : null, prompt, device: this.input.lastDevice,
     });
   }
@@ -673,7 +703,7 @@ class Game {
     return { origin, vel: fwd.multiplyScalar(SLING_SPEED), curve: 0, grav: 0 };
   }
 
-  shootSling(scope) {
+  shootSling(scope, fart = false) {
     const t = 1;
     const { origin, vel, grav } = this.launchParams(t);
     // Leichte Zielhilfe: liegt eine Luftkammer innerhalb von 3,5° ums Fadenkreuz, genau darauf zielen
@@ -693,6 +723,19 @@ class Game {
       }
     }
     if (best) vel.copy(best.sub(origin).normalize().multiplyScalar(SLING_SPEED));
+    if (fart) {
+      // Furzkanone: wie die Schleuder (gleicher Schaden), aber eine langsamere grüne Furzwolke
+      vel.normalize().multiplyScalar(FART_SPEED);
+      const p = this.projectiles.spawn('player', origin, vel, 0, 0);
+      p.damage = stoneDamage(this.save);
+      p.weapon = 'fart';
+      this.projectiles.setFart(p);
+      this.slingCd = SLING_CD;
+      this.audio.fart(0);
+      this.particles.puff(origin, vel.clone().multiplyScalar(0.02), 0.5, 0.6, '#b5e07a');
+      this.input.rumble(0.3, 0.3, 120);
+      return;
+    }
     const p = this.projectiles.spawn('player', origin, vel, 0, grav);
     p.damage = stoneDamage(this.save);
     this.slingCd = SLING_CD;
@@ -850,9 +893,144 @@ class Game {
     else this.input.rumble(0.05, 0.25, 20);
   }
 
+  shootHyper(kind) {
+    const P = this.player;
+    const fwd = this.cam.forward;
+    const origin = this.cam.cam.position.clone().addScaledVector(fwd, 1.2);
+    let dir = fwd.clone();
+    // Zielhilfe 7° (wie Schleuder)
+    let best = null, bc = SLING_ASSIST_COS;
+    const w = new THREE.Vector3();
+    for (const e of this.enemies) {
+      if (!e.alive) continue;
+      for (const c of e.chambers) {
+        if (!c.alive) continue;
+        e.chamberWorld(c, w);
+        const to = w.clone().sub(origin), d = to.length();
+        if (d > 250) continue;
+        const cos = to.divideScalar(d).dot(dir);
+        if (cos > bc) { bc = cos; best = w.clone(); }
+      }
+    }
+    if (best) dir = best.sub(origin).normalize();
+    this.spawnHyper(kind, origin, dir);
+    this.hyperCd = kind === 'rpg' ? RPG_CD : HSNIPER_CD;
+    P.fireT = 0.5;
+    this.input.rumble(0.5, 0.9, 140);
+    this.cam.shake = Math.max(this.cam.shake, kind === 'rpg' ? 0.3 : 0.2);
+  }
+
+  spawnHyper(kind, origin, dir, ally = false) {
+    if (kind === 'rpg') {
+      const p = this.projectiles.spawn('player', origin, dir.clone().multiplyScalar(RPG_SPEED), 0, 0);
+      p.weapon = 'rpg'; p.ally = ally;
+      this.projectiles.setRocket(p);
+      if (!ally || Math.random() < 0.5) this.audio.rocket();
+    } else {
+      const p = this.projectiles.spawn('player', origin, dir.clone().multiplyScalar(HSNIPER_SPEED), 0, 0);
+      p.weapon = 'hsniper'; p.ally = ally; p.sniper = true;
+      this.projectiles.setEnergy(p, 'hyper', 0);
+      if (!ally || Math.random() < 0.5) this.audio.sniperShot();
+    }
+  }
+
+  // Explosion der Hyper-RPG: normale Soldaten im Umkreis platzen sofort, Bosse brauchen 4 Raketen
+  explodeRocket(p) {
+    if (p.exploded) return;
+    p.exploded = true;
+    const at = p.pos.clone();
+    for (const e of this.enemies) {
+      if (!e.alive) continue;
+      const d = Math.hypot(e.pos.x - at.x, e.pos.z - at.z), dy = Math.abs(e.pos.y + e.scale - at.y);
+      if (d > RPG_RADIUS + 0.5 * e.scale || dy > RPG_RADIUS) continue;
+      const from = new THREE.Vector3(e.pos.x - at.x, 0, e.pos.z - at.z).normalize().multiplyScalar(10);
+      if (!e.isBoss) { for (const c of e.chambers) if (c.alive && e.alive) e.applyHit(c, c.maxHp + 1, from); continue; }
+      let dmg = e.chambers.reduce((a, k) => a + k.maxHp, 0) / RPG_BOSS_SHOTS + 1e-4;
+      for (const c of e.chambers) { if (!c.alive || dmg <= 0) continue; const take = Math.min(dmg, c.hp + 1e-4); dmg -= take; e.applyHit(c, take, from); }
+    }
+    for (let k = 0; k < 26; k++) this.particles.puff(at, new THREE.Vector3((Math.random() - 0.5) * 14, Math.random() * 9, (Math.random() - 0.5) * 14), 0.6 + Math.random() * 0.7, 0.8, ['#ffcf4a', '#ff7bf2', '#ff8c2b', '#ffffff', '#9a958c'][k % 5]);
+    this.particles.confetti(at, 60, 10, ['#ffcf4a', '#ff7bf2', '#ffffff']);
+    const dist = at.distanceTo(this.player.pos);
+    this.audio.boom(dist);
+    this.cam.shake = Math.max(this.cam.shake, Math.max(0.1, 0.6 - dist * 0.01));
+    this.input.rumble(0.8, 1, 250);
+  }
+
+  // Giga-Pistole: trifft im selben Moment alles im Fadenkreuz (5°-Kegel), normale Gegner sofort, Boss in 2 s
+  gigaTarget(origin, dir, maxD = 250) {
+    let best = null, bt = Infinity;
+    const w = new THREE.Vector3(), C = this.world.collision;
+    for (const e of this.enemies) {
+      if (!e.alive) continue;
+      for (const c of e.chambers) {
+        if (!c.alive) continue;
+        e.chamberWorld(c, w);
+        const to = w.clone().sub(origin), d = to.length();
+        const along = to.dot(dir);
+        if (d > maxD || d >= bt || along <= 0) continue;
+        // Treffer, wenn der Strahl die Kammer berührt (oder sie im 5°-Kegel liegt)
+        const perp = Math.sqrt(Math.max(0, d * d - along * along));
+        if (perp > c.r * e.scale + 0.5 && along / d < GIGA_CONE) continue;
+        if (C.segmentFree(origin.x, origin.y, origin.z, w.x, w.y, w.z, 30) < 0.97) continue;
+        bt = d; best = { e, c, w: w.clone() };
+      }
+    }
+    return best;
+  }
+
+  gigaHit(t, dt, from) {
+    const { e, c } = t;
+    if (!e.isBoss) { e.applyHit(c, c.maxHp + 1, from); return; }
+    // Boss: Schaden gesammelt in kleinen Stössen (sonst quietscht es 60x pro Sekunde)
+    e.gigaAcc = (e.gigaAcc || 0) + dt;
+    if (e.gigaAcc < 0.1) return;
+    const total = e.chambers.reduce((a, k) => a + k.maxHp, 0);
+    e.applyHit(c, (total / GIGA_BOSS_T) * e.gigaAcc + 1e-4, from);
+    e.gigaAcc = 0;
+  }
+
+  fireGiga(dt) {
+    const P = this.player;
+    const dir = this.cam.forward.clone();
+    const origin = this.cam.cam.position.clone().addScaledVector(dir, 1.2);
+    const t = this.gigaTarget(origin, dir);
+    let end;
+    if (t) { this.gigaHit(t, dt, dir.clone().multiplyScalar(6)); end = t.w; }
+    else {
+      const f = this.world.collision.segmentFree(origin.x, origin.y, origin.z, origin.x + dir.x * 250, origin.y + dir.y * 250, origin.z + dir.z * 250, 60);
+      end = origin.clone().addScaledVector(dir, 250 * f);
+    }
+    // Strahl von der Waffe zum Ziel
+    if (!this.gigaBeam) {
+      const geo = new THREE.CylinderGeometry(0.05, 0.05, 1, 6, 1, true); geo.translate(0, 0.5, 0); geo.rotateX(Math.PI / 2);
+      this.gigaBeam = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: '#bff8ff', transparent: true, opacity: 0.85 }));
+      this.gigaBeam.material.userData.noToon = true;
+      this.scene.add(this.gigaBeam);
+    }
+    P.giga.updateWorldMatrix(true, false);
+    const muzzle = new THREE.Vector3(0, 0.02, 0.55).applyMatrix4(P.giga.matrixWorld);
+    const b = this.gigaBeam;
+    b.visible = true;
+    b.position.copy(muzzle);
+    b.lookAt(end);
+    const w = 0.6 + Math.random() * 0.8;
+    b.scale.set(w, w, muzzle.distanceTo(end));
+    b.material.color.setHSL((this.time * 2) % 1, 1, 0.75);
+    if (Math.random() < 0.4) this.particles.puff(end, new THREE.Vector3(0, 0.5, 0), 0.2, 0.3, '#ffffff');
+    P.fireT = 0.4;
+    this.audio.giga();
+    this.input.rumble(0.1, 0.3, 30);
+  }
+
   // Schuss eines Verbündeten mit derselben Waffe wie der Held (gleicher Schaden, keine Munition)
   allyShoot(kind, origin, aim) {
-    const speed = { sling: SLING_SPEED, sniper: SNIPER_SPEED, ar: 110, blitz: ENERGY_SPEED.blitz, pistols: ENERGY_SPEED.pistols, ear: EAR_SPEED }[kind] || SLING_SPEED;
+    if (kind === 'hsniper' || kind === 'rpg') { this.spawnHyper(kind, origin, aim.clone().sub(origin).normalize(), true); return; }
+    if (kind === 'giga') {
+      const t = this.gigaTarget(origin, aim.clone().sub(origin).normalize(), 120);
+      if (t) { this.gigaHit(t, 0.15, null); for (let k = 0; k < 3; k++) this.particles.puff(t.w, new THREE.Vector3(0, 1, 0), 0.2, 0.3, '#bff8ff'); }
+      return;
+    }
+    const speed = { fart: FART_SPEED, sling: SLING_SPEED, sniper: SNIPER_SPEED, ar: 110, blitz: ENERGY_SPEED.blitz, pistols: ENERGY_SPEED.pistols, ear: EAR_SPEED }[kind] || SLING_SPEED;
     const dir = aim.clone().sub(origin).normalize();
     const spread = kind === 'sniper' || kind === 'ear' ? 0.004 : 0.015;
     dir.x += (Math.random() - 0.5) * spread; dir.y += (Math.random() - 0.5) * spread; dir.z += (Math.random() - 0.5) * spread;
@@ -861,7 +1039,8 @@ class Game {
     p.weapon = kind;
     p.ally = true;
     if (kind === 'sniper') p.sniper = true;
-    if (kind === 'sling') p.damage = stoneDamage(this.save);
+    if (kind === 'sling' || kind === 'fart') p.damage = stoneDamage(this.save);
+    if (kind === 'fart') { this.projectiles.setFart(p); if (Math.random() < 0.4) this.audio.fart(8); }
     if (kind === 'blitz' || kind === 'pistols') this.projectiles.setEnergy(p, kind === 'blitz' ? 'blitz' : Math.random() < 0.5 ? 'pistolR' : 'pistolL', 3);
     if (kind === 'ear') this.projectiles.setEnergy(p, 'hyper', 0);
     if (kind !== 'pistols' && Math.random() < 0.5) this.audio.zap(kind === 'ear' ? 'ear' : 'pistols');

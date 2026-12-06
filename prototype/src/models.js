@@ -341,6 +341,83 @@ export function makeBlimp() {
 // Steinschleuder: Holzgabel + Gummiband (Linie) + Lederschlaufe.
 // Energiewaffen (eigenes Design): Lauf entlang +z, im Arm um x gedreht, damit er in Armrichtung zeigt
 function glowMat(c, k = 1) { return new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: k, roughness: 0.3 }); }
+// Furzkanone: kurzes Holzrohr mit grünem Gummi-Blasebalg hinten
+export function makeFartCannon() {
+  const g = new THREE.Group();
+  const wood = new THREE.MeshStandardMaterial({ color: '#8a5a2b', roughness: 0.8 });
+  const green = new THREE.MeshStandardMaterial({ color: '#8fd14f', roughness: 0.4 });
+  const brass = new THREE.MeshStandardMaterial({ color: '#c9a227', metalness: 0.7, roughness: 0.3 });
+  const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.11, 0.6, 12, 1, true), wood); tube.rotation.x = Math.PI / 2; tube.position.z = 0.3;
+  tube.material.side = THREE.DoubleSide;
+  const mouth = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.025, 6, 14), brass); mouth.position.z = 0.6;
+  const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.17, 14, 10), green); bulb.scale.set(1, 0.85, 1.2); bulb.position.z = -0.08;
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.02, 6, 14), brass); ring.position.z = 0.03;
+  const grip = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.16, 0.08), wood); grip.position.set(0, -0.14, 0.12); grip.rotation.x = -0.3;
+  g.add(tube, mouth, bulb, ring, grip);
+  g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+  return g;
+}
+
+// Giga-Pistole: goldene Pistole mit leuchtendem Regenbogen-Kern
+export function makeGigaPistol() {
+  const g = new THREE.Group();
+  const gold = new THREE.MeshStandardMaterial({ color: '#ffd54a', metalness: 0.8, roughness: 0.25, emissive: '#7a5600', emissiveIntensity: 0.4 });
+  const core = new THREE.MeshStandardMaterial({ color: '#ffffff', emissive: '#7df9ff', emissiveIntensity: 2.2 });
+  const body = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.13, 0.36), gold); body.position.z = 0.1;
+  const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.05, 0.3, 10), gold); barrel.rotation.x = Math.PI / 2; barrel.position.set(0, 0.02, 0.38);
+  const glow = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.32, 8), core); glow.rotation.x = Math.PI / 2; glow.position.set(0, 0.075, 0.12);
+  const rings = ['#ff4d6d', '#ffd23f', '#4cd964', '#3ec5ff', '#b06bff'].map((c, i) => { const r = new THREE.Mesh(new THREE.TorusGeometry(0.06, 0.012, 6, 14), new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 1.5 })); r.position.set(0, 0.02, 0.27 + i * 0.05); return r; });
+  const grip = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.18, 0.09), gold); grip.position.set(0, -0.12, -0.02); grip.rotation.x = -0.25;
+  g.add(body, barrel, glow, ...rings, grip);
+  g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+  return g;
+}
+
+// Hyper-Skin: schwarz mit goldenen und pinken Leuchtlinien
+function hyperMats() {
+  return {
+    shell: new THREE.MeshStandardMaterial({ color: '#1c1f2b', metalness: 0.6, roughness: 0.3 }),
+    gold: new THREE.MeshStandardMaterial({ color: '#ffcf4a', emissive: '#ffb000', emissiveIntensity: 1.4 }),
+    glow: new THREE.MeshStandardMaterial({ color: '#ff7bf2', emissive: '#ff2fd8', emissiveIntensity: 1.8 }),
+  };
+}
+
+// Hyper-Sniper: sehr langer Lauf, riesiges Zielfernrohr, Zweibein
+export function makeHyperSniper() {
+  const g = new THREE.Group(), { shell, gold, glow } = hyperMats();
+  const body = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.15, 0.7), shell); body.position.z = 0.1;
+  const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.04, 1.4, 10), shell); barrel.rotation.x = Math.PI / 2; barrel.position.set(0, 0.02, 1.1);
+  const brake = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.07, 0.16), gold); brake.position.set(0, 0.02, 1.82);
+  const scope = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.065, 0.55, 14), shell); scope.rotation.x = Math.PI / 2; scope.position.set(0, 0.17, 0.12);
+  const lensF = new THREE.Mesh(new THREE.CircleGeometry(0.062, 16), glow); lensF.position.set(0, 0.17, 0.4);
+  const sr = [-0.12, 0.36].map((z) => { const r = new THREE.Mesh(new THREE.TorusGeometry(0.07, 0.014, 6, 16), gold); r.position.set(0, 0.17, z); return r; });
+  const lines = [-0.055, 0.055].map((x) => { const l = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.02, 0.65), glow); l.position.set(x, 0, 0.1); return l; });
+  const rings = [0.7, 1.0, 1.3].map((z) => { const r = new THREE.Mesh(new THREE.TorusGeometry(0.045, 0.012, 6, 14), gold); r.position.set(0, 0.02, z); return r; });
+  const stock = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.16, 0.36), shell); stock.position.set(0, -0.02, -0.4);
+  const pad = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.18, 0.04), gold); pad.position.set(0, -0.02, -0.6);
+  const grip = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.17, 0.09), shell); grip.position.set(0, -0.14, -0.05); grip.rotation.x = -0.25;
+  const bip = [-1, 1].map((s) => { const b = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.3, 5), shell); b.position.set(s * 0.06, -0.13, 0.62); b.rotation.z = s * 0.35; return b; });
+  g.add(body, barrel, brake, scope, lensF, ...sr, ...lines, ...rings, stock, pad, grip, ...bip);
+  g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+  return g;
+}
+
+// Hyper-RPG: dickes Rohr mit goldenen Ringen, pinker Mündung und sichtbarer Raketenspitze
+export function makeHyperRPG() {
+  const g = new THREE.Group(), { shell, gold, glow } = hyperMats();
+  const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 1.2, 14), shell); tube.rotation.x = Math.PI / 2; tube.position.z = 0.25;
+  const front = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.1, 0.16, 14), gold); front.rotation.x = Math.PI / 2; front.position.z = 0.88;
+  const mouth = new THREE.Mesh(new THREE.TorusGeometry(0.115, 0.02, 6, 18), glow); mouth.position.z = 0.96;
+  const tip = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.28, 12), glow); tip.rotation.x = Math.PI / 2; tip.position.z = 1.08;
+  const back = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.14, 0.14, 14), gold); back.rotation.x = Math.PI / 2; back.position.z = -0.38;
+  const rings = [0.0, 0.3, 0.6].map((z) => { const r = new THREE.Mesh(new THREE.TorusGeometry(0.105, 0.015, 6, 18), glow); r.position.z = z; return r; });
+  const sight = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.1, 0.16), shell); sight.position.set(0.11, 0.1, 0.35);
+  const grip = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.17, 0.09), shell); grip.position.set(0, -0.17, 0.05); grip.rotation.x = -0.25;
+  g.add(tube, front, mouth, tip, back, ...rings, sight, grip);
+  g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+  return g;
+}
+
 // Energie-AR im Hypersniper-Look: langer Lauf, grosses Zielfernrohr, goldene Leuchtlinien
 export function makeHyperRifle() {
   const g = new THREE.Group();

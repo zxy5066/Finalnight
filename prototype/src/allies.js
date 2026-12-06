@@ -1,15 +1,15 @@
 // Verbündete Soldaten: folgen dem Helden und kämpfen mit derselben Waffe wie er.
 // Nahkampfwaffen (Schwert, Sense): hinlaufen und zuschlagen. Fernwaffen: auf Abstand bleiben und schiessen.
 import * as THREE from 'three';
-import { makeSoldier, makeSword, makeScythe, makeSlingshot, makeEnergyRifle, makeEnergyPistol, makeHyperRifle } from './models.js';
+import { makeSoldier, makeSword, makeScythe, makeSlingshot, makeEnergyRifle, makeEnergyPistol, makeHyperRifle, makeFartCannon, makeGigaPistol, makeHyperSniper, makeHyperRPG } from './models.js';
 import { lerpAngle } from './player.js';
 
 const REACH = 2.6;
 const NAMES = ['Lina', 'Bruno', 'Mara', 'Jonas', 'Elif'];
 const MELEE = { sword: 0.45, scythe: 0.45 };
 // Schusspause der Verbündeten je Waffe (Pistolen gedrosselt, sonst wie beim Helden)
-const FIRE_CD = { sling: 0.4, sniper: 1.2, ar: 0.14, blitz: 0.3, pistols: 0.05, ear: 0.1 };
-const RANGE = { sling: 60, sniper: 90, ar: 40, blitz: 55, pistols: 40, ear: 90 };
+const FIRE_CD = { hsniper: 1.1, rpg: 1.5, fart: 0.45, giga: 0.15, sling: 0.4, sniper: 1.2, ar: 0.14, blitz: 0.3, pistols: 0.05, ear: 0.1 };
+const RANGE = { hsniper: 110, rpg: 70, fart: 55, giga: 90, sling: 60, sniper: 90, ar: 40, blitz: 55, pistols: 40, ear: 90 };
 
 export class Ally {
   constructor(game, pos, i) {
@@ -28,7 +28,7 @@ export class Ally {
     const hand = (m, arm = 'armR', rx = Math.PI / 2) => { m.position.set(0, -0.52, 0.04); m.rotation.x = rx; this.u[arm].add(m); return m; };
     this.w = {
       sword: hand(makeSword(), 'armR', 0.52), scythe: hand(makeScythe(), 'armR', 0.4), sling: hand(makeSlingshot(), 'armR', 0),
-      blitz: hand(makeEnergyRifle()), ear: hand(makeHyperRifle()), pistolR: hand(makeEnergyPistol('#ff4fd8')), pistolL: hand(makeEnergyPistol('#3ee8ff'), 'armL'),
+      blitz: hand(makeEnergyRifle()), ear: hand(makeHyperRifle()), pistolR: hand(makeEnergyPistol('#ff4fd8')), pistolL: hand(makeEnergyPistol('#3ee8ff'), 'armL'), fart: hand(makeFartCannon()), giga: hand(makeGigaPistol()), hsniper: hand(makeHyperSniper()), rpg: hand(makeHyperRPG()),
     };
     this.pos = pos.clone();
     this.vel = new THREE.Vector3();
@@ -48,6 +48,8 @@ export class Ally {
     w.sling.visible = wp === 'sling' || wp === 'sniper' || wp === 'ar';
     w.blitz.visible = wp === 'blitz'; w.ear.visible = wp === 'ear';
     w.pistolR.visible = w.pistolL.visible = wp === 'pistols';
+    w.fart.visible = wp === 'fart'; w.giga.visible = wp === 'giga';
+    w.hsniper.visible = wp === 'hsniper'; w.rpg.visible = wp === 'rpg';
   }
 
   update(dt) {

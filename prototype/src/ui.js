@@ -179,7 +179,7 @@ export class UI {
         <span>Schwert: Hieb (5 · Boss 10)</span><span>RT</span><span>Linke Maustaste</span>
         <span>Schleuder: Schuss (gerade)</span><span>RT</span><span>Linke Maustaste</span>
         <span>Zielfernrohr (Schleuder / Sniper) · Sense-Boost</span><span>LT</span><span>Rechte Maustaste</span>
-        <span>Waffe wechseln</span><span>D-Pad ↑</span><span>1 Schwert · 2 Schleuder · 3 Sniper · 4 AR · 5 Blitz · 6 Pistolen · 7 Sense · 8 Energie-AR · Tab · Mausrad</span>
+        <span>Waffe wechseln</span><span>D-Pad ↑</span><span>1 Schwert · 2 Schleuder · 3 Sniper · 4 AR · 5 Blitz · 6 Pistolen · 7 Sense · 8 Energie-AR · 9 Giga · 0 Furz · − Hyper-Sniper · = RPG · Tab · Mausrad</span>
         <span>Steinrad (Steinsorte)</span><span>D-Pad ↓ halten + rechter Stick</span><span>V halten + Pfeile/Maus</span>
         <span>Ballon ein-/aussteigen</span><span>Y</span><span>F</span>
         <span>Ballon: Bordgeschütz</span><span>RT halten</span><span>Linke Maustaste</span>
@@ -302,7 +302,7 @@ export class UI {
     h.cfill.style.width = `${Math.abs(c) * 50}%`;
     h.cfill.style.background = c < 0 ? '#8ecae6' : '#ffd166';
     h.clabel.textContent = c === 0 ? 'Kurve: gerade' : `Kurve: ${c < 0 ? '◀ links' : 'rechts ▶'} ${Math.round(Math.abs(c) * 100)}%`;
-    h.weapon.textContent = (st.weapon === 'ear' ? '✴️ Energie-AR (1 Schuss · Boss 5 · Zielfernrohr)' : st.weapon === 'scythe' ? '🌙 Boost-Sense (5 Hiebe · Boss 10 · Zielen = Boost)' : st.weapon === 'blitz' ? '🌩️ Blitzkanone (2 Treffer · Boss 10 · prallt ab · blendet)' : st.weapon === 'pistols' ? '💠 Energie-Pistolen (100/s · 2 Treffer · Boss 10)' : st.weapon === 'cannon' ? '💥 Bordgeschütz (1 Schuss · Boss 10)' : st.weapon === 'sword' ? '🗡️ Schwert (5 Hiebe · Boss 10)' : st.weapon === 'sniper' ? '🎯 Sniper (Kopf 1 · Bauch 2 · Bein 5)' : st.weapon === 'ar' ? '⚡ AR (1 s draufhalten)' : `🪃 Schleuder (Zielfernrohr · ${st.dmg > 1 ? 1 : 2} Schuss)`) + (st.ammo !== null ? ` · 📦 ${st.ammo}` : '') + (st.weapon === 'sling' ? ` · ${STONES[st.stone].icon} ${STONES[st.stone].name}${st.stoneCount !== null ? ' ×' + st.stoneCount : ''}` : '');
+    h.weapon.textContent = (st.weapon === 'hsniper' ? '🔭 Hyper-Sniper (1 Schuss · Boss 3)' : st.weapon === 'rpg' ? '🧨 Hyper-RPG (Explosion 7 m · Boss 4)' : st.weapon === 'giga' ? '🔱 Giga-Pistole (∞ Schuss/s · 1 Schuss · Boss 2 s)' : st.weapon === 'fart' ? '💨 Furzkanone (2 Schuss · Boss 10)' : st.weapon === 'ear' ? '✴️ Energie-AR (1 Schuss · Boss 5 · Zielfernrohr)' : st.weapon === 'scythe' ? '🌙 Boost-Sense (5 Hiebe · Boss 10 · Zielen = Boost)' : st.weapon === 'blitz' ? '🌩️ Blitzkanone (2 Treffer · Boss 10 · prallt ab · blendet)' : st.weapon === 'pistols' ? '💠 Energie-Pistolen (100/s · 2 Treffer · Boss 10)' : st.weapon === 'cannon' ? '💥 Bordgeschütz (1 Schuss · Boss 10)' : st.weapon === 'sword' ? '🗡️ Schwert (5 Hiebe · Boss 10)' : st.weapon === 'sniper' ? '🎯 Sniper (Kopf 1 · Bauch 2 · Bein 5)' : st.weapon === 'ar' ? '⚡ AR (1 s draufhalten)' : `🪃 Schleuder (Zielfernrohr · ${st.dmg > 1 ? 1 : 2} Schuss)`) + (st.ammo !== null ? ` · 📦 ${st.ammo}` : '') + (st.weapon === 'sling' ? ` · ${STONES[st.stone].icon} ${STONES[st.stone].name}${st.stoneCount !== null ? ' ×' + st.stoneCount : ''}` : '');
     h.cfill.parentElement.parentElement.style.display = 'none';
     h.wheel.style.display = st.wheel ? 'block' : 'none';
     if (st.wheel) {

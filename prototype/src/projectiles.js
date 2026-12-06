@@ -73,6 +73,34 @@ export class Projectiles {
     p.mesh.lookAt(p.pos.clone().add(p.vel));
   }
 
+  // Rakete der Hyper-RPG: explodiert bei Treffer, an Wänden, im Wasser oder am Ende der Flugzeit
+  setRocket(p) {
+    if (!this.rocketGeo) {
+      this.rocketGeo = new THREE.CapsuleGeometry(0.09, 0.45, 3, 8); this.rocketGeo.rotateX(Math.PI / 2);
+      this.rocketMat = new THREE.MeshBasicMaterial({ color: '#ff7bf2' });
+    }
+    p.mesh.geometry = this.rocketGeo;
+    p.mesh.material = this.rocketMat;
+    p.mesh.castShadow = false;
+    p.rocket = true;
+    p.trailColor = '#d9d4cc';
+    p.life = 4;
+    p.mesh.lookAt(p.pos.clone().add(p.vel));
+  }
+
+  // Furzwolke: grüne, weiche Kugel mit Wolkenspur
+  setFart(p) {
+    if (!this.fartGeo) {
+      this.fartGeo = new THREE.SphereGeometry(0.32, 10, 8);
+      this.fartMat = new THREE.MeshLambertMaterial({ color: '#9bd65a', emissive: '#4f7a1e', emissiveIntensity: 0.4, transparent: true, opacity: 0.85 });
+    }
+    p.mesh.geometry = this.fartGeo;
+    p.mesh.material = this.fartMat;
+    p.mesh.castShadow = false;
+    p.fart = true;
+    p.trailColor = '#b5e07a';
+  }
+
   // hitTest(p) -> true wenn etwas getroffen wurde (Gegner/Spieler)
   setStone(p, kind) {
     p.stone = kind;
@@ -125,6 +153,7 @@ export class Projectiles {
         }
         if (blocked) {
           p.dead = true;
+          if (p.rocket && this.onRocket) this.onRocket(p);
           this.particles.dust(p.pos, 5);
           if (p.owner === 'player') this.audio.thud(0);
           // Trampolin wackeln lassen
@@ -133,11 +162,12 @@ export class Projectiles {
         }
         if (p.pos.y < WATER_Y && this.world.isInWater(p.pos.x, p.pos.y, p.pos.z)) {
           p.dead = true;
+          if (p.rocket && this.onRocket) this.onRocket(p);
           this.particles.splash(new THREE.Vector3(p.pos.x, WATER_Y, p.pos.z));
           break;
         }
       }
-      if (p.life <= 0) p.dead = true;
+      if (p.life <= 0 && !p.dead) { p.dead = true; if (p.rocket && this.onRocket) this.onRocket(p); }
       p.mesh.position.copy(p.pos);
       if (p.energy) continue;
       // Kleine Spur hinter Kurvenschüssen
@@ -146,7 +176,7 @@ export class Projectiles {
         if (p.trailT <= 0) {
           p.trailT = p.sniper ? 0.008 : 0.03;
           const col = p.sniper ? '#ffffff' : p.trailColor || (p.curve > 0 ? '#ffd166' : '#8ecae6');
-          this.particles.puff(p.pos, new THREE.Vector3(0, 0, 0), p.sniper ? 0.08 : 0.12, p.sniper ? 0.25 : 0.35, col);
+          this.particles.puff(p.pos, new THREE.Vector3(0, 0.3, 0), p.sniper ? 0.08 : p.fart ? 0.35 : p.rocket ? 0.3 : 0.12, p.sniper ? 0.25 : p.fart ? 0.7 : p.rocket ? 0.8 : 0.35, col);
         }
       }
     }

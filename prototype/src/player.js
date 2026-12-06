@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { makeHero, makeSlingshot, setSlingshotTension, makeSword, makeEnergyRifle, makeEnergyPistol, makeScythe, makeHyperRifle } from './models.js';
+import { makeHero, makeSlingshot, setSlingshotTension, makeSword, makeEnergyRifle, makeEnergyPistol, makeScythe, makeHyperRifle, makeFartCannon, makeGigaPistol, makeHyperSniper, makeHyperRPG } from './models.js';
 import { WATER_Y, currentAt } from './world.js';
 
 const GRAVITY = 30;
@@ -29,6 +29,18 @@ export class Player {
     this.hyper = makeHyperRifle();
     this.hyper.position.set(0, -0.7, 0.02); this.hyper.rotation.x = Math.PI / 2;
     this.model.userData.armR.add(this.hyper);
+    this.fartGun = makeFartCannon();
+    this.fartGun.position.set(0, -0.7, 0.04); this.fartGun.rotation.x = Math.PI / 2;
+    this.model.userData.armR.add(this.fartGun);
+    this.hsniper = makeHyperSniper();
+    this.hsniper.position.set(0, -0.7, 0.02); this.hsniper.rotation.x = Math.PI / 2;
+    this.model.userData.armR.add(this.hsniper);
+    this.rpg = makeHyperRPG();
+    this.rpg.position.set(0, -0.7, 0.02); this.rpg.rotation.x = Math.PI / 2;
+    this.model.userData.armR.add(this.rpg);
+    this.giga = makeGigaPistol();
+    this.giga.position.set(0, -0.7, 0.04); this.giga.rotation.x = Math.PI / 2;
+    this.model.userData.armR.add(this.giga);
     this.pistolR = makeEnergyPistol('#ff4fd8');
     this.pistolL = makeEnergyPistol('#3ee8ff');
     for (const [p, arm] of [[this.pistolR, 'armR'], [this.pistolL, 'armL']]) {
@@ -225,12 +237,16 @@ export class Player {
     u.armL.rotation.x = -swing * 0.6;
     if (!this.grounded && !this.swimming && !this.balloon) { u.legL.rotation.x = -0.5; u.legR.rotation.x = 0.3; }
     // Schleuderarm: beim Spannen nach vorne halten
-    const energy = this.weapon === 'blitz' || this.weapon === 'pistols' || this.weapon === 'ear';
+    const energy = this.weapon === 'blitz' || this.weapon === 'pistols' || this.weapon === 'ear' || this.weapon === 'fart' || this.weapon === 'giga' || this.weapon === 'hsniper' || this.weapon === 'rpg';
     this.sword.visible = this.weapon === 'sword';
     this.scythe.visible = this.weapon === 'scythe';
     this.sling.visible = this.weapon !== 'sword' && this.weapon !== 'scythe' && !energy;
     this.rifle.visible = this.weapon === 'blitz';
     this.hyper.visible = this.weapon === 'ear';
+    this.fartGun.visible = this.weapon === 'fart';
+    this.giga.visible = this.weapon === 'giga';
+    this.hsniper.visible = this.weapon === 'hsniper';
+    this.rpg.visible = this.weapon === 'rpg';
     this.pistolR.visible = this.pistolL.visible = this.weapon === 'pistols';
     this.fireT = Math.max(0, this.fireT - dt);
     if (this.swingT > 0) {

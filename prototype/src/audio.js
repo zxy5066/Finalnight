@@ -88,6 +88,42 @@ export class Audio {
     }
   }
 
+  // Furz: tiefe Sägezahn-Schwingung mit Flattern, durch Tiefpass, dazu etwas Rauschen
+  fart(dist = 0) {
+    if (!this.ctx) return;
+    const v = this.att(dist), t = this.t, dur = 0.3 + Math.random() * 0.35;
+    const o = this.ctx.createOscillator(); o.type = 'sawtooth';
+    const base = 65 + Math.random() * 55;
+    o.frequency.setValueAtTime(base * 1.5, t); o.frequency.exponentialRampToValueAtTime(base * 0.7, t + dur);
+    const lfo = this.ctx.createOscillator(); lfo.frequency.value = 16 + Math.random() * 16;
+    const lg = this.ctx.createGain(); lg.gain.value = base * 0.4; lfo.connect(lg); lg.connect(o.frequency);
+    const f = this.ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 650; f.Q.value = 5;
+    const g = this.ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.5 * v, t + 0.02);
+    g.gain.setValueAtTime(0.45 * v, t + dur * 0.7); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(f); f.connect(g); g.connect(this.sfx);
+    o.start(t); lfo.start(t); o.stop(t + dur + 0.05); lfo.stop(t + dur + 0.05);
+    this.noiseBurst(dur * 0.8, 0.1 * v, 320, 'lowpass');
+  }
+
+  boom(dist = 0) {
+    const v = this.att(dist);
+    this.noiseBurst(0.9, 0.6 * v, 260, 'lowpass', 60);
+    this.tone(90, 0.6, 'sine', 0.5 * v, 30);
+    this.noiseBurst(0.25, 0.25 * v, 3000, 'bandpass', 800);
+  }
+  rocket() { this.noiseBurst(0.35, 0.25, 900, 'bandpass', 2500); this.tone(300, 0.25, 'sawtooth', 0.08, 700); }
+  sniperShot() { this.tone(1800, 0.12, 'square', 0.12, 300); this.noiseBurst(0.25, 0.35, 2500, 'bandpass', 600); }
+
+  // Giga-Pistole: durchgehendes Surren (gedrosselt)
+  giga() {
+    if (!this.ctx) return;
+    if (this._gigaT && this.t - this._gigaT < 0.05) return;
+    this._gigaT = this.t;
+    this.tone(3200 + Math.random() * 800, 0.06, 'square', 0.05, 2600);
+    this.tone(110, 0.07, 'sawtooth', 0.08, 90);
+  }
+
   shoot(power) { this.tone(180 + power * 200, 0.18, 'triangle', 0.35, 60); this.noiseBurst(0.08, 0.2, 3000); }
   jump() { this.tone(300, 0.18, 'sine', 0.25, 620); }
   boing() { this.tone(160, 0.45, 'sine', 0.4, 900); this.tone(240, 0.3, 'triangle', 0.15, 1200, 0.05); }
