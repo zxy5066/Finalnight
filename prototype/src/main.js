@@ -220,8 +220,8 @@ class Game {
     this.levelTime = 0; this.levelStars = 0; this.popped = 0; this.damageTaken = false;
     this.winT = 0; this.loseT = 0;
 
-    // Verbündete Soldaten (2, ab Level 25 mehr, max. 5)
-    for (let i = 0; i < Math.min(5, 2 + Math.floor(L / 25)); i++) this.allies.push(new Ally(this, start.clone().add(new THREE.Vector3(Math.sin(i * 2.1) * 3, 0.3, Math.cos(i * 2.1) * 3)), i));
+    // Verbündete Soldaten: im Shop gekauft (max. 5)
+    for (let i = 0; i < Math.min(5, this.save.allies || 0); i++) this.allies.push(new Ally(this, start.clone().add(new THREE.Vector3(Math.sin(i * 2.1) * 3, 0.3, Math.cos(i * 2.1) * 3)), i));
 
     // Gegner verteilen
     const inRegion = (p) => Math.hypot(p.x - rc[0], p.z - rc[1]) <= def.region.r;
