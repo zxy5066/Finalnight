@@ -187,9 +187,8 @@ export class Net {
   async scanLan() {
     const ids = await Net.lanIds();
     if (!ids.length) return null;
-    this.close();
+    // eigene Such-Kennung, stört eine bestehende Verbindung nicht
     const peer = this._peer();
-    this.peer = peer;
     const gone = new Set(), info = {};
     await new Promise((res) => {
       const check = () => { if (ids.every((id) => gone.has(id) || info[id])) res(); };
@@ -211,7 +210,6 @@ export class Net {
     // Wenn sich Spiele gemeldet haben, nur diese zeigen
     if (found.some((f) => f.t === 'info')) found = found.filter((f) => f.t === 'info');
     try { peer.destroy(); } catch (e) { /* */ }
-    this.peer = null;
     return found;
   }
 

@@ -2,6 +2,7 @@
 
 ## v0.3.1 – Für LAN öffnen
 
+- **👥 Mehrspieler-Schalter:** Einstellungen → „Mehrspieler: an“. Sobald der andere sein Spiel öffnet, erscheint oben eine gelbe Nachricht „Dein Bruder spielt! Antippen“ – antippen/klicken (oder Enter, oder Pause → „Zum Bruder ins Spiel“) und man ist in seiner Welt.
 - **Zusammen in deiner Welt:** Im Spiel Pause → „📡 Für LAN öffnen“. Dein Bruder: Hauptmenü → ⚙️ Einstellungen → „📡 LAN-Spiele“ → auf dein Spiel klicken. Er landet in genau deiner Welt, ca. 6 m neben dir; du bleibst, wo du bist.
 - Spiele im selben Heimnetz werden automatisch gefunden (gleiche Internet-Adresse). Sonst: „🔢 Zahl eingeben“ (die Zahl steht nach dem Öffnen oben und im Pausenmenü).
 

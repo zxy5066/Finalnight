@@ -117,3 +117,7 @@ input.roomcode { outline: none; }
 input.roomcode:focus { border-color: #e63946; }
 .lan .keypad { display: grid; grid-template-columns: repeat(3, 84px); gap: 8px; justify-content: center; margin: 8px 0; }
 .lan .keypad .btn { min-width: 0; width: 84px; padding: 10px 0; font-size: 26px; margin: 0; }
+#mpInvite { position: fixed; top: 14px; left: 50%; transform: translateX(-50%); z-index: 60; display: none; align-items: center; gap: 14px; padding: 14px 18px 14px 22px; background: #ffcf4a; color: #1d3557; font: 700 20px/1.2 system-ui, sans-serif; border: 3px solid #1d3557; border-radius: 16px; box-shadow: 0 6px 20px rgba(0,0,0,.35); cursor: pointer; animation: mpPulse 1.2s ease-in-out infinite alternate; max-width: 92vw; }
+#mpInvite .x { font-size: 18px; padding: 4px 8px; border-radius: 8px; background: rgba(29,53,87,.15); }
+@keyframes mpPulse { from { transform: translateX(-50%) scale(1); } to { transform: translateX(-50%) scale(1.05); } }
+@media (prefers-reduced-motion: reduce) { #mpInvite { animation: none; } }

@@ -123,6 +123,7 @@ export class Input {
     s.menuLeft = kp.has('ArrowLeft') || kp.has('KeyA');
     s.menuRight = kp.has('ArrowRight') || kp.has('KeyD');
     s.confirm = kp.has('Enter') || kp.has('Space');
+    s.enterKey = kp.has('Enter');
     s.back = kp.has('Escape') || kp.has('Backspace');
     s.toggleMusic = kp.has('KeyN');
     s.prone = kp.has('KeyM');

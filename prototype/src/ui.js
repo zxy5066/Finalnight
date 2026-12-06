@@ -174,6 +174,7 @@ export class UI {
   settings() {
     const s = this.game.save;
     const items = [
+      ['mp', `👥 Mehrspieler: ${s.mp ? 'an ✅ (Nachricht kommt, wenn dein Bruder öffnet)' : 'aus'}`],
       ['lanList', '📡 LAN-Spiele – zum Bruder dazu'],
       ['roomHost', '🎮 Duell: Spiel erstellen'],
       ['roomJoin', '🎮 Duell: Spiel beitreten'],
@@ -181,12 +182,13 @@ export class UI {
       ['back', 'Zurück'],
     ];
     const el = this.screen('settings', { cls: 'menu', body: `<h1>Einstellungen</h1>${items.map(([, t]) => `<div class="btn">${t}</div>`).join('')}
-      <div class="hint">Zusammen spielen: Dein Bruder spielt und drückt im Pausenmenü „📡 Für LAN öffnen“.<br>Du wählst hier „📡 LAN-Spiele“ und klickst auf sein Spiel – du landest direkt neben ihm.</div>` });
+      <div class="hint">👥 Mehrspieler an: Sobald dein Bruder sein Spiel öffnet, erscheint oben eine Nachricht – antippen, und du bist bei ihm.<br>Zusammen spielen: Dein Bruder spielt und drückt im Pausenmenü „📡 Für LAN öffnen“.<br>Du wählst hier „📡 LAN-Spiele“ und klickst auf sein Spiel – du landest direkt neben ihm.</div>` });
     this.show('settings');
     this.nav = new NavList([...el.querySelectorAll('.btn')], (i) => {
       const a = items[i][0], g = this.game;
       if (a === 'back') g.toMenu();
-      else if (a === 'music') { s.music = !s.music; g.audio.setMusic(s.music); g.persist(); this.settings(); this.nav.i = 3; this.nav.render(); }
+      else if (a === 'music') { s.music = !s.music; g.audio.setMusic(s.music); g.persist(); this.settings(); this.nav.i = 4; this.nav.render(); }
+      else if (a === 'mp') { s.mp = !s.mp; g.persist(); g.mpScanT = 0; this.settings(); this.nav.i = 0; this.nav.render(); }
       else { g.menuBack = () => { g.net.close(); this.settings(); g.menuBack = () => g.toMenu(); }; if (a === 'roomHost') this.roomHost(); else if (a === 'lanList') this.lanList(); else this.roomJoin(); }
     });
   }
@@ -387,6 +389,7 @@ export class UI {
   pause() {
     const g = this.game;
     const items = [['resume', 'Weiter'], ['restart', 'Level neu starten'], ['controls', 'Steuerung'], ['menu', 'Hauptmenü']];
+    if (!g.duel && g.mpInvite) items.splice(1, 0, ['mpjoin', '👥 Zum Bruder ins Spiel']);
     if (!g.duel) items.splice(1, 0, ['lan', g.net.code ? `📡 LAN ist offen · Zahl ${g.net.code}` : '📡 Für LAN öffnen (Bruder kommt dazu)']);
     const el = this.screen('pause', { cls: 'menu', body: `<h1>Pause</h1>${items.map(([, t]) => `<div class="btn">${t}</div>`).join('')}` });
     this.show('pause');

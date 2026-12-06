@@ -175,6 +175,50 @@ class Game {
     else if (a === 'controls') { this.ui.controls(); this.ui.nav.onSelect = () => this.ui.pause(); this.menuBack = () => this.ui.pause(); }
     else if (a === 'menu') this.toMenu();
     else if (a === 'lan') this.openLan();
+    else if (a === 'mpjoin') this.mpJoin();
+  }
+
+  // Mehrspieler an: im Hintergrund nach offenen Spielen im Heimnetz schauen und Nachricht zeigen
+  mpTick(dt) {
+    const idle = this.save.mp && !this.duel && !this.net.code && !this.net.conn && !this.mpJoining && this.state !== 'title';
+    if (!idle) { if (this.mpInvite && (this.duel || !this.save.mp)) this.mpShow(null); return; }
+    this.mpScanT = (this.mpScanT || 0) - dt;
+    if (this.mpScanT > 0 || this.mpScanning) return;
+    try { const pc = new RTCPeerConnection(); pc.close(); } catch (e) { this.mpScanT = 1e9; return; }
+    this.mpScanning = true;
+    this.net.scanLan().then((list) => {
+      this.mpScanning = false; this.mpScanT = 6;
+      const g = list && list.find((x) => !x.busy);
+      this.mpShow(g && !(this.mpNoT > this.time && this.mpNoId === g.id) ? g : null);
+    }).catch(() => { this.mpScanning = false; this.mpScanT = 10; });
+  }
+
+  mpShow(g) {
+    this.mpInvite = g;
+    let el = document.getElementById('mpInvite');
+    if (!el) {
+      el = document.createElement('div'); el.id = 'mpInvite';
+      el.innerHTML = '<span class="t"></span><span class="x" title="Später">✕</span>';
+      el.addEventListener('click', (e) => {
+        if (e.target.classList.contains('x')) { this.mpNoT = this.time + 60; this.mpNoId = this.mpInvite && this.mpInvite.id; this.mpShow(null); return; }
+        this.mpJoin();
+      });
+      document.body.appendChild(el);
+    }
+    if (!g) { el.style.display = 'none'; return; }
+    const WN = { fantasy: 'Zufallswelt', selenit: 'Selenitturm' };
+    el.querySelector('.t').textContent = `📡 Dein Bruder spielt${g.w ? ' (' + (WN[g.w] || 'Welt') + ')' : ''}! Antippen zum Mitspielen${this.state === 'playing' ? ' · Enter · oder Pause → Mitspielen' : ''}`;
+    el.style.display = 'flex';
+  }
+
+  mpJoin() {
+    const g = this.mpInvite;
+    if (!g || this.mpJoining) return;
+    this.mpJoining = true;
+    this.mpShow(null);
+    if (this.state === 'paused') this.resume();
+    this.ui.toast('👥 Verbinde mit deinem Bruder …', 6);
+    this.net.joinId(g.id).catch((e) => this.ui.toast('Fehler: ' + e.message, 4)).finally(() => { this.mpJoining = false; this.mpScanT = 3; });
   }
 
   // Laufendes Spiel für den Bruder öffnen: er sieht es unter „LAN-Spiele“ und landet neben dir
@@ -1616,6 +1660,7 @@ class Game {
       if (inp.confirm || (this.input.padConnected && inp.anyKey)) this.onTitleConfirm();
       this.updateAttract(dt);
     } else if (this.state === 'playing') {
+      if (this.mpInvite && this.input.keys && this.input.keys.has && inp.enterKey) this.mpJoin();
       this.updatePlaying(dt, inp);
     } else {
       if (this.state !== 'paused') this.updateAttract(dt);
@@ -1626,6 +1671,7 @@ class Game {
       else if (this.state === 'paused' && inp.pause) this.resume();
     }
 
+    this.mpTick(dt);
     const focus = this.state === 'playing' || this.state === 'paused' ? this.player.pos : new THREE.Vector3(-20, 0, 0);
     this.world.update(dt, focus, this.time);
     if (this.state !== 'paused') {
