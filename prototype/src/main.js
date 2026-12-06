@@ -9,7 +9,6 @@ import { Projectiles, AimPreview, MIN_SPEED, MAX_SPEED, G_PROJ } from './project
 import { Player, SWING_T } from './player.js';
 import { Enemy, TYPES } from './enemies.js';
 import { Balloon } from './balloon.js';
-import { Ally } from './allies.js';
 import { FollowCamera } from './camera.js';
 import { UI } from './ui.js';
 import { makeHeart } from './models.js';
@@ -31,6 +30,7 @@ const CANNON_SPEED = 95, CANNON_CD = 0.3, CANNON_BOSS_SHOTS = 10, CANNON_ASSIST_
 const BLITZ_CD = 0.25, PISTOL_CD = 0.01, ENERGY_SPEED = { blitz: 150, pistols: 120 }, ENERGY_HITS = { normal: 2, boss: 10 };
 const BLIND_T = 3, BLIND_BOSS_T = 1.5;
 const SWORD_HITS = { normal: 5, boss: 10, small: 2 };
+const GRENADE_CD = 1.2, GRENADE_RADIUS = 6, GRENADE_BOSS = 5, GRENADE_FUSE = 1.8;
 const HSNIPER_CD = 0.9, HSNIPER_SPEED = 300, HSNIPER_BOSS_SHOTS = 3, RPG_CD = 1.0, RPG_SPEED = 70, RPG_RADIUS = 7, RPG_BOSS_SHOTS = 4;
 const GIGA_BOSS_T = 2, GIGA_CONE = Math.cos(5 * Math.PI / 180), FART_SPEED = 80;
 const EAR_CD = 0.085, EAR_SPEED = 220, EAR_BOSS_SHOTS = 5;
@@ -174,8 +174,6 @@ class Game {
   // ---------------- Level ----------------
   clearLevel() {
     for (const e of this.enemies) e.remove();
-    for (const a of this.allies || []) a.remove();
-    this.allies = [];
     for (const b of this.balloons) b.remove();
     for (const p of this.pickups) this.scene.remove(p.mesh);
     this.enemies = []; this.balloons = []; this.pickups = [];
@@ -223,8 +221,6 @@ class Game {
     this.levelTime = 0; this.levelStars = 0; this.popped = 0; this.damageTaken = false;
     this.winT = 0; this.loseT = 0;
 
-    // Verbündete Soldaten: im Shop gekauft (max. 5)
-    for (let i = 0; i < Math.min(5, this.save.allies || 0); i++) this.allies.push(new Ally(this, start.clone().add(new THREE.Vector3(Math.sin(i * 2.1) * 3, 0.3, Math.cos(i * 2.1) * 3)), i));
 
     // Gegner verteilen
     const inRegion = (p) => Math.hypot(p.x - rc[0], p.z - rc[1]) <= def.region.r;
@@ -446,6 +442,15 @@ class Game {
     // Giga-Pistole: Dauerstrahl, trifft sofort
     if (this.gigaBeam) this.gigaBeam.visible = false;
     if (alive && !P.balloon && this.weapon === 'giga' && inp.fire) this.fireGiga(dt);
+    // Hinlegen (M / B / 🛌) – gut zum Snipern
+    if (inp.prone && alive && !P.balloon) {
+      if (P.prone) P.prone = false;
+      else if (P.grounded && !P.swimming) { P.prone = true; P.dashT = 0; this.ui.toast('Hingelegt 🛌', 1); }
+    }
+    this.cam.prone = P.prone;
+    // Handgranate (G / RB / 💣)
+    this.grenadeCd = (this.grenadeCd || 0) - dt;
+    if (alive && !P.balloon && inp.grenade && this.grenadeCd <= 0) this.throwGrenade();
     // Hyper-Sniper und Hyper-RPG
     this.hyperCd = (this.hyperCd || 0) - dt;
     if (alive && !P.balloon && (this.weapon === 'hsniper' || this.weapon === 'rpg') && inp.fire && this.hyperCd <= 0) this.shootHyper(this.weapon); // gedrückt halten = Serienfeuer
@@ -543,9 +548,9 @@ class Game {
             if (p.weapon === 'sniper') {
               // Kopf = 1 Schuss, Bauch = 2 Schüsse, Bein = 5 Schüsse (bei Bossen pro Luftkammer)
               dmg = c.maxHp * SNIPER_ZONE[h.zone] + 1e-4;
-              if (p.ally) { /* still */ } else if (h.zone === 'head') this.ui.toast('KOPFTREFFER! 🎯', 1.2);
+              if (h.zone === 'head') this.ui.toast('KOPFTREFFER! 🎯', 1.2);
               else if (far > 55) this.ui.toast(`Weitschuss! ${Math.round(far)} m`, 1);
-            } else if (p.weapon === 'rpg') {
+            } else if (p.weapon === 'rpg' || p.weapon === 'grenade') {
               this.explodeRocket(p);
               return true;
             } else if (p.weapon === 'hsniper') {
@@ -556,7 +561,7 @@ class Game {
                 shots = Math.max(1, B(i + 1) - B(i));
               }
               dmg = c.maxHp / shots + 1e-4;
-              if (!p.ally && far > 55) this.ui.toast(`Hyper-Treffer! ${Math.round(far)} m`, 1);
+              if (far > 55) this.ui.toast(`Hyper-Treffer! ${Math.round(far)} m`, 1);
             } else if (p.weapon === 'ear') {
               let shots = 1;
               if (e.isBoss) {
@@ -598,7 +603,7 @@ class Game {
               }
               dmg = c.maxHp / shots + 1e-4;
               if (p.curve !== 0 && Math.abs(p.curve) > 0.2) this.ui.toast('Kurvenschuss!', 1);
-              else if (far > 55 && !p.ally) this.ui.toast(`Weitschuss! ${Math.round(far)} m`, 1);
+              else if (far > 55) this.ui.toast(`Weitschuss! ${Math.round(far)} m`, 1);
             }
             e.applyHit(c, dmg, p.vel);
             if (p.fart) for (let k = 0; k < 10; k++) this.particles.puff(p.pos, new THREE.Vector3((Math.random() - 0.5) * 3, 0.5 + Math.random(), (Math.random() - 0.5) * 3), 0.5, 1.0, '#a7d86a');
@@ -621,7 +626,6 @@ class Game {
 
     // Gegner
     for (const e of this.enemies) e.update(dt);
-    if (P.alive) for (const a of this.allies) a.update(dt);
     this.enemies = this.enemies.filter((e) => !e.removed);
 
     // Herzen einsammeln
@@ -893,6 +897,21 @@ class Game {
     else this.input.rumble(0.05, 0.25, 20);
   }
 
+  throwGrenade() {
+    const P = this.player;
+    this.grenadeCd = GRENADE_CD;
+    const f = this.cam.forward;
+    const origin = P.pos.clone().add(new THREE.Vector3(0, 1.8, 0)).addScaledVector(new THREE.Vector3(f.x, 0, f.z).normalize(), 0.6);
+    // Bogenwurf in Blickrichtung (etwas nach oben)
+    const dir = new THREE.Vector3(f.x, Math.max(f.y, -0.2) + 0.35, f.z).normalize();
+    const p = this.projectiles.spawn('player', origin, dir.multiplyScalar(24).add(new THREE.Vector3(P.vel.x * 0.5, 0, P.vel.z * 0.5)), 0, 22);
+    p.weapon = 'grenade';
+    this.projectiles.setGrenade(p, GRENADE_FUSE);
+    P.swingT = SWING_T;
+    this.audio.jump();
+    this.input.rumble(0.2, 0.3, 80);
+  }
+
   shootHyper(kind) {
     const P = this.player;
     const fwd = this.cam.forward;
@@ -920,17 +939,17 @@ class Game {
     this.cam.shake = Math.max(this.cam.shake, kind === 'rpg' ? 0.3 : 0.2);
   }
 
-  spawnHyper(kind, origin, dir, ally = false) {
+  spawnHyper(kind, origin, dir) {
     if (kind === 'rpg') {
       const p = this.projectiles.spawn('player', origin, dir.clone().multiplyScalar(RPG_SPEED), 0, 0);
-      p.weapon = 'rpg'; p.ally = ally;
+      p.weapon = 'rpg';
       this.projectiles.setRocket(p);
-      if (!ally || Math.random() < 0.5) this.audio.rocket();
+      this.audio.rocket();
     } else {
       const p = this.projectiles.spawn('player', origin, dir.clone().multiplyScalar(HSNIPER_SPEED), 0, 0);
-      p.weapon = 'hsniper'; p.ally = ally; p.sniper = true;
+      p.weapon = 'hsniper'; p.sniper = true;
       this.projectiles.setEnergy(p, 'hyper', 0);
-      if (!ally || Math.random() < 0.5) this.audio.sniperShot();
+      this.audio.sniperShot();
     }
   }
 
@@ -938,14 +957,19 @@ class Game {
   explodeRocket(p) {
     if (p.exploded) return;
     p.exploded = true;
-    const at = p.pos.clone();
+    if (p.weapon === 'grenade') this.explode(p.pos.clone(), GRENADE_RADIUS, GRENADE_BOSS);
+    else this.explode(p.pos.clone(), RPG_RADIUS, RPG_BOSS_SHOTS);
+  }
+
+  // Explosion: normale Soldaten im Umkreis platzen sofort, Bosse brauchen bossShots Treffer
+  explode(at, RADIUS, BOSS) {
     for (const e of this.enemies) {
       if (!e.alive) continue;
       const d = Math.hypot(e.pos.x - at.x, e.pos.z - at.z), dy = Math.abs(e.pos.y + e.scale - at.y);
-      if (d > RPG_RADIUS + 0.5 * e.scale || dy > RPG_RADIUS) continue;
+      if (d > RADIUS + 0.5 * e.scale || dy > RADIUS) continue;
       const from = new THREE.Vector3(e.pos.x - at.x, 0, e.pos.z - at.z).normalize().multiplyScalar(10);
       if (!e.isBoss) { for (const c of e.chambers) if (c.alive && e.alive) e.applyHit(c, c.maxHp + 1, from); continue; }
-      let dmg = e.chambers.reduce((a, k) => a + k.maxHp, 0) / RPG_BOSS_SHOTS + 1e-4;
+      let dmg = e.chambers.reduce((a, k) => a + k.maxHp, 0) / BOSS + 1e-4;
       for (const c of e.chambers) { if (!c.alive || dmg <= 0) continue; const take = Math.min(dmg, c.hp + 1e-4); dmg -= take; e.applyHit(c, take, from); }
     }
     for (let k = 0; k < 26; k++) this.particles.puff(at, new THREE.Vector3((Math.random() - 0.5) * 14, Math.random() * 9, (Math.random() - 0.5) * 14), 0.6 + Math.random() * 0.7, 0.8, ['#ffcf4a', '#ff7bf2', '#ff8c2b', '#ffffff', '#9a958c'][k % 5]);
@@ -1020,30 +1044,6 @@ class Game {
     P.fireT = 0.4;
     this.audio.giga();
     this.input.rumble(0.1, 0.3, 30);
-  }
-
-  // Schuss eines Verbündeten mit derselben Waffe wie der Held (gleicher Schaden, keine Munition)
-  allyShoot(kind, origin, aim) {
-    if (kind === 'hsniper' || kind === 'rpg') { this.spawnHyper(kind, origin, aim.clone().sub(origin).normalize(), true); return; }
-    if (kind === 'giga') {
-      const t = this.gigaTarget(origin, aim.clone().sub(origin).normalize(), 120);
-      if (t) { this.gigaHit(t, 0.15, null); for (let k = 0; k < 3; k++) this.particles.puff(t.w, new THREE.Vector3(0, 1, 0), 0.2, 0.3, '#bff8ff'); }
-      return;
-    }
-    const speed = { fart: FART_SPEED, sling: SLING_SPEED, sniper: SNIPER_SPEED, ar: 110, blitz: ENERGY_SPEED.blitz, pistols: ENERGY_SPEED.pistols, ear: EAR_SPEED }[kind] || SLING_SPEED;
-    const dir = aim.clone().sub(origin).normalize();
-    const spread = kind === 'sniper' || kind === 'ear' ? 0.004 : 0.015;
-    dir.x += (Math.random() - 0.5) * spread; dir.y += (Math.random() - 0.5) * spread; dir.z += (Math.random() - 0.5) * spread;
-    dir.normalize();
-    const p = this.projectiles.spawn('player', origin, dir.multiplyScalar(speed), 0, 0);
-    p.weapon = kind;
-    p.ally = true;
-    if (kind === 'sniper') p.sniper = true;
-    if (kind === 'sling' || kind === 'fart') p.damage = stoneDamage(this.save);
-    if (kind === 'fart') { this.projectiles.setFart(p); if (Math.random() < 0.4) this.audio.fart(8); }
-    if (kind === 'blitz' || kind === 'pistols') this.projectiles.setEnergy(p, kind === 'blitz' ? 'blitz' : Math.random() < 0.5 ? 'pistolR' : 'pistolL', 3);
-    if (kind === 'ear') this.projectiles.setEnergy(p, 'hyper', 0);
-    if (kind !== 'pistols' && Math.random() < 0.5) this.audio.zap(kind === 'ear' ? 'ear' : 'pistols');
   }
 
   // Spieler wird getroffen (Fernwurf oder Nahkampf)
@@ -1166,7 +1166,6 @@ class Game {
       toonify(this.scene);
       addOutlines(this.player.model);
       for (const e of this.enemies) if (e.root) addOutlines(e.root);
-      for (const a of this.allies || []) addOutlines(a.root);
       for (const b of this.balloons) if (b.group) addOutlines(b.group);
     }
     this.renderer.render(this.scene, this.camera);

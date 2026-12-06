@@ -29,6 +29,9 @@ export class FollowCamera {
     if (mode === 'aim') { dist = 3.2; shoulder = 1.0; fov = 55; }
     if (mode === 'scope') { dist = 0.4; shoulder = 0.25; fov = 16; height = 1.8; }
     if (mode === 'balloon') { dist = 17; shoulder = 0; height = 4; fov = 68; }
+    if (this.prone && mode !== 'balloon') { height = mode === 'scope' ? 0.55 : 0.85; if (mode !== 'scope') dist = Math.min(dist, 4.5); }
+    this.heightS = (this.heightS ?? height) + (height - (this.heightS ?? height)) * Math.min(1, dt * 8);
+    height = this.heightS;
     const k = Math.min(1, dt * 9);
     this.dist += (dist - this.dist) * k;
     this.shoulder += (shoulder - this.shoulder) * k;

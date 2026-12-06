@@ -179,13 +179,15 @@ export class UI {
         <span>Schwert: Hieb (5 · Boss 10)</span><span>RT</span><span>Linke Maustaste</span>
         <span>Schleuder: Schuss (gerade)</span><span>RT</span><span>Linke Maustaste</span>
         <span>Zielfernrohr (Schleuder / Sniper) · Sense-Boost</span><span>LT</span><span>Rechte Maustaste</span>
+        <span>Handgranate</span><span>RB</span><span>G</span>
+        <span>Hinlegen / Aufstehen</span><span>B</span><span>M</span>
         <span>Waffe wechseln</span><span>D-Pad ↑</span><span>1 Schwert · 2 Schleuder · 3 Sniper · 4 AR · 5 Blitz · 6 Pistolen · 7 Sense · 8 Energie-AR · 9 Giga · 0 Furz · − Hyper-Sniper · = RPG · Tab · Mausrad</span>
         <span>Steinrad (Steinsorte)</span><span>D-Pad ↓ halten + rechter Stick</span><span>V halten + Pfeile/Maus</span>
         <span>Ballon ein-/aussteigen</span><span>Y</span><span>F</span>
         <span>Ballon: Bordgeschütz</span><span>RT halten</span><span>Linke Maustaste</span>
         <span>Ballon steigen / sinken</span><span>A / B</span><span>Leertaste / C</span>
         <span>Pause</span><span>Menü-Taste</span><span>Esc / P</span>
-        <span>Musik an/aus</span><span>View-Taste</span><span>M</span>
+        <span>Musik an/aus</span><span>View-Taste</span><span>N</span>
       </div>
       <div class="hint">Trampoline schleudern dich auf die Dächer – A halten für extra Höhe!</div>
       <div class="btn" style="margin-top:16px">Zurück</div>`,

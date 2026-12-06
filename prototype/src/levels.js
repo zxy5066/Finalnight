@@ -150,11 +150,6 @@ export const SHOP = [
     cost: () => 8000, owned: (s) => s.rpg, can: (s) => !s.rpg, buy: (s) => { s.rpg = true; },
   },
   {
-    id: 'ally', name: 'Verbündeten anheuern', icon: '🪖',
-    desc: 'Ein Soldat kämpft an deiner Seite: läuft mit dir mit und greift Gegner in der Nähe an. Bis zu 5 Verbündete. Jeder weitere kostet mehr.',
-    cost: (s) => [1000, 2000, 3000, 4000, 5000][Math.min(4, s.allies)], level: (s) => `${s.allies}/5`, can: (s) => s.allies < 5, buy: (s) => { s.allies += 1; },
-  },
-  {
     id: 'ear', name: 'Energie-AR „Hypersniper“', icon: '✴️',
     desc: 'Das stärkste Gewehr: Energie-Dauerfeuer (12/s), jeder Treffer schaltet einen Soldaten aus (1 Schuss), Bosse 5 Schüsse. Zielfernrohr mit Rechtsklick/LT. Braucht keine Munition. Taste 8.',
     cost: () => 10000, owned: (s) => s.ear, can: (s) => !s.ear, buy: (s) => { s.ear = true; },

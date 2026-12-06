@@ -74,7 +74,7 @@ export class Input {
       curveLeft: false, curveRight: false, curveReset: false, curveWheel: 0,
       interact: false, sprint: false, pause: false, ascend: false, descend: false,
       menuUp: false, menuDown: false, menuLeft: false, menuRight: false, confirm: false, back: false,
-      toggleMusic: false, anyKey: false, weaponSwitch: false, weapon1: false, weapon2: false, weapon3: false, weapon4: false, weapon5: false, weapon6: false, weapon7: false, weapon8: false, weapon9: false, weapon0: false, weaponHS: false, weaponRPG: false, stoneCycle: false, wheel: false, wheelX: 0, wheelY: 0,
+      toggleMusic: false, anyKey: false, weaponSwitch: false, weapon1: false, weapon2: false, weapon3: false, weapon4: false, weapon5: false, weapon6: false, weapon7: false, weapon8: false, weapon9: false, weapon0: false, weaponHS: false, weaponRPG: false, grenade: false, prone: false, stoneCycle: false, wheel: false, wheelX: 0, wheelY: 0,
     };
   }
 
@@ -121,7 +121,8 @@ export class Input {
     s.menuRight = kp.has('ArrowRight') || kp.has('KeyD');
     s.confirm = kp.has('Enter') || kp.has('Space');
     s.back = kp.has('Escape') || kp.has('Backspace');
-    s.toggleMusic = kp.has('KeyM');
+    s.toggleMusic = kp.has('KeyN');
+    s.prone = kp.has('KeyM');
     s.weaponSwitch = kp.has('Tab') || (this.pointerLocked && this.mouseWheel !== 0);
     s.weapon1 = kp.has('Digit1');
     s.weapon2 = kp.has('Digit2');
@@ -133,6 +134,7 @@ export class Input {
     s.weapon8 = kp.has('Digit8');
     s.weapon9 = kp.has('Digit9');
     s.weapon0 = kp.has('Digit0');
+    s.grenade = kp.has('KeyG');
     s.weaponHS = kp.has('Minus') || kp.has('KeyZ');
     s.weaponRPG = kp.has('Equal') || kp.has('KeyX');
     // Steinrad: V halten, Richtung mit Pfeiltasten oder Maus
@@ -171,7 +173,7 @@ export class Input {
       s.fire = s.fire || b(7);
       s.aim = s.aim || b(6);
       s.curveLeft = s.curveLeft || b(4) || b(14);
-      s.curveRight = s.curveRight || b(5) || b(15);
+      s.curveRight = s.curveRight || b(15);
       s.curveReset = s.curveReset || pressed(11);
       // Steinrad: D-Pad unten halten, rechter Stick wählt
       s.wheel = s.wheel || b(13);
@@ -181,6 +183,8 @@ export class Input {
       s.pause = s.pause || pressed(9);
       s.toggleMusic = s.toggleMusic || pressed(8);
       s.weaponSwitch = s.weaponSwitch || pressed(12);
+      s.grenade = s.grenade || pressed(5);
+      s.prone = s.prone || pressed(1);
       // Menü-Navigation mit Stick-Wiederholung
       const now = performance.now();
       const stickY = p.axes[1] || 0;

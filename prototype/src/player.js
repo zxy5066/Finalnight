@@ -71,6 +71,7 @@ export class Player {
     this.regenT = 0;
     this.swimming = false;
     this.dashT = 0;
+    this.prone = false;
     this.balloon = null;
     this.animT = 0;
     this.dizzy = 0;
@@ -139,8 +140,10 @@ export class Player {
     const ml = Math.hypot(mx, mz);
     if (ml > 1) { mx /= ml; mz /= ml; }
     let speed = input.sprint ? 14 : 9;
+    if (this.prone && (this.swimming || !this.grounded)) this.prone = false;
     if (aiming || tension > 0) speed = 6.5;
     if (this.swimming) speed = 4.5;
+    if (this.prone) speed = 2.2; // robben
     const accel = this.grounded || this.swimming ? 45 : 14;
     const tvx = mx * speed, tvz = mz * speed;
     if (this.dashT > 0) {
@@ -153,7 +156,8 @@ export class Player {
       this.vel.z += Math.max(-a * dt, Math.min(a * dt, tvz - this.vel.z));
     }
 
-    // Springen
+    // Springen (liegend: erst aufstehen)
+    if (input.jump && this.prone) { this.prone = false; input = { ...input, jump: false }; }
     if (input.jump) {
       if (this.grounded || this.swimming) {
         this.vel.y = this.swimming ? 8 : JUMP_V;
@@ -220,7 +224,7 @@ export class Player {
     this.wasSwimming = this.swimming;
 
     // Blickrichtung
-    if (aiming || tension > 0) {
+    if (aiming || tension > 0 || this.prone) {
       this.yaw = lerpAngle(this.yaw, camYaw + Math.PI, Math.min(1, dt * 18));
     } else if (ml > 0.1) {
       this.yaw = lerpAngle(this.yaw, Math.atan2(mx, mz), Math.min(1, dt * 12));
@@ -269,6 +273,17 @@ export class Player {
     } else {
       u.armR.rotation.set(swing * 0.6, 0, 0.12);
       u.armL.rotation.z = -0.12;
+    }
+    // Liegen: Körper nach vorne gekippt, Arme mit der Waffe nach vorne gestreckt
+    const lie = this.prone ? 1 : 0;
+    this.lieK = (this.lieK || 0) + (lie - (this.lieK || 0)) * Math.min(1, dt * 10);
+    u.inner.rotation.x = this.lieK * Math.PI / 2;
+    u.inner.position.y = this.lieK * 0.3;
+    if (this.prone) {
+      u.armR.rotation.set(-Math.PI + 0.08, 0, 0.12);
+      u.armL.rotation.set(-Math.PI + 0.25, 0, -0.3);
+      const crawl = Math.sin(this.animT * 1.5) * Math.min(1, hspeed / 2) * 0.35;
+      u.legL.rotation.x = crawl; u.legR.rotation.x = -crawl;
     }
     setSlingshotTension(this.sling, tension);
     // Quetschen bei Landung/Treffer

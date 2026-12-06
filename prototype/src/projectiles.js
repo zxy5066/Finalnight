@@ -73,6 +73,21 @@ export class Projectiles {
     p.mesh.lookAt(p.pos.clone().add(p.vel));
   }
 
+  // Handgranate: springt ab, explodiert nach der Zündzeit oder beim Treffer
+  setGrenade(p, fuse) {
+    if (!this.grenadeGeo) {
+      this.grenadeGeo = new THREE.SphereGeometry(0.16, 10, 8); this.grenadeGeo.scale(1, 1.2, 1);
+      this.grenadeMat = new THREE.MeshLambertMaterial({ color: '#4f6b2e' });
+    }
+    p.mesh.geometry = this.grenadeGeo;
+    p.mesh.material = this.grenadeMat;
+    p.rocket = true;     // Explosion am Ende über onRocket
+    p.grenade = true;
+    p.bounces = 6;
+    p.life = fuse;
+    p.trailColor = '#ffd166';
+  }
+
   // Rakete der Hyper-RPG: explodiert bei Treffer, an Wänden, im Wasser oder am Ende der Flugzeit
   setRocket(p) {
     if (!this.rocketGeo) {
@@ -145,6 +160,7 @@ export class Projectiles {
           if (by) p.vel.y = -p.vel.y;
           if (bz) p.vel.z = -p.vel.z;
           if (!bx && !by && !bz) p.vel.multiplyScalar(-1);
+          if (p.grenade) { p.vel.multiplyScalar(0.45); if (p.vel.length() < 1.5) { p.vel.set(0, 0, 0); p.grav = 0; } }
           p.pos.set(px, py, pz);
           p.bounces--;
           p.mesh.lookAt(p.pos.clone().add(p.vel));
