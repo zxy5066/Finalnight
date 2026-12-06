@@ -69,7 +69,7 @@ export function levelDef(L) {
 const KEY = 'finalnight-save-v1';
 
 export function loadSave() {
-  const def = { unlocked: 1, stars: 0, sniper: false, ar: false, blitz: false, pistols: false, scythe: false, ear: false, allies: 0, giga: false, fart: false, hsniper: false, rpg: false, minigun: false, ammo: 0, stones: { eis: 0, klebe: 0, magnet: 0 }, extraHearts: 0, stonePower: 0, sniperPower: 0, best: {}, music: true, totalStars: 0 };
+  const def = { unlocked: 1, stars: 0, sniper: false, ar: false, blitz: false, pistols: false, scythe: false, ear: false, allies: 0, giga: false, fart: false, hsniper: false, rpg: false, minigun: false, hmini: false, ammo: 0, stones: { eis: 0, klebe: 0, magnet: 0 }, extraHearts: 0, stonePower: 0, sniperPower: 0, best: {}, music: true, totalStars: 0 };
   try {
     const s = JSON.parse(localStorage.getItem(KEY) || '{}');
     return { ...def, ...s, stones: { ...def.stones, ...(s.stones || {}) } };
@@ -160,6 +160,11 @@ export const SHOP = [
     id: 'ear', name: 'Energie-AR „Hypersniper“', icon: '✴️',
     desc: 'Das stärkste Gewehr: Energie-Dauerfeuer (12/s), jeder Treffer schaltet einen Soldaten aus (1 Schuss), Bosse 5 Schüsse. Zielfernrohr mit Rechtsklick/LT. Braucht keine Munition. Taste 8.',
     cost: () => 10000, owned: (s) => s.ear, can: (s) => !s.ear, buy: (s) => { s.ear = true; },
+  },
+  {
+    id: 'hmini', name: 'Hyper-Minigun', icon: '💫',
+    desc: 'Die Minigun im Hyper-Skin: 30 Schuss pro Sekunde, jeder Treffer schaltet einen Soldaten aus (1 Schuss). Boss: 5 Treffer. Keine Munition. Taste H.',
+    cost: () => 40000, owned: (s) => s.hmini, can: (s) => !s.hmini, buy: (s) => { s.hmini = true; },
   },
   {
     id: 'giga', name: 'Giga-Pistole', icon: '🔱',

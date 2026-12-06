@@ -420,11 +420,12 @@ export function makeHyperRPG() {
 
 // Energie-AR im Hypersniper-Look: langer Lauf, grosses Zielfernrohr, goldene Leuchtlinien
 // Minigun: sechs Läufe um eine Achse, die Trommel (userData.spin) dreht sich beim Feuern
-export function makeMinigun() {
+export function makeMinigun(hyper = false) {
   const g = new THREE.Group();
-  const dark = new THREE.MeshStandardMaterial({ color: '#2b2f36', metalness: 0.7, roughness: 0.3 });
-  const steel = new THREE.MeshStandardMaterial({ color: '#8d96a3', metalness: 0.8, roughness: 0.25 });
-  const orange = new THREE.MeshStandardMaterial({ color: '#ff8a1f', emissive: '#ff6a00', emissiveIntensity: 0.6 });
+  const H = hyper ? hyperMats() : null;
+  const dark = H ? H.shell : new THREE.MeshStandardMaterial({ color: '#2b2f36', metalness: 0.7, roughness: 0.3 });
+  const steel = H ? H.gold : new THREE.MeshStandardMaterial({ color: '#8d96a3', metalness: 0.8, roughness: 0.25 });
+  const orange = H ? H.glow : new THREE.MeshStandardMaterial({ color: '#ff8a1f', emissive: '#ff6a00', emissiveIntensity: 0.6 });
   const body = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.22, 0.5), dark); body.position.z = 0.05;
   const box = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.18, 0.22), orange); box.position.set(-0.16, -0.04, 0.0);
   const handle = new THREE.Mesh(new THREE.TorusGeometry(0.08, 0.018, 6, 14, Math.PI), dark); handle.position.set(0, 0.13, 0.05); handle.rotation.y = Math.PI / 2;
