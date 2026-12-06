@@ -1141,7 +1141,7 @@ class Game {
     } else {
       if (this.state !== 'paused') this.updateAttract(dt);
       const r = this.ui.handleNav(inp);
-      if (!r && inp.back && this.menuBack) this.menuBack();
+      if (!r && (inp.back || (inp.shopExit && this.ui.current === 'shop')) && this.menuBack) this.menuBack();
       else if (this.state === 'paused' && inp.pause) this.resume();
     }
 

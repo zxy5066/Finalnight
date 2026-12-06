@@ -74,7 +74,7 @@ export class Input {
       curveLeft: false, curveRight: false, curveReset: false, curveWheel: 0,
       interact: false, sprint: false, pause: false, ascend: false, descend: false,
       menuUp: false, menuDown: false, menuLeft: false, menuRight: false, confirm: false, back: false,
-      toggleMusic: false, anyKey: false, weaponSwitch: false, weapon1: false, weapon2: false, weapon3: false, weapon4: false, weapon5: false, weapon6: false, weapon7: false, weapon8: false, weapon9: false, weapon0: false, weaponHS: false, weaponRPG: false, grenade: false, prone: false, stoneCycle: false, wheel: false, wheelX: 0, wheelY: 0,
+      toggleMusic: false, anyKey: false, weaponSwitch: false, weapon1: false, weapon2: false, weapon3: false, weapon4: false, weapon5: false, weapon6: false, weapon7: false, weapon8: false, weapon9: false, weapon0: false, weaponHS: false, weaponRPG: false, grenade: false, prone: false, shopExit: false, stoneCycle: false, wheel: false, wheelX: 0, wheelY: 0,
     };
   }
 
@@ -123,6 +123,7 @@ export class Input {
     s.back = kp.has('Escape') || kp.has('Backspace');
     s.toggleMusic = kp.has('KeyN');
     s.prone = kp.has('KeyM');
+    s.shopExit = kp.has('KeyT');
     s.weaponSwitch = kp.has('Tab') || (this.pointerLocked && this.mouseWheel !== 0);
     s.weapon1 = kp.has('Digit1');
     s.weapon2 = kp.has('Digit2');
