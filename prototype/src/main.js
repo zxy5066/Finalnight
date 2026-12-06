@@ -419,14 +419,26 @@ class Game {
   duelSpawnPoint(side, awayFrom = null) {
     const W = this.world, list = W.spots.street;
     let best = null, bs = -Infinity;
-    for (let k = 0; k < (awayFrom ? 40 : list.length); k++) {
+    for (let k = 0; k < (awayFrom ? 80 : list.length); k++) {
       const p = awayFrom ? list[(Math.random() * list.length) | 0] : list[k];
       if (!p) continue;
       const d0 = Math.hypot(p.x, p.z);
-      const score = awayFrom ? Math.min(140, p.distanceTo(awayFrom)) - d0 * 0.3 : -Math.hypot(p.x - side * 70, p.z - side * 15);
+      // Start: beide nahe der Weltmitte, ca. 12 m auseinander. Wiedereinstieg: 25–40 m vom Bruder weg.
+      const score = awayFrom ? -Math.abs(p.distanceTo(awayFrom) - 32) - d0 * 0.05 : -Math.hypot(p.x, p.z - 30);
       if (score > bs) { bs = score; best = p; }
     }
     const pos = best ? best.clone() : new THREE.Vector3(side * 60, 0, 0);
+    if (!awayFrom) {
+      // gemeinsamer Startpunkt, jeder 5 m zur Seite, Blick zueinander
+      const base = pos.clone();
+      for (const off of [5, 3, 1.5, 0.8]) {
+        pos.set(base.x + side * off, base.y, base.z);
+        const gh = W.collision.groundAt(pos.x, pos.z, base.y + 5, 8).h;
+        if (Math.abs(gh - base.y) < 1.5 && !W.collision.pointBlocked(pos.x, gh + 1, pos.z)) break;
+      }
+      pos.y = W.collision.groundAt(pos.x, pos.z, pos.y + 5, 8).h;
+      return { pos, yaw: side * Math.PI / 2 };
+    }
     pos.y = W.collision.groundAt(pos.x, pos.z, pos.y + 5, 8).h;
     const yaw = Math.atan2(pos.x, pos.z); // Blick zur Weltmitte
     return { pos, yaw };
@@ -1006,10 +1018,16 @@ class Game {
 
   // Wo ist der Boss? Bildschirmposition (am Rand festgeklemmt, wenn ausserhalb) + Distanz
   bossMarker() {
-    const e = this.boss;
-    if (!e || !e.alive) return null;
-    const v = e.pos.clone();
-    v.y += 3.2 * e.scale;
+    let v, label;
+    if (this.duel) {
+      const R = this.remote;
+      if (!R || !R.alive || !R.model.visible) return null;
+      v = R.pos.clone(); v.y += 2.4; label = '🔴 Bruder';
+    } else {
+      const e = this.boss;
+      if (!e || !e.alive) return null;
+      v = e.pos.clone(); v.y += 3.2 * e.scale; label = '👑 Boss';
+    }
     const dist = Math.round(v.distanceTo(this.player.pos));
     v.project(this.camera);
     let x = v.x, y = v.y;
@@ -1023,7 +1041,7 @@ class Game {
       else { x /= m; y /= m; }
       ang = Math.atan2(-y, x);
     }
-    return { x: (x + 1) / 2, y: (1 - y) / 2, dist, inside, ang };
+    return { x: (x + 1) / 2, y: (1 - y) / 2, dist, inside, ang, label };
   }
 
   // Kein Auto-Aim: Schüsse fliegen exakt dorthin, wo das Fadenkreuz zeigt

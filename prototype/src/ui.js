@@ -464,7 +464,7 @@ export class UI {
       h.bmark.style.top = `${bm.y * 100}%`;
       h.barrow.style.display = bm.inside ? 'none' : 'block';
       h.barrow.style.transform = `rotate(${bm.ang}rad)`;
-      h.blabel.textContent = `👑 Boss ${bm.dist} m`;
+      h.blabel.textContent = `${bm.label} ${bm.dist} m`;
     } else h.bmark.style.display = 'none';
     h.cross.style.display = st.scope ? 'none' : 'block';
     h.aim.style.display = st.scope ? 'none' : 'flex';
