@@ -108,3 +108,7 @@ body.touchmode .battery { bottom: auto; top: 140px; }
 .bossmark { position: absolute; transform: translate(-50%, -50%); display: none; flex-direction: column; align-items: center; gap: 2px; pointer-events: none; }
 .bossmark .barrow { font-size: 34px; color: #ffd23f; text-shadow: 0 0 6px #000, 0 2px 0 #000; line-height: 1; }
 .bossmark .blabel { font-size: 15px; font-weight: 800; padding: 3px 9px; border-radius: 10px; background: rgba(120, 20, 60, 0.75); white-space: nowrap; }
+.lan textarea { width: min(640px, 90vw); height: 74px; margin: 6px 0; padding: 8px; font: 12px/1.3 ui-monospace, Menlo, monospace; border-radius: 10px; border: 2px solid #1d3557; resize: none; word-break: break-all; }
+.lan .btn { min-width: 280px; padding: 9px 20px; font-size: 18px; }
+.lan h1 { margin-bottom: 4px; }
+.lan .hint { margin-top: 8px; }

@@ -60,11 +60,13 @@ export class Projectiles {
     this.scene.add(mesh);
     const p = { owner, pos: pos.clone(), vel: vel.clone(), curve, grav, mesh, life: 6, start: pos.clone(), dead: false, trailT: 0, damage: 1 };
     this.list.push(p);
+    if (isPlayer && this.newPlayer) this.newPlayer.push(p);
     return p;
   }
 
   // Energieschuss: leuchtender Strahl, prallt von Wänden ab
   setEnergy(p, mat, bounces) {
+    p.energyMat = mat;
     p.mesh.geometry = this.energyGeo;
     p.mesh.material = this.energyMats[mat];
     p.mesh.castShadow = false;
@@ -84,6 +86,7 @@ export class Projectiles {
     p.mesh.material = this.grenadeMat;
     p.rocket = true;     // Explosion am Ende über onRocket
     p.grenade = true;
+    p.fuse = fuse;
     p.bounces = 6;
     p.life = fuse;
     p.trailColor = '#ffd166';

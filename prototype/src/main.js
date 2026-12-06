@@ -9,6 +9,7 @@ import { Projectiles, AimPreview, MIN_SPEED, MAX_SPEED, G_PROJ } from './project
 import { Player, SWING_T } from './player.js';
 import { Enemy, TYPES } from './enemies.js';
 import { Blower } from './blower.js';
+import { Net } from './net.js';
 import { Balloon } from './balloon.js';
 import { FollowCamera } from './camera.js';
 import { UI } from './ui.js';
@@ -87,6 +88,13 @@ class Game {
     this.balloons = [];
     this.pickups = [];
     this.state = 'title';
+    // LAN-Duell
+    this.net = new Net();
+    this.net.onOpen = () => this.onNetOpen();
+    this.net.onMessage = (m) => this.onNet(m);
+    this.net.onClose = () => this.onNetClose();
+    this.duel = null;
+    this.remote = null;
     this.weapon = 'sword';
     this.tension = 0;
     this.curve = 0;
@@ -118,6 +126,7 @@ class Game {
     this.worldKind = kind; this.worldSeed = seed;
     if (this.projectiles) this.projectiles.world = this.world;
     if (this.player) this.player.world = this.world;
+    if (this.remote) this.remote.world = this.world;
     if (this.cam) this.cam.col = this.world.collision;
   }
 
@@ -130,6 +139,8 @@ class Game {
   }
 
   toMenu() {
+    if (this.duel) { this.net.send({ t: 'bye' }); this.net.close(); this.duel = null; }
+    if (this.remote) this.remote.model.visible = false;
     this.state = 'menu';
     this.clearLevel();
     this.ui.showHud(false);
@@ -144,10 +155,11 @@ class Game {
     else if (a === 'shop') { this.ui.shop(() => this.toMenu()); this.menuBack = () => this.toMenu(); }
     else if (a === 'controls') { this.ui.controls(); this.menuBack = () => this.toMenu(); }
     else if (a === 'music') { this.save.music = !this.save.music; this.audio.setMusic(this.save.music); this.persist(); this.ui.mainMenu(); this.ui.nav.i = 4; this.ui.nav.render(); }
+    else if (a === 'settings') { this.ui.settings(); this.menuBack = () => this.toMenu(); }
     else if (a === 'world') {
       this.save.world = (this.save.world || 'fantasy') === 'fantasy' ? 'selenit' : 'fantasy'; this.persist();
       this.buildWorld(this.save.world, (Math.random() * 1e9) >>> 0);
-      this.ui.mainMenu(); this.ui.nav.i = 5; this.ui.nav.render();
+      this.ui.mainMenu(); this.ui.nav.i = 6; this.ui.nav.render();
     }
     else if (a === 'fullscreen') {
       if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(() => {});
@@ -156,7 +168,7 @@ class Game {
 
   pauseAction(a) {
     if (a === 'resume') this.resume();
-    else if (a === 'restart') this.startLevel(this.level.L);
+    else if (a === 'restart') { if (this.duel) { this.resume(); this.duelRespawn(); } else this.startLevel(this.level.L); }
     else if (a === 'controls') { this.ui.controls(); this.ui.nav.onSelect = () => this.ui.pause(); this.menuBack = () => this.ui.pause(); }
     else if (a === 'menu') this.toMenu();
   }
@@ -320,6 +332,183 @@ class Game {
     this.ui.showHud(true);
     this.ui.banner(`Level ${L} / ${LEVEL_COUNT}`, def.name, `${def.intro}  Boss: ${def.bossName}`, 6);
     this.menuBack = null;
+  }
+
+  // ---------------- LAN-Duell ----------------
+  onNetOpen() {
+    if (this.net.isHost) {
+      this.net.send({ t: 'start', w: this.worldKind, s: this.worldSeed });
+      this.startDuel(true);
+    }
+  }
+
+  onNetClose() {
+    if (!this.duel) return;
+    this.duel = null;
+    this.ui.toast('🔌 Verbindung zum Bruder getrennt', 3);
+    this.toMenu();
+  }
+
+  onNet(m) {
+    if (m.t === 'start') {
+      if (m.w !== this.worldKind || m.s !== this.worldSeed) this.buildWorld(m.w, m.s);
+      this.startDuel(false);
+      return;
+    }
+    if (!this.duel) return;
+    const R = this.remote;
+    if (m.t === 's') {
+      this.duel.target = m; this.duel.lastMsg = this.time;
+      if (!R.model.visible && m.a) { R.pos.set(m.p[0], m.p[1], m.p[2]); }
+    } else if (m.t === 'shot') {
+      for (const s of m.l) this.spawnRemoteShot(s);
+    } else if (m.t === 'hit') {
+      if (this.state === 'playing') this.hurtPlayer(m.d, this.player.center());
+    } else if (m.t === 'dead') {
+      this.duel.me++;
+      this.audio.pop(0);
+      this.ui.toast(`🎉 Du hast deinen Bruder erwischt! ${this.duel.me} : ${this.duel.him}`, 2.5);
+    } else if (m.t === 'bye') {
+      this.duel = null;
+      this.net.close();
+      this.ui.toast('Dein Bruder hat das Duell verlassen', 3);
+      this.toMenu();
+    }
+  }
+
+  startDuel(isHost) {
+    this.clearLevel();
+    this.audio.init();
+    this.level = { L: 0, name: 'LAN-Duell', bossName: '' };
+    this.scaling = scaling(1);
+    this.duel = { me: 0, him: 0, isHost, sendT: 0, target: null, lastMsg: 0, beamT: 0 };
+    if (!this.remote) {
+      this.remote = new Player(this.scene, this.world, this.audio, this.particles);
+      // Bruder in Rot mit dunklen Haaren
+      this.remote.model.traverse((o) => {
+        if (!o.isMesh || !o.material || !o.material.color) return;
+        const hx = o.material.color.getHexString();
+        if (hx === '1f5fbf') { o.material = o.material.clone(); o.material.color.set('#c0392b'); }
+        else if (hx === 'f0cf6a') { o.material = o.material.clone(); o.material.color.set('#4a2e1a'); }
+      });
+    }
+    this.remote.world = this.world;
+    this.remote.model.visible = false;
+    this.remote.hearts = 6;
+    const sp = this.duelSpawnPoint(isHost ? -1 : 1);
+    this.player.maxHearts = 6 + this.save.extraHearts;
+    this.player.reset(sp.pos, sp.yaw + Math.PI);
+    this.player.model.visible = true;
+    this.cam.yaw = sp.yaw; this.cam.pitch = -0.12;
+    this.tension = 0; this.curve = 0; this.weapon = 'sword'; this.sniperCd = 0; this.swordCd = 0;
+    this.levelTime = 0; this.levelStars = 0; this.popped = 0; this.damageTaken = false;
+    this.winT = 0; this.loseT = 0;
+    this.projectiles.newPlayer = [];
+    this.state = 'playing';
+    this.ui.hideAll();
+    this.ui.showHud(true);
+    this.ui.banner('LAN-Duell', 'Du gegen deinen Bruder', 'Alle deine gekauften Waffen gehen. Wer erwischt wird, steigt nach 3 Sekunden wieder ein. Du bist blau, dein Bruder rot.', 6);
+    this.menuBack = null;
+  }
+
+  // Startpunkt: Host links, Gast rechts der Weltmitte; beim Wiedereinstieg möglichst weit weg vom Bruder
+  duelSpawnPoint(side, awayFrom = null) {
+    const W = this.world, list = W.spots.street;
+    let best = null, bs = -Infinity;
+    for (let k = 0; k < (awayFrom ? 40 : list.length); k++) {
+      const p = awayFrom ? list[(Math.random() * list.length) | 0] : list[k];
+      if (!p) continue;
+      const d0 = Math.hypot(p.x, p.z);
+      const score = awayFrom ? Math.min(140, p.distanceTo(awayFrom)) - d0 * 0.3 : -Math.hypot(p.x - side * 70, p.z - side * 15);
+      if (score > bs) { bs = score; best = p; }
+    }
+    const pos = best ? best.clone() : new THREE.Vector3(side * 60, 0, 0);
+    pos.y = W.collision.groundAt(pos.x, pos.z, pos.y + 5, 8).h;
+    const yaw = Math.atan2(pos.x, pos.z); // Blick zur Weltmitte
+    return { pos, yaw };
+  }
+
+  duelRespawn() {
+    const sp = this.duelSpawnPoint(0, this.remote ? this.remote.pos : null);
+    this.player.reset(sp.pos, sp.yaw + Math.PI);
+    this.player.ride = null;
+    this.cam.yaw = sp.yaw; this.cam.pitch = -0.12;
+    this.loseT = 0;
+    this.ui.toast('Wieder im Spiel! ❤️', 1.5);
+  }
+
+  duelTick(dt) {
+    const D = this.duel, P = this.player, R = this.remote;
+    // eigenen Zustand 20x pro Sekunde schicken
+    D.sendT -= dt;
+    if (D.sendT <= 0) {
+      D.sendT = 0.05;
+      this.net.send({ t: 's', p: [+P.pos.x.toFixed(2), +P.pos.y.toFixed(2), +P.pos.z.toFixed(2)], y: +P.yaw.toFixed(3), cy: +this.cam.yaw.toFixed(3), w: P.balloon ? 'cannon' : this.weapon, a: P.alive, h: P.hearts, pr: !!P.prone, cr: !!P.crouch, sh: !!P.shield, ai: !!(this.input.state && this.input.state.aim), f: P.fireT > 0, v: [+P.vel.x.toFixed(1), +P.vel.z.toFixed(1)] });
+    }
+    // neue eigene Geschosse schicken
+    const np = this.projectiles.newPlayer;
+    if (np && np.length) {
+      this.net.send({ t: 'shot', l: np.map((p) => ({ o: [p.start.x, p.start.y, p.start.z].map((v) => +v.toFixed(2)), v: [p.vel.x, p.vel.y, p.vel.z].map((v) => +v.toFixed(2)), g: p.grav, w: p.weapon || 'stone', m: p.energyMat || null, r: !!p.rocket, gr: !!p.grenade, fu: p.fuse || 0, fa: !!p.fart })) });
+      np.length = 0;
+    }
+    // Bruder darstellen (weich nachgeführt)
+    const T = D.target;
+    if (!T) return;
+    const k = 1 - Math.exp(-dt * 14);
+    if (Math.hypot(T.p[0] - R.pos.x, T.p[2] - R.pos.z) > 15) R.pos.set(T.p[0], T.p[1], T.p[2]);
+    R.pos.x += (T.p[0] - R.pos.x) * k; R.pos.y += (T.p[1] - R.pos.y) * k; R.pos.z += (T.p[2] - R.pos.z) * k;
+    let dy = T.y - R.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); R.yaw += dy * k;
+    R.vel.set(T.v[0], 0, T.v[1]);
+    R.weapon = T.w === 'cannon' ? 'sword' : T.w;
+    R.prone = T.pr; R.crouch = T.cr; R.shield = T.sh; R.hearts = T.a ? Math.max(1, T.h) : 0;
+    R.fireT = T.f ? 0.3 : 0; R.grounded = true;
+    R.model.visible = this.time - D.lastMsg < 3;
+    R.animT = (R.animT || 0) + dt * Math.min(12, Math.hypot(T.v[0], T.v[1]) * 1.4);
+    R.animatePose(dt, Math.hypot(T.v[0], T.v[1]), T.ai || T.sh, 0, T.cy);
+    if (!T.a) { R.model.rotation.x = Math.PI / 2; R.model.position.y += 0.3; }
+  }
+
+  // Geschoss des Bruders bei mir nachbauen – trifft es mich, zieht MEIN Gerät die Herzen ab
+  spawnRemoteShot(s) {
+    const pr = this.projectiles;
+    const p = pr.spawn('remote', new THREE.Vector3(...s.o), new THREE.Vector3(...s.v), 0, s.g);
+    p.weapon = s.w;
+    if (s.gr) pr.setGrenade(p, s.fu || 1.8);
+    else if (s.r) pr.setRocket(p);
+    else if (s.fa) pr.setFart(p);
+    else if (s.m) pr.setEnergy(p, s.m, 0);
+    const ONE = ['ear', 'hsniper', 'hmini'];
+    p.damage = ONE.includes(s.w) ? 99 : s.w === 'sniper' ? 2 : s.r ? 3 : 1;
+    if (!s.gr && !s.r) {
+      const d = this.player.pos.distanceTo(p.pos);
+      if (s.w === 'stone' || s.w === 'fart') { if (s.fa) this.audio.fart(d); }
+      else this.audio.shoot(Math.max(0.05, 0.3 - d / 300));
+    }
+  }
+
+  // Schwert / Sense gegen den Bruder: Treffer wird ihm geschickt
+  duelMelee(range, dmg) {
+    if (!this.duel || !this.remote || !this.remote.alive || !this.remote.model.visible) return false;
+    const P = this.player, R = this.remote;
+    const d = Math.hypot(R.pos.x - P.pos.x, R.pos.z - P.pos.z) - 0.5;
+    if (d > range || Math.abs(R.pos.y - P.pos.y) > 2) return false;
+    P.yaw = Math.atan2(R.pos.x - P.pos.x, R.pos.z - P.pos.z);
+    this.net.send({ t: 'hit', d: dmg });
+    this.particles.puff(R.center(), new THREE.Vector3(0, 2, 0), 0.6, 0.5, '#ffc2d1');
+    this.input.rumble(0.6, 0.6, 120);
+    return true;
+  }
+
+  // Giga-Strahl gegen den Bruder
+  duelBeam(origin, dir) {
+    const D = this.duel, R = this.remote;
+    if (!R || !R.alive || !R.model.visible || this.time < D.beamT) return;
+    const c = R.center(), to = c.clone().sub(origin), along = to.dot(dir);
+    if (along <= 0 || along > 250) return;
+    if (to.lengthSq() - along * along > 0.8 * 0.8) return;
+    if (this.world.collision.segmentFree(origin.x, origin.y, origin.z, c.x, c.y, c.z, 30) < 0.97) return;
+    D.beamT = this.time + 0.5;
+    this.net.send({ t: 'hit', d: 99 });
   }
 
   spawnEnemy(type, pos, opts = {}) {
@@ -604,6 +793,12 @@ class Game {
     // Geschosse + Treffer
     this.projectiles.update(dt, (p) => {
       if (p.owner === 'player') {
+        // Im Duell: eigene Geschosse verschwinden am Bruder (Schaden rechnet sein Gerät)
+        if (this.duel && this.remote && this.remote.alive && p.pos.distanceToSquared(this.remote.center(this._rc || (this._rc = new THREE.Vector3()))) < 0.8) {
+          this.particles.puff(p.pos, new THREE.Vector3(0, 1.5, 0), 0.5, 0.4, '#ffc2d1');
+          if (p.rocket) this.particles.puff(p.pos, new THREE.Vector3(0, 3, 0), 2.5, 0.8, '#ffb347');
+          return true;
+        }
         for (const e of this.enemies) {
           const h = e.testHit(p.pos);
           if (h) {
@@ -695,6 +890,7 @@ class Game {
         }
         return false;
       }
+      if (p.owner === 'remote') { /* Geschoss des Bruders: unten gegen dich geprüft */ }
       // Gegnerischer Schaumball trifft Spieler?
       const pc = P.center(this._pc || (this._pc = new THREE.Vector3()));
       if (P.balloon) pc.y = P.balloon.pos.y + 1.4;
@@ -742,11 +938,12 @@ class Game {
 
     // Sieg / Niederlage
     if (this.winT > 0) { this.winT -= dt; if (this.winT <= 0) { this.finishLevel(true); return; } }
-    if (this.loseT > 0) { this.loseT -= dt; if (this.loseT <= 0) { this.finishLevel(false); return; } }
+    if (this.loseT > 0) { this.loseT -= dt; if (this.loseT <= 0) { if (this.duel) this.duelRespawn(); else { this.finishLevel(false); return; } } }
+    if (this.duel) this.duelTick(dt);
 
     const bossAlive = this.boss && this.boss.alive;
     this.ui.updateHud(dt, {
-      hearts: P.hearts, maxHearts: P.maxHearts, levelName: `Level ${this.level.L}: ${this.level.name}`,
+      hearts: P.hearts, maxHearts: P.maxHearts, levelName: this.duel ? `🔌 LAN-Duell · Du ${this.duel.me} : ${this.duel.him} Bruder` : `Level ${this.level.L}: ${this.level.name}`,
       stars: this.save.stars, enemiesLeft: this.enemies.filter((e) => e.alive && !e.isBoss).length, time: this.levelTime,
       boss: bossAlive ? { name: this.level.bossName, hearts: this.boss.hearts, max: this.boss.maxHearts } : null,
       tension: this.weapon === 'sling' ? Math.max(0, 1 - (this.slingCd || 0) / SLING_CD) : this.weapon === 'sniper' ? Math.max(0, 1 - this.sniperCd / SNIPER_CD) : 0, curve: this.curve,
@@ -835,6 +1032,7 @@ class Game {
     this.swordCd = SWORD_CD;
     P.swingT = SWING_T;
     this.audio.shoot(0.35);
+    if (this.duelMelee(range, 1)) return;
     // Ziel suchen: nächster Gegner in Reichweite, grosszügiger Winkel
     let best = null, bd = Infinity;
     for (const e of this.enemies) {
@@ -887,6 +1085,7 @@ class Game {
   // Während des Boosts: jeden Gegner im Vorbeiflug einmal mit der Sense treffen
   dashHits() {
     const P = this.player;
+    if (this.duel && !this.dashHit.has('remote') && this.duelMelee(SCYTHE_RANGE + 0.5, 2)) this.dashHit.add('remote');
     for (const e of this.enemies) {
       if (!e.alive || this.dashHit.has(e)) continue;
       const d = Math.hypot(e.pos.x - P.pos.x, e.pos.z - P.pos.z) - 0.55 * e.scale;
@@ -1020,6 +1219,13 @@ class Game {
   explodeRocket(p) {
     if (p.exploded) return;
     p.exploded = true;
+    if (p.owner === 'remote') {
+      const R = p.weapon === 'grenade' ? GRENADE_RADIUS : RPG_RADIUS, P = this.player;
+      this.particles.puff(p.pos, new THREE.Vector3(0, 3, 0), 2.5, 0.8, '#ffb347');
+      this.audio.boom(p.pos.distanceTo(P.pos));
+      if (P.alive && P.center().distanceTo(p.pos) < R) this.hurtPlayer(3, p.pos);
+      return;
+    }
     if (p.weapon === 'grenade') this.explode(p.pos.clone(), GRENADE_RADIUS, GRENADE_BOSS);
     else this.explode(p.pos.clone(), RPG_RADIUS, RPG_BOSS_SHOTS);
   }
@@ -1082,6 +1288,7 @@ class Game {
     const origin = this.cam.cam.position.clone().addScaledVector(dir, 1.2);
     const t = this.gigaTarget(origin, dir);
     let end;
+    if (this.duel) this.duelBeam(origin, dir);
     if (t) { this.gigaHit(t, dt, dir.clone().multiplyScalar(6)); end = t.w; }
     else {
       const f = this.world.collision.segmentFree(origin.x, origin.y, origin.z, origin.x + dir.x * 250, origin.y + dir.y * 250, origin.z + dir.z * 250, 60);
@@ -1126,7 +1333,10 @@ class Game {
     this.input.rumble(0.8, 0.4, 200);
     this.cam.shake = 0.6;
     this.particles.puff(at, new THREE.Vector3(0, 2, 0), 0.6, 0.5, '#ffc2d1');
-    if (!P.alive) { this.loseT = 3; this.audio.lose(); this.preview.setVisible(false); }
+    if (!P.alive) {
+      this.loseT = 3; this.audio.lose(); this.preview.setVisible(false);
+      if (this.duel) { this.duel.him++; this.net.send({ t: 'dead' }); this.ui.toast(`Erwischt! ${this.duel.me} : ${this.duel.him}`, 2.5); }
+    }
     return true;
   }
 
@@ -1234,6 +1444,7 @@ class Game {
       this.toonT = 20;
       toonify(this.scene);
       addOutlines(this.player.model);
+      if (this.remote) addOutlines(this.remote.model);
       for (const e of this.enemies) if (e.root) addOutlines(e.root);
       for (const b of this.balloons) if (b.group) addOutlines(b.group);
     }

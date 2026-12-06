@@ -32,6 +32,8 @@ export class Input {
     this.touch = new Touch();
 
     window.addEventListener('keydown', (e) => {
+      // Tippen in Textfeldern (LAN-Code) nicht als Spieltasten werten
+      if (e.target && /^(TEXTAREA|INPUT)$/.test(e.target.tagName)) return;
       if (!this.keys.has(e.code)) this.keysPressed.add(e.code);
       this.keys.add(e.code);
       this.lastDevice = 'keyboard';

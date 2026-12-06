@@ -86,6 +86,7 @@ export class UI {
       ['shop', 'Shop'],
       ['controls', 'Steuerung'],
       ['music', `Musik: ${s.music ? 'an' : 'aus'}`],
+      ['settings', '⚙️ Einstellungen · 🔌 LAN-Duell'],
       ['world', `🌍 Welt: ${(s.world || 'fantasy') === 'selenit' ? '2 – Selenitturm' : '1 – Zufallswelt'}`],
       ['fullscreen', 'Vollbild'],
     ];
@@ -166,6 +167,70 @@ export class UI {
       this.shop(back);
       this.nav.i = idx; this.nav.render();
       this.screens.shop.querySelector('#shopmsg').textContent = `${it.name} gekauft!`;
+    });
+  }
+
+  // Einstellungen: Musik und LAN-Duell gegen den Bruder
+  settings() {
+    const s = this.game.save;
+    const items = [
+      ['lanHost', '🔌 LAN-Duell: Spiel erstellen'],
+      ['lanJoin', '🔌 LAN-Duell: Spiel beitreten'],
+      ['music', `Musik: ${s.music ? 'an' : 'aus'}`],
+      ['back', 'Zurück'],
+    ];
+    const el = this.screen('settings', { cls: 'menu', body: `<h1>Einstellungen</h1>${items.map(([, t]) => `<div class="btn">${t}</div>`).join('')}
+      <div class="hint">LAN-Duell: Beide Geräte im selben WLAN. Einer erstellt das Spiel, der andere tritt bei.<br>Die Codes schickt ihr euch einmal hin und her (z. B. AirDrop oder Nachricht).</div>` });
+    this.show('settings');
+    this.nav = new NavList([...el.querySelectorAll('.btn')], (i) => {
+      const a = items[i][0], g = this.game;
+      if (a === 'back') g.toMenu();
+      else if (a === 'music') { s.music = !s.music; g.audio.setMusic(s.music); g.persist(); this.settings(); this.nav.i = 2; this.nav.render(); }
+      else { this.lan(a === 'lanHost' ? 'host' : 'join'); g.menuBack = () => { g.net.close(); this.settings(); g.menuBack = () => g.toMenu(); }; }
+    });
+  }
+
+  lan(mode) {
+    const g = this.game, host = mode === 'host';
+    const el = this.screen('lan', { cls: 'menu lan', body: host
+      ? `<h1>🔌 Spiel erstellen</h1>
+        <div class="hint">1. Schick diesen Einladungs-Code deinem Bruder:</div>
+        <textarea id="lanOut" readonly>Code wird erzeugt …</textarea>
+        <div class="btn" data-a="copy">📋 Code kopieren</div>
+        <div class="hint">2. Füge hier seinen Antwort-Code ein:</div>
+        <textarea id="lanIn" placeholder="Antwort-Code hier einfügen"></textarea>
+        <div class="btn" data-a="paste">📥 Einfügen</div>
+        <div class="btn" data-a="go">🔌 Verbinden</div>
+        <div class="btn" data-a="back">Zurück</div>
+        <div class="hint" id="lanMsg"></div>`
+      : `<h1>🔌 Spiel beitreten</h1>
+        <div class="hint">1. Füge hier den Einladungs-Code deines Bruders ein:</div>
+        <textarea id="lanIn" placeholder="Einladungs-Code hier einfügen"></textarea>
+        <div class="btn" data-a="paste">📥 Einfügen</div>
+        <div class="btn" data-a="go">✅ Antwort-Code erzeugen</div>
+        <div class="hint">2. Schick ihm diesen Antwort-Code zurück – dann startet das Duell:</div>
+        <textarea id="lanOut" readonly></textarea>
+        <div class="btn" data-a="copy">📋 Code kopieren</div>
+        <div class="btn" data-a="back">Zurück</div>
+        <div class="hint" id="lanMsg"></div>` });
+    this.show('lan');
+    const out = el.querySelector('#lanOut'), inp = el.querySelector('#lanIn'), msg = el.querySelector('#lanMsg');
+    const say = (t) => { msg.textContent = t; };
+    if (typeof RTCPeerConnection !== 'function') say('Dieser Browser kann kein LAN-Duell (WebRTC fehlt).');
+    else if (host) g.net.host().then((c) => { out.value = c; say('Code bereit. Kopieren und dem Bruder schicken.'); }).catch((e) => say('Fehler: ' + e.message));
+    const btns = [...el.querySelectorAll('.btn')];
+    this.nav = new NavList(btns, async (i) => {
+      const a = btns[i].dataset.a;
+      try {
+        if (a === 'back') { g.menuBack && g.menuBack(); }
+        else if (a === 'copy') { out.select(); try { await navigator.clipboard.writeText(out.value); } catch (e) { document.execCommand('copy'); } say('Kopiert! ✅'); }
+        else if (a === 'paste') { try { inp.value = await navigator.clipboard.readText(); say('Eingefügt.'); } catch (e) { inp.focus(); say('Bitte mit Cmd/Strg+V einfügen.'); } }
+        else if (a === 'go') {
+          if (!inp.value.trim()) { say('Zuerst den Code einfügen.'); return; }
+          if (host) { await g.net.accept(inp.value); say('Verbinde … (beide Geräte im selben WLAN?)'); }
+          else { say('Erzeuge Antwort-Code …'); out.value = await g.net.join(inp.value); say('Antwort-Code bereit. Kopieren und zurückschicken – das Duell startet, sobald er ihn einfügt.'); }
+        }
+      } catch (e) { say('Fehler: ' + e.message); }
     });
   }
 
