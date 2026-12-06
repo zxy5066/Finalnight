@@ -70,7 +70,8 @@ export class UI {
       <div class="logo">FINALNIGHT</div>
       <div class="subtitle">Ein Steinschleuder-Abenteuer in der Altstadt</div>
       <div class="press">Drücke <b>A</b> / <b>Enter</b> / Klick</div>
-      <div class="hint" id="padinfo"></div>`,
+      <div class="hint" id="padinfo"></div>
+      <div class="hint" style="font-size:12px;opacity:.7">Stadtplan Basel: © OpenStreetMap-Mitwirkende (ODbL)</div>`,
     });
     this.show('title');
     this.screens.title.addEventListener('click', () => this.game.onTitleConfirm());

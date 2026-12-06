@@ -188,7 +188,16 @@ class Game {
     const start = nearest(def.start[0], def.start[1]);
     start.y = W.collision.groundAt(start.x, start.z, 5, 6).h;
     const rc = def.region.c;
-    const syaw = Math.atan2(-(rc[0] - start.x), -(rc[1] - start.z));
+    // Startblick: möglichst freie Richtung (Gasse), bevorzugt Richtung Schauplatz
+    const toC = Math.atan2(-(rc[0] - start.x), -(rc[1] - start.z));
+    let syaw = toC, bestScore = -Infinity;
+    for (let k = 0; k < 24; k++) {
+      const yaw = toC + (k / 24) * Math.PI * 2;
+      const fx = -Math.sin(yaw), fz = -Math.cos(yaw);
+      const free = W.collision.segmentFree(start.x, start.y + 1.6, start.z, start.x + fx * 40, start.y + 1.6, start.z + fz * 40, 20);
+      const score = free * 40 + Math.cos(yaw - toC) * 8;
+      if (score > bestScore) { bestScore = score; syaw = yaw; }
+    }
     this.player.maxHearts = 6 + this.save.extraHearts;
     this.player.reset(start, syaw + Math.PI);
     this.player.model.visible = true;

@@ -65,6 +65,17 @@ def simplify(pts, tol):
     return rec(0, len(pts) - 1)
 
 
+def simplify_ring(ring, tol):
+    """Geschlossener Ring (ohne Wiederholung des Startpunkts): am weitesten entfernten Punkt teilen."""
+    if len(ring) < 4:
+        return ring
+    x0, z0 = ring[0]
+    k = max(range(len(ring)), key=lambda i: (ring[i][0] - x0) ** 2 + (ring[i][1] - z0) ** 2)
+    a = simplify(ring[:k + 1], tol)
+    b = simplify(ring[k:] + [ring[0]], tol)
+    return a[:-1] + b[:-1]
+
+
 def area(poly):
     s = 0.0
     for i in range(len(poly)):
@@ -137,7 +148,7 @@ def convert(data):
         if typ == 'way' and 'geometry' in el:
             pts = ring_from(el['geometry'])
             if 'building' in t and len(pts) >= 3:
-                poly = simplify(pts + [pts[0]], 0.35)[:-1]
+                poly = simplify_ring(pts, 0.35)
                 if len(poly) < 3: continue
                 a = abs(area(poly))
                 if a < 6: continue
@@ -163,9 +174,14 @@ def convert(data):
                 if t.get('name'): rec.append(t['name'])
                 out['roads'].append(rec)
             elif t.get('natural') == 'water' or t.get('waterway') == 'riverbank':
-                water_ways.append(pts)
+                if len(pts) >= 3 and abs(area(pts)) < 400:   # Brunnenbecken, Teiche
+                    cx = sum(p[0] for p in pts) / len(pts); cz = sum(p[1] for p in pts) / len(pts)
+                    if 'brunnen' in t.get('name', '').lower() or t.get('water') in ('fountain', 'drinking_fountain', None):
+                        out['fountains'].append([round(cx, 1), round(cz, 1)])
+                else:
+                    water_ways.append(pts)
             elif t.get('leisure') or t.get('landuse'):
-                poly = simplify(pts + [pts[0]], 1.0)[:-1]
+                poly = simplify_ring(pts, 1.0)
                 if len(poly) >= 3 and abs(area(poly)) > 50:
                     out['green'].append([round(v, 1) for p in poly for v in p])
             elif t.get('railway') == 'tram':
@@ -183,7 +199,7 @@ def convert(data):
             elif 'building' in t:
                 for r in rings:
                     r = r[:-1] if r[0] == r[-1] else r
-                    poly = simplify(r + [r[0]], 0.35)[:-1]
+                    poly = simplify_ring(r, 0.35)
                     if len(poly) < 3: continue
                     a = abs(area(poly))
                     if area(poly) < 0: poly = poly[::-1]
@@ -193,7 +209,7 @@ def convert(data):
                     if t.get('name'): rec.append(t['name'])
                     out['buildings'].append(rec)
     for pts in water_ways:
-        poly = simplify(pts + [pts[0]], 1.0)[:-1]
+        poly = simplify_ring(pts, 1.0)
         if len(poly) >= 3 and abs(area(poly)) > 30:
             if area(poly) < 0: poly = poly[::-1]
             out['water'].append([round(v, 1) for p in poly for v in p])
@@ -203,9 +219,33 @@ def convert(data):
     return out
 
 
+def from_api_tiles(files):
+    """OSM-API-Kacheln (map.json) zusammenführen und ins Overpass-Format 'out geom' bringen."""
+    nodes, ways, rels = {}, {}, {}
+    for fn in files:
+        for el in json.load(open(fn))['elements']:
+            {'node': nodes, 'way': ways, 'relation': rels}[el['type']][el['id']] = el
+    geom = lambda w: [{'lat': nodes[n]['lat'], 'lon': nodes[n]['lon']} for n in w['nodes'] if n in nodes]
+    els = [n for n in nodes.values() if n.get('tags')]
+    for w in ways.values():
+        e = dict(w); e['geometry'] = geom(w)
+        if len(e['geometry']) >= 2: els.append(e)
+    for r in rels.values():
+        t = r.get('tags', {})
+        if 'building' not in t and t.get('natural') != 'water': continue
+        mem = []
+        for m in r['members']:
+            if m['type'] == 'way' and m['ref'] in ways:
+                mem.append({'role': m.get('role', ''), 'geometry': geom(ways[m['ref']])})
+        e = dict(r); e['members'] = mem; els.append(e)
+    return {'elements': els}
+
+
 def main():
     here = os.path.dirname(os.path.abspath(__file__))
-    if len(sys.argv) > 1:
+    if len(sys.argv) > 2 or (len(sys.argv) == 2 and 'tile_' in sys.argv[1]):
+        data = from_api_tiles(sys.argv[1:])
+    elif len(sys.argv) > 1:
         data = json.load(open(sys.argv[1]))
     else:
         req = urllib.request.Request('https://overpass-api.de/api/interpreter',
