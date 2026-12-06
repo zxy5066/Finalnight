@@ -428,7 +428,7 @@ class Game {
     if (alive && !P.balloon && (this.weapon === 'blitz' || this.weapon === 'pistols') && inp.fire) {
       const iv = this.weapon === 'blitz' ? BLITZ_CD : PISTOL_CD;
       let n = 0;
-      while (this.energyCd <= 0 && n < 4) { this.shootEnergy(this.weapon); this.energyCd += iv; n++; }
+      while (this.energyCd <= 0 && n < 12) { this.shootEnergy(this.weapon); this.energyCd += iv; n++; }
       if (this.energyCd < 0) this.energyCd = 0;
     }
     this.swordCd = (this.swordCd || 0) - dt;
