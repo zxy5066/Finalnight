@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { makeWichtel, makeDinghy, makeBlimp } from './models.js';
+import { makeWichtel, makeSoldier, makeDinghy, makeBlimp } from './models.js';
 import { WATER_Y, currentAt, terrainHeight } from './world.js';
 import { G_PROJ } from './projectiles.js';
 import { lerpAngle } from './player.js';
@@ -7,9 +7,9 @@ import { lerpAngle } from './player.js';
 // Nahkampf: Ausholzeit (Zeit zum Ausweichen) und Pause zwischen Schlägen
 const MELEE_WIND = 0.55, MELEE_CD = 1.4;
 
-const ARMOR = ['#ffd166', '#06d6a0', '#ef476f', '#118ab2', '#ff9f1c', '#c77dff', '#70e000', '#ff70a6'];
-const HATS = ['#e63946', '#2a9d8f', '#f4a261', '#264653', '#8338ec', '#fb5607'];
-const CLOTH = ['#5c7cfa', '#2b9348', '#9d4edd', '#e76f51', '#457b9d'];
+const ARMOR = ['#c9b26b', '#d98c3a', '#b84a3a', '#8a9a5b', '#d9c48a', '#a3763d', '#9b5d8a', '#c2563d'];
+const HATS = ['#56603a', '#6b5d3f', '#4a5560', '#5e4b3a', '#3f4a3a'];
+const CLOTH = ['#5d6b3f', '#7a6a48', '#55606b', '#6b5440', '#4b5a48'];
 
 // Grundtypen. Herzen/Schaden kommen aus dem Level (scaling).
 export const TYPES = {
@@ -93,10 +93,11 @@ export class Enemy {
     } else {
       chambers = [{ pos: [0, 0.82, 0], r: 0.6, hp: baseHearts, color: ARMOR[(r() * ARMOR.length) | 0] }];
     }
-    this.root = makeWichtel({
+    this.root = makeSoldier({
       chambers,
-      hat: this.isBoss ? '#ffd23f' : HATS[(r() * HATS.length) | 0],
-      cloth: this.isBoss ? '#3a0ca3' : CLOTH[(r() * CLOTH.length) | 0],
+      helmet: this.isBoss ? '#b8962e' : HATS[(r() * HATS.length) | 0],
+      cloth: this.isBoss ? '#6b1f2a' : CLOTH[(r() * CLOTH.length) | 0],
+      plume: this.isBoss ? '#e63946' : null,
     });
     this.scale = this.cfg.scale * (opts.scale || 1);
     this.root.scale.setScalar(this.scale);

@@ -1,18 +1,18 @@
-// 50 Levels, erzeugt aus 8 Schauplätzen. Jede Runde (8 Levels) wird schwieriger.
-export const LEVEL_COUNT = 50;
+// 10000 Levels, erzeugt aus 8 Schauplätzen. Jede Runde (8 Levels) wird schwieriger.
+export const LEVEL_COUNT = 10000;
 
 const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII'];
 
 // Schauplätze der Zufallswelt. Die Koordinaten kommen aus dem Weltgenerator (setAnchors),
 // beim Levelstart auf den nächsten Weg gesetzt.
 const THEMES = [
-  { name: 'Dorfplatz', boss: 'Dorfvogt Ruedi', intro: 'Die Wichtel haben das grösste Dorf besetzt. Lass ihre Gummi-Rüstungen platzen!', spots: ['street', 'street', 'square'] },
+  { name: 'Dorfplatz', boss: 'Dorfvogt Ruedi', intro: 'Die Soldaten haben das grösste Dorf besetzt. Lass ihre Gummi-Rüstungen platzen!', spots: ['street', 'street', 'square'] },
   { name: 'Alte Brücke', boss: 'Brückenwart Bänz', intro: 'Auf der alten Steinbrücke wird es eng. Fällst du in den Fluss – schwimmen geht!', spots: ['bridge', 'bank', 'street'], bridge: true },
   { name: 'Über den Dächern', boss: 'Dachdecker Dario', intro: 'Späher auf den Dächern! Spring auf die Sprungpilze, um nach oben zu kommen.', spots: ['roof', 'roof', 'street'], forceSpaeher: 3 },
-  { name: 'Wachturm', boss: 'Turmwächter Toni', intro: 'Rund um den alten Wachturm hat sich eine Wichtel-Armee verschanzt.', spots: ['street', 'roof', 'street'] },
-  { name: 'Flussufer', boss: 'Kapitänin Käthi', intro: 'Am Flussufer wimmelt es von Wichteln. Schnapp dir den Ballon mit Bordgeschütz!', spots: ['bank', 'street', 'bridge'], balloon: true },
-  { name: 'Ruinenfeld', boss: 'Steinriese Max', intro: 'Zwischen den alten Ruinen lauert der Steinriese mit seinen Wichteln.', spots: ['street', 'street', 'roof'] },
-  { name: 'Waldlichtung', boss: 'Pilzkönigin Fritzi', intro: 'Tief im Wald tanzen die Wichtel um die Sprungpilze. Der Ballon hilft!', spots: ['street', 'street', 'roof'], balloon: true },
+  { name: 'Wachturm', boss: 'Turmwächter Toni', intro: 'Rund um den alten Wachturm hat sich eine Soldaten-Armee verschanzt.', spots: ['street', 'roof', 'street'] },
+  { name: 'Flussufer', boss: 'Kapitänin Käthi', intro: 'Am Flussufer wimmelt es von Soldaten. Schnapp dir den Ballon mit Bordgeschütz!', spots: ['bank', 'street', 'bridge'], balloon: true },
+  { name: 'Ruinenfeld', boss: 'Steinriese Max', intro: 'Zwischen den alten Ruinen lauert der Steinriese mit seinen Soldaten.', spots: ['street', 'street', 'roof'] },
+  { name: 'Waldlichtung', boss: 'Pilzkönigin Fritzi', intro: 'Tief im Wald tanzen die Soldaten um die Sprungpilze. Der Ballon hilft!', spots: ['street', 'street', 'roof'], balloon: true },
   { name: 'Festung', boss: 'Gummikönig Kuno', intro: 'Das grosse Finale in der Festung auf dem Hügel. Der König ruft ständig Verstärkung!', spots: ['street', 'square', 'roof'], minions: true, bonusChambers: 1 },
 ];
 
@@ -20,13 +20,15 @@ let ANCHORS = null;
 export function setAnchors(a) { ANCHORS = a; }
 
 // Wie stark die Gegner im Level L sind.
-export function scaling(L) {
+export function scaling(L0) {
+  // bis Level 50 linear, danach nur noch langsam (logarithmisch) schwerer
+  const L = L0 <= 50 ? L0 : 50 + 10 * Math.log2(L0 / 50);
   return {
     enemyHearts: 1 + (L - 1) / 3,                 // L1: 1 Herz, L50: 17 Herzen
-    enemyDamage: 0.5 * (1 + Math.floor((L - 1) / 5)), // L1: ½ Herz, L50: 5 Herzen
+    enemyDamage: Math.min(3, 0.5 * (1 + Math.floor((L - 1) / 5))), // L1: ½ Herz, L50: 5 Herzen
     accuracy: Math.max(0.7, 2.0 - L * 0.026),     // kleiner = genauer
     fireRate: 1 + L * 0.008,
-    speedMul: 1 + L * 0.006,
+    speedMul: Math.min(1.5, 1 + L * 0.006),
     rangeMul: 1 + L * 0.004,
   };
 }
@@ -40,11 +42,11 @@ export function levelDef(L) {
   if (L >= 3) types.push('flitzer');
   if (L >= 4) types.push('spaeher');
   if (L >= 6) types.push('dicker');
-  const chambers = Math.min(6, 3 + Math.floor((round - 1) / 2) + (th.bonusChambers || 0) + (ti === 3 || ti === 5 ? 1 : 0));
+  const chambers = Math.min(6, 3 + Math.floor(Math.min(round - 1, 10) / 2) + (th.bonusChambers || 0) + (ti === 3 || ti === 5 ? 1 : 0));
   const balloon = !!th.balloon || L % 3 === 0;
   return {
     L, theme: ti, round,
-    name: `${th.name}${round > 1 ? ' ' + ROMAN[Math.min(round, 7)] : ''}`,
+    name: `${th.name}${round > 1 ? ' ' + (round < ROMAN.length ? ROMAN[round] : round) : ''}`,
     bossName: th.boss + (round > 1 ? ` (${round}. Runde)` : ''),
     intro: th.intro,
     start: ANCHORS ? ANCHORS[ti].start : [0, 0],
@@ -56,7 +58,7 @@ export function levelDef(L) {
     forceSpaeher: th.forceSpaeher || 0,
     boss: { near: ANCHORS ? ANCHORS[ti].boss : [0, 0], bridge: !!th.bridge, minions: !!th.minions, chambers },
     balloon,
-    hearts: 2 + Math.floor(L / 10),
+    hearts: Math.min(8, 2 + Math.floor(L / 10)),
     seed: L * 7919,
   };
 }
@@ -65,7 +67,7 @@ export function levelDef(L) {
 const KEY = 'finalnight-save-v1';
 
 export function loadSave() {
-  const def = { unlocked: 1, stars: 0, sniper: false, ar: false, blitz: false, pistols: false, scythe: false, ammo: 0, stones: { eis: 0, klebe: 0, magnet: 0 }, extraHearts: 0, stonePower: 0, sniperPower: 0, best: {}, music: true, totalStars: 0 };
+  const def = { unlocked: 1, stars: 0, sniper: false, ar: false, blitz: false, pistols: false, scythe: false, ear: false, ammo: 0, stones: { eis: 0, klebe: 0, magnet: 0 }, extraHearts: 0, stonePower: 0, sniperPower: 0, best: {}, music: true, totalStars: 0 };
   try {
     const s = JSON.parse(localStorage.getItem(KEY) || '{}');
     return { ...def, ...s, stones: { ...def.stones, ...(s.stones || {}) } };
@@ -84,17 +86,17 @@ export const SHOP = [
   },
   {
     id: 'ar', name: 'AR – Schnellfeuer-Schleuder', icon: '⚡',
-    desc: 'Automatisch, 8 Schuss/s: 1 Sekunde draufhalten lässt jeden Wichtel platzen. Inkl. 100 Schuss. D-Pad ↑ / Taste 4.',
+    desc: 'Automatisch, 8 Schuss/s: 1 Sekunde draufhalten lässt die Rüstung jedes Soldaten platzen. Inkl. 100 Schuss. D-Pad ↑ / Taste 4.',
     cost: () => 1000, owned: (s) => s.ar, can: (s) => !s.ar, buy: (s) => { s.ar = true; s.ammo += 100; },
   },
   {
     id: 'blitz', name: 'Blitzkanone', icon: '🌩️',
-    desc: 'Energiegewehr: 2 Treffer pro Wichtel (Boss 10). Blitze prallen von Wänden ab und blenden Gegner 3 s. Braucht keine Munition. Taste 5.',
+    desc: 'Energiegewehr: 2 Treffer pro Soldat (Boss 10). Blitze prallen von Wänden ab und blenden Gegner 3 s. Braucht keine Munition. Taste 5.',
     cost: () => 4000, owned: (s) => s.blitz, can: (s) => !s.blitz, buy: (s) => { s.blitz = true; },
   },
   {
     id: 'pistols', name: 'Energie-Pistolen', icon: '💠',
-    desc: 'Zwei Pistolen, 100 Schuss pro Sekunde: 2 Treffer pro Wichtel (Boss 10). Schüsse prallen ab und blenden. Braucht keine Munition. Taste 6.',
+    desc: 'Zwei Pistolen, 100 Schuss pro Sekunde: 2 Treffer pro Soldat (Boss 10). Schüsse prallen ab und blenden. Braucht keine Munition. Taste 6.',
     cost: () => 7000, owned: (s) => s.pistols, can: (s) => !s.pistols, buy: (s) => { s.pistols = true; },
   },
   {
@@ -109,12 +111,12 @@ export const SHOP = [
   },
   {
     id: 'eis', name: 'Eissteine ×20', icon: '🧊',
-    desc: 'Friert getroffene Wichtel 2 s ein (Bosse 1 s): keine Bewegung, kein Wurf.',
+    desc: 'Friert getroffene Soldaten 2 s ein (Bosse 1 s): keine Bewegung, kein Wurf.',
     cost: () => 40, level: (s) => `Vorrat ${s.stones.eis}`, can: () => true, buy: (s) => { s.stones.eis += 20; },
   },
   {
     id: 'klebe', name: 'Klebesteine ×20', icon: '🍯',
-    desc: 'Harz klebt: Wichtel laufen und werfen 6 s lang nur halb so schnell.',
+    desc: 'Harz klebt: Soldaten laufen und werfen 6 s lang nur halb so schnell.',
     cost: () => 30, level: (s) => `Vorrat ${s.stones.klebe}`, can: () => true, buy: (s) => { s.stones.klebe += 20; },
   },
   {
@@ -129,9 +131,14 @@ export const SHOP = [
   },
   {
     id: 'stone', name: 'Level-2-Steine', icon: '🪨',
-    desc: 'Wichtel platzen nach 1 statt 2 Schüssen, Bosse nach 5 statt 10 (gilt auch für Eis-, Klebe-, Magnetsteine).',
+    desc: 'Soldaten platzen nach 1 statt 2 Schüssen, Bosse nach 5 statt 10 (gilt auch für Eis-, Klebe-, Magnetsteine).',
     cost: () => 100, owned: (s) => s.stonePower > 0, can: (s) => s.stonePower === 0, buy: (s) => { s.stonePower = 1; },
-  },
+  },,
+  {
+    id: 'ear', name: 'Energie-AR „Hypersniper“', icon: '✴️',
+    desc: 'Das stärkste Gewehr: Energie-Dauerfeuer (12/s), jeder Treffer schaltet einen Soldaten aus (1 Schuss), Bosse 5 Schüsse. Zielfernrohr mit Rechtsklick/LT. Braucht keine Munition. Taste 8.',
+    cost: () => 10000, owned: (s) => s.ear, can: (s) => !s.ear, buy: (s) => { s.ear = true; },
+  }
 ];
 
 export function stoneDamage(s) { return 1 + 0.5 * s.stonePower; }

@@ -98,28 +98,39 @@ export class UI {
     this.nav = new NavList([...el.querySelectorAll('.btn')], (i) => this.game.menuAction(items[i][0]));
   }
 
-  levelSelect() {
+  levelSelect(page = null) {
     const s = this.game.save;
-    let html = '';
-    for (let L = 1; L <= LEVEL_COUNT; L++) {
+    const PER = 50, pages = Math.ceil(LEVEL_COUNT / PER);
+    if (page === null) page = Math.floor((Math.min(s.unlocked, LEVEL_COUNT) - 1) / PER);
+    page = Math.max(0, Math.min(pages - 1, page));
+    const first = page * PER + 1, last = Math.min(LEVEL_COUNT, first + PER - 1);
+    let html = `<div class="lv pg" data-pg="${page - 1}">◀<small>zurück</small></div>`;
+    for (let L = first; L <= last; L++) {
       const locked = L > s.unlocked;
       const done = s.best[L] !== undefined;
       html += `<div class="lv ${locked ? 'locked' : ''} ${done ? 'done' : ''}">${locked ? '🔒' : L}<small>${locked ? '' : levelDef(L).name.split(' ')[0]}</small></div>`;
     }
-    const el = this.screen('levels', { cls: 'menu', body: `<h1>Levelauswahl</h1><div class="grid">${html}</div><div class="hint" id="lvinfo"></div><div class="hint">B = Zurück</div>` });
+    html += `<div class="lv pg" data-pg="${page + 1}">▶<small>weiter</small></div>`;
+    const el = this.screen('levels', { cls: 'menu', body: `<h1>Levelauswahl</h1><div class="hint">Level ${first}–${last} von ${LEVEL_COUNT} · Seite ${page + 1}/${pages}</div><div class="grid">${html}</div><div class="hint" id="lvinfo"></div><div class="hint">B = Zurück</div>` });
     this.show('levels');
     const info = el.querySelector('#lvinfo');
-    this.nav = new NavList([...el.querySelectorAll('.lv')], (i) => {
-      if (i + 1 <= s.unlocked) this.game.startLevel(i + 1);
+    const tiles = [...el.querySelectorAll('.lv')];
+    this.nav = new NavList(tiles, (i) => {
+      const pg = tiles[i].dataset.pg;
+      if (pg !== undefined) { this.levelSelect(+pg); return; }
+      const L = first + i - 1;
+      if (L <= s.unlocked) this.game.startLevel(L);
     }, 10);
     const origRender = this.nav.render.bind(this.nav);
     this.nav.render = () => {
       origRender();
-      const L = this.nav.i + 1;
+      const t = tiles[this.nav.i];
+      if (t.dataset.pg !== undefined) { info.innerHTML = t.dataset.pg < page ? 'Vorherige 50 Level' : 'Nächste 50 Level'; return; }
+      const L = first + this.nav.i - 1;
       const d = levelDef(L);
       info.innerHTML = L <= s.unlocked ? `<b>Level ${L}: ${d.name}</b> – Boss: ${d.bossName}${s.best[L] !== undefined ? ` · Bestzeit ${fmtTime(s.best[L])}` : ''}` : 'Noch gesperrt';
     };
-    this.nav.i = Math.min(s.unlocked, LEVEL_COUNT) - 1;
+    this.nav.i = Math.max(1, Math.min(PER, Math.min(s.unlocked, LEVEL_COUNT) - first + 1));
     this.nav.render();
   }
 
@@ -168,7 +179,7 @@ export class UI {
         <span>Schwert: Hieb (5 · Boss 10)</span><span>RT</span><span>Linke Maustaste</span>
         <span>Schleuder: Schuss (gerade)</span><span>RT</span><span>Linke Maustaste</span>
         <span>Zielfernrohr (Schleuder / Sniper) · Sense-Boost</span><span>LT</span><span>Rechte Maustaste</span>
-        <span>Waffe wechseln</span><span>D-Pad ↑</span><span>1 Schwert · 2 Schleuder · 3 Sniper · 4 AR · 5 Blitz · 6 Pistolen · 7 Sense · Tab · Mausrad</span>
+        <span>Waffe wechseln</span><span>D-Pad ↑</span><span>1 Schwert · 2 Schleuder · 3 Sniper · 4 AR · 5 Blitz · 6 Pistolen · 7 Sense · 8 Energie-AR · Tab · Mausrad</span>
         <span>Steinrad (Steinsorte)</span><span>D-Pad ↓ halten + rechter Stick</span><span>V halten + Pfeile/Maus</span>
         <span>Ballon ein-/aussteigen</span><span>Y</span><span>F</span>
         <span>Ballon: Bordgeschütz</span><span>RT halten</span><span>Linke Maustaste</span>
@@ -278,7 +289,7 @@ export class UI {
     }
     h.lv.textContent = st.levelName;
     h.stars.textContent = `⭐ ${st.stars}`;
-    h.enemies.textContent = `Wichtel: ${st.enemiesLeft}`;
+    h.enemies.textContent = `Soldaten: ${st.enemiesLeft}`;
     h.time.textContent = fmtTime(st.time);
     h.boss.style.display = st.boss ? 'block' : 'none';
     if (st.boss) {
@@ -291,7 +302,7 @@ export class UI {
     h.cfill.style.width = `${Math.abs(c) * 50}%`;
     h.cfill.style.background = c < 0 ? '#8ecae6' : '#ffd166';
     h.clabel.textContent = c === 0 ? 'Kurve: gerade' : `Kurve: ${c < 0 ? '◀ links' : 'rechts ▶'} ${Math.round(Math.abs(c) * 100)}%`;
-    h.weapon.textContent = (st.weapon === 'scythe' ? '🌙 Boost-Sense (5 Hiebe · Boss 10 · Zielen = Boost)' : st.weapon === 'blitz' ? '🌩️ Blitzkanone (2 Treffer · Boss 10 · prallt ab · blendet)' : st.weapon === 'pistols' ? '💠 Energie-Pistolen (100/s · 2 Treffer · Boss 10)' : st.weapon === 'cannon' ? '💥 Bordgeschütz (1 Schuss · Boss 10)' : st.weapon === 'sword' ? '🗡️ Schwert (5 Hiebe · Boss 10)' : st.weapon === 'sniper' ? '🎯 Sniper (Kopf 1 · Bauch 2 · Bein 5)' : st.weapon === 'ar' ? '⚡ AR (1 s draufhalten)' : `🪃 Schleuder (Zielfernrohr · ${st.dmg > 1 ? 1 : 2} Schuss)`) + (st.ammo !== null ? ` · 📦 ${st.ammo}` : '') + (st.weapon === 'sling' ? ` · ${STONES[st.stone].icon} ${STONES[st.stone].name}${st.stoneCount !== null ? ' ×' + st.stoneCount : ''}` : '');
+    h.weapon.textContent = (st.weapon === 'ear' ? '✴️ Energie-AR (1 Schuss · Boss 5 · Zielfernrohr)' : st.weapon === 'scythe' ? '🌙 Boost-Sense (5 Hiebe · Boss 10 · Zielen = Boost)' : st.weapon === 'blitz' ? '🌩️ Blitzkanone (2 Treffer · Boss 10 · prallt ab · blendet)' : st.weapon === 'pistols' ? '💠 Energie-Pistolen (100/s · 2 Treffer · Boss 10)' : st.weapon === 'cannon' ? '💥 Bordgeschütz (1 Schuss · Boss 10)' : st.weapon === 'sword' ? '🗡️ Schwert (5 Hiebe · Boss 10)' : st.weapon === 'sniper' ? '🎯 Sniper (Kopf 1 · Bauch 2 · Bein 5)' : st.weapon === 'ar' ? '⚡ AR (1 s draufhalten)' : `🪃 Schleuder (Zielfernrohr · ${st.dmg > 1 ? 1 : 2} Schuss)`) + (st.ammo !== null ? ` · 📦 ${st.ammo}` : '') + (st.weapon === 'sling' ? ` · ${STONES[st.stone].icon} ${STONES[st.stone].name}${st.stoneCount !== null ? ' ×' + st.stoneCount : ''}` : '');
     h.cfill.parentElement.parentElement.style.display = 'none';
     h.wheel.style.display = st.wheel ? 'block' : 'none';
     if (st.wheel) {

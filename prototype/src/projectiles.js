@@ -44,6 +44,7 @@ export class Projectiles {
       blitz: new THREE.MeshBasicMaterial({ color: '#bff8ff' }),
       pistolR: new THREE.MeshBasicMaterial({ color: '#ff7be3' }),
       pistolL: new THREE.MeshBasicMaterial({ color: '#7ff0ff' }),
+      hyper: new THREE.MeshBasicMaterial({ color: '#ffd84a' }),
     };
     this.homing = null;
     this.assist = null; // (p) => Vector3 | null

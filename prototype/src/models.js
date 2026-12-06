@@ -214,6 +214,86 @@ export function makeWichtel(opts = {}) {
   return root;
 }
 
+// Soldat (Gegner oder Verbündeter): Helm, Uniform, Schaumstoff-Schlagstock, Polster-Rüstung (Luftkammern)
+export function makeSoldier(opts = {}) {
+  const root = new THREE.Group();
+  const inner = new THREE.Group();
+  root.add(inner);
+  const skin = std(opts.skin || '#e9b48f', 0.6), cloth = std(opts.cloth || '#5d6b3f', 0.85), dark = std(opts.pants || '#3d4530', 0.85),
+    boots = std('#2b2420', 0.7), helmMat = std(opts.helmet || '#56603a', 0.55), belt = std('#3a2c1e', 0.7);
+  const mkLeg = (x) => {
+    const p = pivot(x, 0.62, 0);
+    const l = new THREE.Mesh(new THREE.CapsuleGeometry(0.1, 0.34, 4, 8), dark);
+    l.position.y = -0.26;
+    const b = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.16, 0.3), boots);
+    b.position.set(0, -0.56, 0.05);
+    p.add(l, b);
+    return p;
+  };
+  const legL = mkLeg(-0.13), legR = mkLeg(0.13);
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.27, 0.62, 12), cloth);
+  body.position.y = 0.95;
+  const beltM = new THREE.Mesh(new THREE.CylinderGeometry(0.275, 0.275, 0.08, 12), belt);
+  beltM.position.y = 0.68;
+  const mkArm = (x) => {
+    const p = pivot(x, 1.2, 0);
+    const a = new THREE.Mesh(new THREE.CapsuleGeometry(0.075, 0.36, 4, 8), cloth);
+    a.position.y = -0.24;
+    const h = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 6), std('#3a3a32', 0.8));
+    h.position.y = -0.48;
+    p.add(a, h);
+    return p;
+  };
+  const armL = mkArm(-0.36), armR = mkArm(0.36);
+  armL.rotation.z = -0.35; armR.rotation.z = 0.35;
+  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.09, 0.12, 8), skin);
+  neck.position.y = 1.31;
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.21, 16, 12), skin);
+  head.scale.set(1, 1.08, 1);
+  head.position.y = 1.5;
+  const eyeMat = new THREE.MeshBasicMaterial({ color: '#1d1d1d' });
+  const eL = new THREE.Mesh(new THREE.SphereGeometry(0.03, 8, 6), eyeMat), eR = eL.clone();
+  eL.position.set(-0.075, 1.53, 0.19); eR.position.set(0.075, 1.53, 0.19);
+  const brow = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.025, 0.02), std('#3a2a1e'));
+  brow.position.set(0, 1.585, 0.2);
+  // Helm mit Krempe
+  const hat = new THREE.Group();
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(0.25, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), helmMat);
+  const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.035, 18), helmMat);
+  hat.add(dome, rim);
+  hat.position.y = 1.6;
+  if (opts.plume) {
+    const pl = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.35, 8), std(opts.plume, 0.6));
+    pl.position.y = 0.38; hat.add(pl);
+  }
+  // Schaumstoff-Schlagstock für den Nahkampf
+  const club = new THREE.Group();
+  const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.3, 8), std('#2f2f2f', 0.8));
+  const foam = new THREE.Mesh(new THREE.CapsuleGeometry(0.08, 0.45, 4, 10), std(opts.foam || '#ff7b3a', 0.7));
+  foam.position.y = -0.36;
+  club.add(stick, foam);
+  club.position.set(0, -0.56, 0.12);
+  club.rotation.x = 1.25;
+  armR.add(club);
+  inner.add(legL, legR, body, beltM, armL, armR, neck, head, eL, eR, brow, hat);
+
+  // Polster-Rüstung (Luftkammern) – platzt bei Treffern
+  const chambers = (opts.chambers || []).map((c) => {
+    const mat = new THREE.MeshStandardMaterial({ color: c.color || '#c9b26b', roughness: 0.3 });
+    const m = new THREE.Mesh(new THREE.SphereGeometry(c.r * 0.92, 20, 14), mat);
+    m.position.set(c.pos[0], c.pos[1] + 0.15, c.pos[2]);
+    m.scale.set(1, 0.95, 0.85);
+    const stripe = new THREE.Mesh(new THREE.TorusGeometry(c.r * 0.9, c.r * 0.08, 6, 24), std('#2b2b2b', 0.5));
+    stripe.rotation.x = Math.PI / 2;
+    m.add(stripe);
+    inner.add(m);
+    return { mesh: m, mat, local: new THREE.Vector3(c.pos[0], c.pos[1] + 0.15, c.pos[2]), r: c.r, hp: c.hp || 1, maxHp: c.hp || 1, alive: true, wobble: 0 };
+  });
+  root.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+  root.userData = { inner, legL, legR, armL, armR, hat, chambers, flashMats: chambers.map((c) => c.mat) };
+  return root;
+}
+
 // Gummiboot (für Fluss-Boss)
 export function makeDinghy(color = '#ffbe0b') {
   const g = new THREE.Group();
@@ -261,6 +341,28 @@ export function makeBlimp() {
 // Steinschleuder: Holzgabel + Gummiband (Linie) + Lederschlaufe.
 // Energiewaffen (eigenes Design): Lauf entlang +z, im Arm um x gedreht, damit er in Armrichtung zeigt
 function glowMat(c, k = 1) { return new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: k, roughness: 0.3 }); }
+// Energie-AR im Hypersniper-Look: langer Lauf, grosses Zielfernrohr, goldene Leuchtlinien
+export function makeHyperRifle() {
+  const g = new THREE.Group();
+  const shell = new THREE.MeshStandardMaterial({ color: '#1c1f2b', metalness: 0.6, roughness: 0.3 });
+  const gold = new THREE.MeshStandardMaterial({ color: '#ffcf4a', emissive: '#ffb000', emissiveIntensity: 1.4 });
+  const glow = new THREE.MeshStandardMaterial({ color: '#ff7bf2', emissive: '#ff2fd8', emissiveIntensity: 1.8 });
+  const body = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.16, 0.62), shell); body.position.z = 0.12;
+  const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.045, 1.0, 10), shell); barrel.rotation.x = Math.PI / 2; barrel.position.set(0, 0.02, 0.9);
+  const muzzle = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.05, 0.12, 10), gold); muzzle.rotation.x = Math.PI / 2; muzzle.position.set(0, 0.02, 1.42);
+  const rings = [0.55, 0.75, 0.95].map((z) => { const r = new THREE.Mesh(new THREE.TorusGeometry(0.055, 0.014, 6, 16), glow); r.position.set(0, 0.02, z); return r; });
+  const scope = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.42, 12), shell); scope.rotation.x = Math.PI / 2; scope.position.set(0, 0.15, 0.12);
+  const lens = new THREE.Mesh(new THREE.CircleGeometry(0.048, 14), glow); lens.position.set(0, 0.15, 0.335);
+  const lineL = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.02, 0.55), gold); lineL.position.set(-0.058, 0, 0.12);
+  const lineR = lineL.clone(); lineR.position.x = 0.058;
+  const stock = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.14, 0.3), shell); stock.position.set(0, -0.03, -0.32);
+  const grip = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.17, 0.09), shell); grip.position.set(0, -0.14, -0.02); grip.rotation.x = -0.25;
+  const mag = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.16, 0.1), glow); mag.position.set(0, -0.13, 0.2);
+  g.add(body, barrel, muzzle, ...rings, scope, lens, lineL, lineR, stock, grip, mag);
+  g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+  return g;
+}
+
 export function makeEnergyRifle() {
   const g = new THREE.Group();
   const shell = new THREE.MeshStandardMaterial({ color: '#e9eef5', metalness: 0.4, roughness: 0.25 });

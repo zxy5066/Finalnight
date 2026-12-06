@@ -73,7 +73,10 @@ export class Audio {
   // Energieschuss: Blitzkanone (tief, knisternd) oder Pistolen (hell, sehr kurz)
   zap(kind) {
     if (!this.ctx) return;
-    if (kind === 'blitz') {
+    if (kind === 'ear') {
+      this.tone(900, 0.09, 'sawtooth', 0.16, 2400);
+      this.noiseBurst(0.06, 0.12, 6000);
+    } else if (kind === 'blitz') {
       this.tone(1400, 0.16, 'sawtooth', 0.22, 120);
       this.tone(2600, 0.08, 'square', 0.08, 400);
       this.noiseBurst(0.12, 0.18, 5000);
