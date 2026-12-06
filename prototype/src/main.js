@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import { Input } from './input.js';
 import { Audio } from './audio.js';
 import { World } from './world.js';
-import BASEL from './basel-data.json';
+import { generateWorld } from './fantasy.js';
+import { toonify, addOutlines } from './toon.js';
 import { Particles } from './particles.js';
 import { Projectiles, AimPreview, MIN_SPEED, MAX_SPEED, G_PROJ } from './projectiles.js';
 import { Player, SWING_T } from './player.js';
@@ -12,7 +13,7 @@ import { FollowCamera } from './camera.js';
 import { UI } from './ui.js';
 import { makeHeart } from './models.js';
 import { STONES, STONE_ORDER, FREEZE_T, FREEZE_BOSS_T, STICKY_T, MAGNET_RANGE } from './stones.js';
-import { LEVEL_COUNT, levelDef, scaling, loadSave, storeSave, stoneDamage, LEVEL_CLEAR_STARS } from './levels.js';
+import { setAnchors, LEVEL_COUNT, levelDef, scaling, loadSave, storeSave, stoneDamage, LEVEL_CLEAR_STARS } from './levels.js';
 
 const SNIPER_SPEED = 140, SNIPER_GRAV = 2.5, SNIPER_CD = 1.1;
 const SNIPER_ZONE = { head: 1, body: 0.5, legs: 0.2 };
@@ -57,8 +58,12 @@ class Game {
     this.input = new Input(canvas);
     this.audio = new Audio();
     this.audio.musicOn = this.save.music;
-    // Probedaten (synthetic) -> noch das alte Bern-Modell verwenden
-    this.world = new World(this.scene, BASEL.synthetic ? null : BASEL);
+    // Zufallswelt: bei jedem Start eine neue (?seed=123 für eine bestimmte)
+    const qs = new URLSearchParams(location.search).get('seed');
+    this.worldSeed = qs ? (+qs >>> 0) : ((Math.random() * 1e9) >>> 0);
+    const wdata = generateWorld(this.worldSeed);
+    setAnchors(wdata.anchors);
+    this.world = new World(this.scene, wdata);
     this.particles = new Particles(this.scene);
     this.projectiles = new Projectiles(this.scene, this.world, this.particles, this.audio);
     this.preview = new AimPreview(this.scene);
@@ -922,6 +927,15 @@ class Game {
           m.position.y = 0.55 - Math.sin(w * 25) * w * 0.25;
         }
       }
+    }
+    // Cel-Shading: neue Objekte regelmässig umstellen, Figuren bekommen Umrisse
+    this.toonT = (this.toonT || 0) - 1;
+    if (this.toonT <= 0) {
+      this.toonT = 20;
+      toonify(this.scene);
+      addOutlines(this.player.model);
+      for (const e of this.enemies) if (e.root) addOutlines(e.root);
+      for (const b of this.balloons) if (b.group) addOutlines(b.group);
     }
     this.renderer.render(this.scene, this.camera);
   }

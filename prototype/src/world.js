@@ -3,6 +3,7 @@ import { GeoBuilder } from './geobuilder.js';
 import { Collision, Collider } from './collision.js';
 import * as TX from './textures.js';
 import { BaselMap, buildBasel, baselCurrent } from './basel.js';
+import { buildFantasy } from './fantasyworld.js';
 
 // Aktive Karte: Basel (echte OSM-Daten) oder das alte Bern-Modell
 let MAP = null;
@@ -40,6 +41,7 @@ export function terrainHeight(x, z) {
 
 // Strömung der Aare (für Schwimmen / treibende Gegner)
 export function currentAt(x, z) {
+  if (MAP && MAP.terrain) return [2, 0];
   if (MAP) return baselCurrent(x, z);
   if (x <= LOOP_X) return z > 0 ? [2, 0] : [-2, 0];
   const dx = x - LOOP_X, dz = z, l = Math.hypot(dx, dz) || 1;
@@ -78,10 +80,12 @@ export class World {
     };
     this.b = { facade: new GeoBuilder(), shop: new GeoBuilder(), roof: new GeoBuilder(), stone: new GeoBuilder() };
 
+    this.fantasy = !!(data && data.style === 'fantasy');
     this.buildSky();
     if (MAP) {
       this.buildWater();
-      buildBasel(this, data, MAP);
+      if (this.fantasy) buildFantasy(this, data, MAP);
+      else buildBasel(this, data, MAP);
     } else {
       this.buildTerrain();
       this.buildTown();
@@ -98,12 +102,13 @@ export class World {
   // ---------------- Himmel, Licht, Berge, Wolken ----------------
   buildSky() {
     const s = this.scene;
-    s.background = new THREE.Color('#8fd0ff');
-    s.fog = new THREE.Fog('#bfe3ff', 260, 1100);
+    const F = this.fantasy;
+    s.background = new THREE.Color(F ? '#9fd4fa' : '#8fd0ff');
+    s.fog = F ? new THREE.Fog('#d3ecf8', 170, 950) : new THREE.Fog('#bfe3ff', 260, 1100);
     const skyGeo = new THREE.SphereGeometry(2000, 32, 16);
     const skyMat = new THREE.ShaderMaterial({
       side: THREE.BackSide, depthWrite: false, fog: false,
-      uniforms: { top: { value: new THREE.Color('#2f8cff') }, bottom: { value: new THREE.Color('#d9f0ff') } },
+      uniforms: { top: { value: new THREE.Color(F ? '#3d8ee8' : '#2f8cff') }, bottom: { value: new THREE.Color(F ? '#eef8ff' : '#d9f0ff') } },
       vertexShader: 'varying vec3 vP; void main(){ vP = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
       fragmentShader: 'uniform vec3 top; uniform vec3 bottom; varying vec3 vP; void main(){ float h = clamp(vP.y*1.6,0.0,1.0); gl_FragColor = vec4(mix(bottom, top, pow(h,0.7)),1.0); }',
     });
@@ -111,9 +116,9 @@ export class World {
     this.sky.renderOrder = -10;
     s.add(this.sky);
 
-    const hemi = new THREE.HemisphereLight('#dff1ff', '#9a8f6a', 1.25);
+    const hemi = F ? new THREE.HemisphereLight('#eef7ff', '#8fb06a', 1.5) : new THREE.HemisphereLight('#dff1ff', '#9a8f6a', 1.25);
     s.add(hemi);
-    const sun = new THREE.DirectionalLight('#fff4dc', 2.4);
+    const sun = new THREE.DirectionalLight(F ? '#fff0d4' : '#fff4dc', F ? 2.2 : 2.4);
     sun.position.set(-120, 220, 140);
     sun.castShadow = true;
     sun.shadow.mapSize.set(2048, 2048);
@@ -146,7 +151,7 @@ export class World {
       const p0 = [Math.sin(a0) * R, -20, Math.cos(a0) * R];
       const p1 = [Math.sin(a1) * R, -20, Math.cos(a1) * R];
       const q0 = [p0[0], h0, p0[2]], q1 = [p1[0], h1, p1[2]];
-      mg.setColor('#7c93b8');
+      mg.setColor(F ? '#8d9cd0' : '#7c93b8');
       mg.quad(p0, p1, [p1[0], Math.min(h0, h1) * 0.55, p1[2]], [p0[0], Math.min(h0, h1) * 0.55, p0[2]]);
       mg.setColor('#f4f8ff');
       mg.quad([p0[0], Math.min(h0, h1) * 0.55, p0[2]], [p1[0], Math.min(h0, h1) * 0.55, p1[2]], q1, q0);
@@ -234,6 +239,8 @@ export class World {
     const wu = wgeo.attributes.uv;
     for (let i = 0; i < wu.count; i++) wu.setXY(i, wu.getX(i) * W / 14, wu.getY(i) * D / 14);
     const water = new THREE.Mesh(wgeo, new THREE.MeshPhongMaterial({ color: '#3cc3c9', map: wt, transparent: true, opacity: 0.88, shininess: 90, specular: '#ffffff' }));
+    water.material.userData.noToon = true;
+    if (this.fantasy) { water.material.color.set('#4cc6dc'); water.material.opacity = 0.82; }
     water.position.y = WATER_Y;
     this.scene.add(water);
   }
@@ -260,6 +267,8 @@ export class World {
     const wu = wgeo.attributes.uv;
     for (let i = 0; i < wu.count; i++) wu.setXY(i, wu.getX(i) * W / 14, wu.getY(i) * W / 14);
     const water = new THREE.Mesh(wgeo, new THREE.MeshPhongMaterial({ color: '#3fa7b5', map: wt, transparent: true, opacity: 0.9, shininess: 90, specular: '#ffffff' }));
+    water.material.userData.noToon = true;
+    if (this.fantasy) { water.material.color.set('#4cc6dc'); water.material.opacity = 0.82; }
     water.position.y = WATER_Y;
     this.scene.add(water);
   }
@@ -769,6 +778,7 @@ export class World {
     this.sun.position.copy(focus).add(this.sunOffset);
     this.sun.target.position.copy(focus);
     this.sky.position.copy(focus);
+    if (this.grassField) this.grassField.update(focus, time);
   }
 
   isInWater(x, y, z) {

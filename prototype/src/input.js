@@ -122,7 +122,7 @@ export class Input {
     s.confirm = kp.has('Enter') || kp.has('Space');
     s.back = kp.has('Escape') || kp.has('Backspace');
     s.toggleMusic = kp.has('KeyM');
-    s.weaponSwitch = kp.has('Tab');
+    s.weaponSwitch = kp.has('Tab') || (this.pointerLocked && this.mouseWheel !== 0);
     s.weapon1 = kp.has('Digit1');
     s.weapon2 = kp.has('Digit2');
     s.weapon3 = kp.has('Digit3');

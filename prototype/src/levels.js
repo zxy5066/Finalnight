@@ -3,59 +3,21 @@ export const LEVEL_COUNT = 50;
 
 const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII'];
 
-// Schauplätze in Basel. Koordinaten in Metern ab Mittlerer Brücke (x = Osten, z = Süden),
-// beim Levelstart auf die nächste echte Strasse gesetzt.
+// Schauplätze der Zufallswelt. Die Koordinaten kommen aus dem Weltgenerator (setAnchors),
+// beim Levelstart auf den nächsten Weg gesetzt.
 const THEMES = [
-  {
-    name: 'Marktplatz', boss: 'Rathaus-Ruedi',
-    intro: 'Die Wichtel haben den Marktplatz vor dem roten Rathaus besetzt. Lass ihre Gummi-Rüstungen platzen!',
-    start: [-20, 120], region: { c: [-40, 250], r: 230 }, spots: ['street', 'street', 'square'],
-    bossAt: { near: [-38, 254] },
-  },
-  {
-    name: 'Mittlere Brücke', boss: 'Brückenwart Bänz',
-    intro: 'Auf der Mittleren Brücke wird es eng. Fällst du in den Rhein – schwimmen geht!',
-    start: [-60, 160], region: { c: [0, 0], r: 260 }, spots: ['bridge', 'bank', 'street'],
-    bossAt: { near: [0, 0], bridge: true },
-  },
-  {
-    name: 'Über den Dächern der Altstadt', boss: 'Dachdecker Dario',
-    intro: 'Späher auf den Dächern! Spring über die Trampoline nach oben.',
-    start: [-60, 200], region: { c: [-150, 260], r: 260 }, spots: ['roof', 'roof', 'street'],
-    bossAt: { near: [-200, 300] }, forceSpaeher: 3,
-  },
-  {
-    name: 'Münsterhügel', boss: 'Münster-Mönch Max',
-    intro: 'Auf dem Münsterplatz hoch über dem Rhein wartet der Boss vor dem roten Münster.',
-    start: [120, 330], region: { c: [300, 430], r: 230 }, spots: ['street', 'square', 'roof'],
-    bossAt: { near: [260, 460] },
-  },
-  {
-    name: 'Rheinufer Kleinbasel', boss: 'Kapitänin Käthi',
-    intro: 'Am Kleinbasler Rheinufer wimmelt es von Wichteln. Schnapp dir den Ballon mit Bordgeschütz!',
-    start: [-40, -60], region: { c: [60, -130], r: 320 }, spots: ['bank', 'street', 'bridge'],
-    bossAt: { near: [200, -120] }, balloon: true,
-  },
-  {
-    name: 'Spalentor', boss: 'Torwächter Toni',
-    intro: 'Beim Spalentor, dem alten Stadttor, hat sich eine ganze Wichtel-Armee verschanzt.',
-    start: [-330, 160], region: { c: [-480, 190], r: 250 }, spots: ['street', 'roof', 'street'],
-    bossAt: { near: [-530, 200] },
-  },
-  {
-    name: 'Barfi & Tinguely', boss: 'Fasnachts-Fritz',
-    intro: 'Rund um den Barfüsserplatz und den Tinguely-Brunnen tobt die Wichtel-Fasnacht.',
-    start: [20, 480], region: { c: [80, 640], r: 230 }, spots: ['square', 'street', 'roof'],
-    bossAt: { near: [100, 680] }, balloon: true,
-  },
-  {
-    name: 'Messe-Finale', boss: 'Gummikönig Kuno',
-    intro: 'Das grosse Finale in Kleinbasel bis zur Messe. Der König ruft ständig Verstärkung!',
-    start: [380, -120], region: { c: [650, -240], r: 320 }, spots: ['street', 'square', 'roof'],
-    bossAt: { near: [860, -320], minions: true }, bonusChambers: 1,
-  },
+  { name: 'Dorfplatz', boss: 'Dorfvogt Ruedi', intro: 'Die Wichtel haben das grösste Dorf besetzt. Lass ihre Gummi-Rüstungen platzen!', spots: ['street', 'street', 'square'] },
+  { name: 'Alte Brücke', boss: 'Brückenwart Bänz', intro: 'Auf der alten Steinbrücke wird es eng. Fällst du in den Fluss – schwimmen geht!', spots: ['bridge', 'bank', 'street'], bridge: true },
+  { name: 'Über den Dächern', boss: 'Dachdecker Dario', intro: 'Späher auf den Dächern! Spring auf die Sprungpilze, um nach oben zu kommen.', spots: ['roof', 'roof', 'street'], forceSpaeher: 3 },
+  { name: 'Wachturm', boss: 'Turmwächter Toni', intro: 'Rund um den alten Wachturm hat sich eine Wichtel-Armee verschanzt.', spots: ['street', 'roof', 'street'] },
+  { name: 'Flussufer', boss: 'Kapitänin Käthi', intro: 'Am Flussufer wimmelt es von Wichteln. Schnapp dir den Ballon mit Bordgeschütz!', spots: ['bank', 'street', 'bridge'], balloon: true },
+  { name: 'Ruinenfeld', boss: 'Steinriese Max', intro: 'Zwischen den alten Ruinen lauert der Steinriese mit seinen Wichteln.', spots: ['street', 'street', 'roof'] },
+  { name: 'Waldlichtung', boss: 'Pilzkönigin Fritzi', intro: 'Tief im Wald tanzen die Wichtel um die Sprungpilze. Der Ballon hilft!', spots: ['street', 'street', 'roof'], balloon: true },
+  { name: 'Festung', boss: 'Gummikönig Kuno', intro: 'Das grosse Finale in der Festung auf dem Hügel. Der König ruft ständig Verstärkung!', spots: ['street', 'square', 'roof'], minions: true, bonusChambers: 1 },
 ];
 
+let ANCHORS = null;
+export function setAnchors(a) { ANCHORS = a; }
 
 // Wie stark die Gegner im Level L sind.
 export function scaling(L) {
@@ -78,21 +40,21 @@ export function levelDef(L) {
   if (L >= 3) types.push('flitzer');
   if (L >= 4) types.push('spaeher');
   if (L >= 6) types.push('dicker');
-  const chambers = Math.min(6, 3 + Math.floor((round - 1) / 2) + (th.bonusChambers || 0) + (ti === 2 || ti === 3 ? 1 : 0));
+  const chambers = Math.min(6, 3 + Math.floor((round - 1) / 2) + (th.bonusChambers || 0) + (ti === 3 || ti === 5 ? 1 : 0));
   const balloon = !!th.balloon || L % 3 === 0;
   return {
     L, theme: ti, round,
     name: `${th.name}${round > 1 ? ' ' + ROMAN[Math.min(round, 7)] : ''}`,
     bossName: th.boss + (round > 1 ? ` (${round}. Runde)` : ''),
     intro: th.intro,
-    start: th.start,
-    region: th.region,
+    start: ANCHORS ? ANCHORS[ti].start : [0, 0],
+    region: ANCHORS ? ANCHORS[ti].region : { c: [0, 0], r: 300 },
     spots: th.spots,
     count,
     small: Math.min(18, 3 + Math.floor(L * 0.3)),
     types,
     forceSpaeher: th.forceSpaeher || 0,
-    boss: { ...th.bossAt, chambers },
+    boss: { near: ANCHORS ? ANCHORS[ti].boss : [0, 0], bridge: !!th.bridge, minions: !!th.minions, chambers },
     balloon,
     hearts: 2 + Math.floor(L / 10),
     seed: L * 7919,

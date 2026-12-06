@@ -71,7 +71,7 @@ export class UI {
       <div class="subtitle">Ein Steinschleuder-Abenteuer in der Altstadt</div>
       <div class="press">Drücke <b>A</b> / <b>Enter</b> / Klick</div>
       <div class="hint" id="padinfo"></div>
-      <div class="hint" style="font-size:12px;opacity:.7">Stadtplan Basel: © OpenStreetMap-Mitwirkende (ODbL)</div>`,
+      <div class="hint" style="font-size:12px;opacity:.7">Jeder Start = neue Zufallswelt</div>`,
     });
     this.show('title');
     this.screens.title.addEventListener('click', () => this.game.onTitleConfirm());
@@ -168,7 +168,7 @@ export class UI {
         <span>Schwert: Hieb (5 · Boss 10)</span><span>RT</span><span>Linke Maustaste</span>
         <span>Schleuder: Schuss (gerade)</span><span>RT</span><span>Linke Maustaste</span>
         <span>Zielfernrohr (Schleuder / Sniper) · Sense-Boost</span><span>LT</span><span>Rechte Maustaste</span>
-        <span>Waffe wechseln</span><span>D-Pad ↑</span><span>1 Schwert · 2 Schleuder · 3 Sniper · 4 AR · 5 Blitz · 6 Pistolen · 7 Sense · Tab</span>
+        <span>Waffe wechseln</span><span>D-Pad ↑</span><span>1 Schwert · 2 Schleuder · 3 Sniper · 4 AR · 5 Blitz · 6 Pistolen · 7 Sense · Tab · Mausrad</span>
         <span>Steinrad (Steinsorte)</span><span>D-Pad ↓ halten + rechter Stick</span><span>V halten + Pfeile/Maus</span>
         <span>Ballon ein-/aussteigen</span><span>Y</span><span>F</span>
         <span>Ballon: Bordgeschütz</span><span>RT halten</span><span>Linke Maustaste</span>

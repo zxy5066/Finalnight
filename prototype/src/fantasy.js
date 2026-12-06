@@ -251,7 +251,7 @@ export function generateWorld(seed) {
   const tv = V(2).tower || [V(2).x, V(2).z];
   const anchors = [
     anchor(V(0).x, V(0).z),
-    { ...anchor(bm[0], bm[1], 240, 90), start: [bm[0] + (br[0] - br[2]) * 3, bm[1] + (br[1] - br[3]) * 3] },
+    { ...anchor(bm[0], bm[1], 240, 90), start: (() => { const dx = br[0] - br[2], dz = br[1] - br[3], l = Math.hypot(dx, dz) || 1; return [bm[0] + dx / l * 75, bm[1] + dz / l * 75]; })() },
     anchor(V(1).x, V(1).z, 220),
     anchor(tv[0], tv[1], 230),
     anchor(bankX, riverZ(bankX) + HW + 9, 300),
