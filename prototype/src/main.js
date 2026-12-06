@@ -202,8 +202,8 @@ class Game {
       if (type === 'spaeher') cat = rnd() < 0.8 ? 'roof' : 'tower';
       let p = pick(cat) || pick('street');
       if (!p) continue;
-      const mode = cat === 'roof' || cat === 'tower' || type === 'spaeher' ? 'static' : 'walk';
-      if (mode === 'static' && type !== 'spaeher') type = 'spaeher';
+      // Alle normalen Gegner kämpfen im Nahkampf (auch die auf Dächern: sie springen herunter)
+      const mode = 'walk';
       this.spawnEnemy(type, p, { mode });
     }
 

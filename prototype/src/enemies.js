@@ -16,7 +16,7 @@ export const TYPES = {
   wichtel: { scale: 1.0, speed: 3.2, range: 42, cd: [2.2, 3.6], shots: 1, heartMul: 1, stars: 1 },
   flitzer: { scale: 0.8, speed: 6.5, range: 36, cd: [1.6, 2.6], shots: 1, heartMul: 0.7, stars: 1 },
   dicker: { scale: 1.35, speed: 2.0, range: 46, cd: [3.0, 4.2], shots: 3, heartMul: 1.8, stars: 2 },
-  spaeher: { scale: 0.9, speed: 0, range: 70, cd: [1.8, 2.8], shots: 1, heartMul: 0.8, stars: 2 },
+  spaeher: { scale: 0.9, speed: 3.6, range: 70, cd: [1.8, 2.8], shots: 1, heartMul: 0.8, stars: 2 },
   boss: { scale: 2.3, speed: 2.6, range: 90, cd: [1.1, 1.9], shots: 5, heartMul: 2, stars: 10 },
 };
 
@@ -120,7 +120,7 @@ export class Enemy {
     this.home = pos.clone();
     this.vel = new THREE.Vector3();
     this.yaw = r() * Math.PI * 2;
-    this.mode = opts.mode || (type === 'spaeher' ? 'static' : 'walk');
+    this.mode = opts.mode || 'walk';
     this.cooldown = 1.5 + r() * 2;
     this.state = 'idle';
     this.t = r() * 10;
@@ -322,8 +322,8 @@ export class Enemy {
       }
     }
 
-    // Schiessen (nur Gegner, die nicht laufen können; Boss auch aus der Ferne)
-    if (this.state === 'fight' && player.alive && (!melee || (this.isBoss && flatDist > 10))) {
+    // Werfen nur, wer nicht laufen kann (Boss auf Turm, Boot oder Luftschiff)
+    if (this.state === 'fight' && player.alive && !melee) {
       this.cooldown -= mdt * (this.flinch > 0 ? 0.3 : 1);
       if (this.cooldown <= 0 && dist < this.cfg.range * (g.scaling.rangeMul || 1)) {
         if (this.tryShoot(dist)) this.cooldown = this.cfg.cd[0] + Math.random() * (this.cfg.cd[1] - this.cfg.cd[0]);
