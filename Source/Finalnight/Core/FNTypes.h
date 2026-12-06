@@ -66,14 +66,20 @@ namespace FNWeaponDamage
 	// Steinschleuder (gerade Flugbahn, Zielfernrohr, leichte Zielhilfe 3.5°):
 	// Schüsse bis zum Platzen [Level-1-Stein, Level-2-Stein]
 	constexpr int32 SlingShotsNormal[2] = { 2, 1 };
-	constexpr int32 SlingShotsBoss[2] = { 50, 20 };   // gesamt, auf die Luftkammern verteilt
+	constexpr int32 SlingShotsBoss[2] = { 10, 5 };    // gesamt, exakt auf die Luftkammern verteilt
 	constexpr float SlingSpeed = 11000.f;             // cm/s, keine Schwerkraft
 	constexpr float SlingCooldown = 0.45f;
 	constexpr float SlingAssistDeg = 3.5f;
-	inline float Sling(bool bBoss, int32 BossChambers, bool bLevel2, float ChamberMaxHp)
+	inline float Sling(bool bBoss, int32 ChamberIndex, int32 BossChambers, bool bLevel2, float ChamberMaxHp)
 	{
 		const int32 L = bLevel2 ? 1 : 0;
-		const int32 Shots = bBoss ? FMath::Max(1, FMath::RoundToInt((float)SlingShotsBoss[L] / FMath::Max(1, BossChambers))) : SlingShotsNormal[L];
+		int32 Shots = SlingShotsNormal[L];
+		if (bBoss)
+		{
+			const int32 N = FMath::Max(1, BossChambers);
+			auto B = [N, L](int32 K) { return FMath::RoundToInt((float)(K * SlingShotsBoss[L]) / N); };
+			Shots = FMath::Max(1, B(ChamberIndex + 1) - B(ChamberIndex));
+		}
 		return ChamberMaxHp / Shots + Epsilon;
 	}
 	// Schwert (Startwaffe): normale Gegner 5 Hiebe, Endbosse 10 Hiebe exakt auf die Kammern verteilt

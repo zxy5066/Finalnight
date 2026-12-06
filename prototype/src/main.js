@@ -18,7 +18,7 @@ const SNIPER_ZONE = { head: 1, body: 0.5, legs: 0.2 };
 const AR_HITS_TO_POP = 8;
 const SWORD_CD = 0.4, SWORD_RANGE = 2.6;
 // Steinschleuder: Schüsse bis zum Platzen. Level-1-Stein / Level-2-Stein
-const SLING_SHOTS = { normal: [2, 1], boss: [50, 20] };
+const SLING_SHOTS = { normal: [2, 1], boss: [10, 5] };
 // Schleuder: schiesst gerade wie eine Sniper, mit Zielfernrohr und leichter Zielhilfe
 const SLING_SPEED = 110, SLING_CD = 0.45, SLING_ASSIST_COS = Math.cos(3.5 * Math.PI / 180), SLING_ASSIST_RANGE = 150;
 // Schwert: Hiebe bis zum Platzen
@@ -456,7 +456,13 @@ class Game {
               // Normale Wichtel: 5 Schüsse (Level-1-Stein) bzw. 3 (Level-2-Stein).
               // Bosse: ca. 50 bzw. 20 Schüsse, verteilt auf ihre Luftkammern.
               const lvl = this.save.stonePower > 0 ? 1 : 0;
-              const shots = e.isBoss ? Math.max(1, Math.round(SLING_SHOTS.boss[lvl] / e.chambers.length)) : SLING_SHOTS.normal[lvl];
+              let shots = SLING_SHOTS.normal[lvl];
+              if (e.isBoss) {
+                // Boss-Schüsse exakt auf die Luftkammern verteilen
+                const n = e.chambers.length, i = e.chambers.indexOf(c), T = SLING_SHOTS.boss[lvl];
+                const B = (k) => Math.round((k * T) / n);
+                shots = Math.max(1, B(i + 1) - B(i));
+              }
               dmg = c.maxHp / shots + 1e-4;
               if (p.curve !== 0 && Math.abs(p.curve) > 0.2) this.ui.toast('Kurvenschuss!', 1);
               else if (far > 55) this.ui.toast(`Weitschuss! ${Math.round(far)} m`, 1);

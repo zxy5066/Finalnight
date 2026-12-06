@@ -155,7 +155,7 @@ export const SHOP = [
   },
   {
     id: 'stone', name: 'Level-2-Steine', icon: '🪨',
-    desc: 'Wichtel platzen nach 1 statt 2 Schüssen, Bosse nach ca. 20 statt 50 (gilt auch für Eis-, Klebe-, Magnetsteine).',
+    desc: 'Wichtel platzen nach 1 statt 2 Schüssen, Bosse nach 5 statt 10 (gilt auch für Eis-, Klebe-, Magnetsteine).',
     cost: () => 100, owned: (s) => s.stonePower > 0, can: (s) => s.stonePower === 0, buy: (s) => { s.stonePower = 1; },
   },
 ];
