@@ -103,7 +103,7 @@ export function levelDef(L) {
 const KEY = 'finalnight-save-v1';
 
 export function loadSave() {
-  const def = { unlocked: 1, stars: 0, sniper: false, ar: false, ammo: 0, stones: { eis: 0, klebe: 0, magnet: 0 }, extraHearts: 0, stonePower: 0, sniperPower: 0, best: {}, music: true, totalStars: 0 };
+  const def = { unlocked: 1, stars: 0, sniper: false, ar: false, blitz: false, pistols: false, ammo: 0, stones: { eis: 0, klebe: 0, magnet: 0 }, extraHearts: 0, stonePower: 0, sniperPower: 0, best: {}, music: true, totalStars: 0 };
   try {
     const s = JSON.parse(localStorage.getItem(KEY) || '{}');
     return { ...def, ...s, stones: { ...def.stones, ...(s.stones || {}) } };
@@ -124,6 +124,16 @@ export const SHOP = [
     id: 'ar', name: 'AR – Schnellfeuer-Schleuder', icon: '⚡',
     desc: 'Automatisch, 8 Schuss/s: 1 Sekunde draufhalten lässt jeden Wichtel platzen. Inkl. 100 Schuss. D-Pad ↑ / Taste 4.',
     cost: () => 1000, owned: (s) => s.ar, can: (s) => !s.ar, buy: (s) => { s.ar = true; s.ammo += 100; },
+  },
+  {
+    id: 'blitz', name: 'Blitzkanone', icon: '🌩️',
+    desc: 'Energiegewehr: 2 Treffer pro Wichtel (Boss 10). Blitze prallen von Wänden ab und blenden Gegner 3 s. Braucht keine Munition. Taste 5.',
+    cost: () => 4000, owned: (s) => s.blitz, can: (s) => !s.blitz, buy: (s) => { s.blitz = true; },
+  },
+  {
+    id: 'pistols', name: 'Energie-Pistolen', icon: '💠',
+    desc: 'Zwei Pistolen, 100 Schuss pro Sekunde: 2 Treffer pro Wichtel (Boss 10). Schüsse prallen ab und blenden. Braucht keine Munition. Taste 6.',
+    cost: () => 7000, owned: (s) => s.pistols, can: (s) => !s.pistols, buy: (s) => { s.pistols = true; },
   },
   {
     id: 'ammo', name: 'Munition ×1000', icon: '📦',

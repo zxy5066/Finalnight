@@ -38,6 +38,13 @@ export class Projectiles {
     this.trailGeo = new THREE.BufferGeometry();
     this.kindMats = {};
     for (const k of Object.keys(STONES)) this.kindMats[k] = new THREE.MeshStandardMaterial({ color: STONES[k].color, roughness: k === 'eis' ? 0.1 : 0.7, emissive: k === 'kiesel' ? '#000000' : STONES[k].color, emissiveIntensity: 0.35 });
+    this.energyGeo = new THREE.CapsuleGeometry(0.06, 0.7, 2, 6);
+    this.energyGeo.rotateX(Math.PI / 2);
+    this.energyMats = {
+      blitz: new THREE.MeshBasicMaterial({ color: '#bff8ff' }),
+      pistolR: new THREE.MeshBasicMaterial({ color: '#ff7be3' }),
+      pistolL: new THREE.MeshBasicMaterial({ color: '#7ff0ff' }),
+    };
     this.homing = null;
     this.assist = null; // (p) => Vector3 | null
   }
@@ -52,6 +59,17 @@ export class Projectiles {
     const p = { owner, pos: pos.clone(), vel: vel.clone(), curve, grav, mesh, life: 6, start: pos.clone(), dead: false, trailT: 0, damage: 1 };
     this.list.push(p);
     return p;
+  }
+
+  // Energieschuss: leuchtender Strahl, prallt von Wänden ab
+  setEnergy(p, mat, bounces) {
+    p.mesh.geometry = this.energyGeo;
+    p.mesh.material = this.energyMats[mat];
+    p.mesh.castShadow = false;
+    p.energy = true;
+    p.bounces = bounces;
+    p.life = 1.4;
+    p.mesh.lookAt(p.pos.clone().add(p.vel));
   }
 
   // hitTest(p) -> true wenn etwas getroffen wurde (Gegner/Spieler)
@@ -86,9 +104,24 @@ export class Projectiles {
         }
       }
       for (let i = 0; i < sub && !p.dead; i++) {
+        const px = p.pos.x, py = p.pos.y, pz = p.pos.z;
         stepProjectile(p.pos, p.vel, p.curve, h, p.grav);
         if (hitTest(p)) { p.dead = true; break; }
-        const blocked = this.world.collision.pointBlocked(p.pos.x, p.pos.y, p.pos.z);
+        const C = this.world.collision;
+        const blocked = C.pointBlocked(p.pos.x, p.pos.y, p.pos.z);
+        if (blocked && p.bounces > 0 && blocked.tag !== 'trampoline') {
+          // Abprallen: blockierte Achse(n) bestimmen und spiegeln
+          const bx = C.pointBlocked(p.pos.x, py, pz), by = C.pointBlocked(px, p.pos.y, pz), bz = C.pointBlocked(px, py, p.pos.z);
+          if (bx) p.vel.x = -p.vel.x;
+          if (by) p.vel.y = -p.vel.y;
+          if (bz) p.vel.z = -p.vel.z;
+          if (!bx && !by && !bz) p.vel.multiplyScalar(-1);
+          p.pos.set(px, py, pz);
+          p.bounces--;
+          p.mesh.lookAt(p.pos.clone().add(p.vel));
+          if (Math.random() < 0.5) this.particles.puff(p.pos, new THREE.Vector3(0, 0.5, 0), 0.12, 0.25, '#bff8ff');
+          continue;
+        }
         if (blocked) {
           p.dead = true;
           this.particles.dust(p.pos, 5);
@@ -105,6 +138,7 @@ export class Projectiles {
       }
       if (p.life <= 0) p.dead = true;
       p.mesh.position.copy(p.pos);
+      if (p.energy) continue;
       // Kleine Spur hinter Kurvenschüssen
       if (p.owner === 'player' && (p.curve !== 0 || p.sniper || p.trailColor)) {
         p.trailT -= dt;

@@ -259,6 +259,45 @@ export function makeBlimp() {
 }
 
 // Steinschleuder: Holzgabel + Gummiband (Linie) + Lederschlaufe.
+// Energiewaffen (eigenes Design): Lauf entlang +z, im Arm um x gedreht, damit er in Armrichtung zeigt
+function glowMat(c, k = 1) { return new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: k, roughness: 0.3 }); }
+export function makeEnergyRifle() {
+  const g = new THREE.Group();
+  const shell = new THREE.MeshStandardMaterial({ color: '#e9eef5', metalness: 0.4, roughness: 0.25 });
+  const dark = new THREE.MeshStandardMaterial({ color: '#202833', metalness: 0.6, roughness: 0.35 });
+  const glow = glowMat('#3ee8ff', 1.4);
+  const body = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.2, 0.75), shell); body.position.z = 0.15;
+  const top = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.06, 0.6), dark); top.position.set(0, 0.13, 0.15);
+  const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.065, 0.5, 12), dark); barrel.rotation.x = Math.PI / 2; barrel.position.z = 0.75;
+  const coil1 = new THREE.Mesh(new THREE.TorusGeometry(0.085, 0.022, 8, 18), glow); coil1.position.z = 0.62;
+  const coil2 = coil1.clone(); coil2.position.z = 0.78;
+  const coil3 = coil1.clone(); coil3.position.z = 0.94;
+  const stripeL = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.05, 0.6), glow); stripeL.position.set(-0.085, 0, 0.15);
+  const stripeR = stripeL.clone(); stripeR.position.x = 0.085;
+  const cell = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.2, 12), glow); cell.position.set(0, -0.15, 0.05);
+  const grip = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.2, 0.1), dark); grip.position.set(0, -0.14, -0.12); grip.rotation.x = -0.3;
+  const stock = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.16, 0.3), shell); stock.position.set(0, -0.03, -0.35);
+  g.add(body, top, barrel, coil1, coil2, coil3, stripeL, stripeR, cell, grip, stock);
+  g.userData.muzzle = new THREE.Vector3(0, 0, 1.02);
+  g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+  return g;
+}
+
+export function makeEnergyPistol(color = '#ff4fd8') {
+  const g = new THREE.Group();
+  const shell = new THREE.MeshStandardMaterial({ color: '#f2f4f8', metalness: 0.4, roughness: 0.25 });
+  const dark = new THREE.MeshStandardMaterial({ color: '#232a35', metalness: 0.6, roughness: 0.35 });
+  const glow = glowMat(color, 1.5);
+  const body = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.13, 0.36), shell); body.position.z = 0.1;
+  const emit = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.045, 0.12, 10), glow); emit.rotation.x = Math.PI / 2; emit.position.z = 0.32;
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.06, 0.015, 8, 16), glow); ring.position.z = 0.22;
+  const fin = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.05, 0.28), glow); fin.position.set(0, 0.085, 0.1);
+  const grip = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.16, 0.09), dark); grip.position.set(0, -0.11, -0.02); grip.rotation.x = -0.25;
+  g.add(body, emit, ring, fin, grip);
+  g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+  return g;
+}
+
 // Einfaches Abenteurer-Schwert (Klinge entlang +z, Griff im Ursprung)
 export function makeSword() {
   const g = new THREE.Group();

@@ -120,7 +120,7 @@ export class Touch {
     show('aim', weapon !== 'sword' && weapon !== 'cannon');
     show('down', !!balloon);
     const f = this.root.querySelector('[data-id="fire"]');
-    f.textContent = weapon === 'cannon' ? '💥' : weapon === 'sword' ? '⚔️' : weapon === 'sling' ? '🪃' : weapon === 'sniper' ? '🎯' : '⚡';
+    f.textContent = weapon === 'blitz' ? '🌩️' : weapon === 'pistols' ? '💠' : weapon === 'cannon' ? '💥' : weapon === 'sword' ? '⚔️' : weapon === 'sling' ? '🪃' : weapon === 'sniper' ? '🎯' : '⚡';
   }
 
   // In den Eingabezustand einmischen

@@ -70,6 +70,21 @@ export class Audio {
   // Positionsabhängige Lautstärke
   att(dist) { return Math.max(0.05, Math.min(1, 18 / (dist + 6))); }
 
+  // Energieschuss: Blitzkanone (tief, knisternd) oder Pistolen (hell, sehr kurz)
+  zap(kind) {
+    if (!this.ctx) return;
+    if (kind === 'blitz') {
+      this.tone(1400, 0.16, 'sawtooth', 0.22, 120);
+      this.tone(2600, 0.08, 'square', 0.08, 400);
+      this.noiseBurst(0.12, 0.18, 5000);
+    } else {
+      const now = this.t;
+      if (this._zapT && now - this._zapT < 0.028) return; // max. ~35 Töne/s
+      this._zapT = now;
+      this.tone(2200 + Math.random() * 600, 0.045, 'square', 0.07, 900);
+    }
+  }
+
   shoot(power) { this.tone(180 + power * 200, 0.18, 'triangle', 0.35, 60); this.noiseBurst(0.08, 0.2, 3000); }
   jump() { this.tone(300, 0.18, 'sine', 0.25, 620); }
   boing() { this.tone(160, 0.45, 'sine', 0.4, 900); this.tone(240, 0.3, 'triangle', 0.15, 1200, 0.05); }

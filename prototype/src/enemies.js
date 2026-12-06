@@ -277,6 +277,34 @@ export class Enemy {
       return;
     }
     this.ice.visible = false;
+    // Geblendet (Energiewaffen): torkelt herum, greift nicht an
+    if (this.blindT > 0) {
+      this.blindT -= dt;
+      if (!this.stars) {
+        this.stars = new THREE.Group();
+        const sm = new THREE.MeshBasicMaterial({ color: '#fff35c' });
+        for (let k = 0; k < 4; k++) {
+          const st = new THREE.Mesh(new THREE.OctahedronGeometry(0.11, 0), sm);
+          st.position.set(Math.cos(k * Math.PI / 2) * 0.42, 0, Math.sin(k * Math.PI / 2) * 0.42);
+          this.stars.add(st);
+        }
+        this.stars.position.y = 1.85;
+        this.root.add(this.stars);
+      }
+      this.stars.visible = true;
+      this.stars.rotation.y += dt * 7;
+      this.windT = 0;
+      const st = this.state;
+      this.state = 'idle';
+      if (this.mode === 'walk') this.walk(dt * 1.6, toP, flatDist);
+      this.state = st;
+      this.yaw += Math.sin(this.t * 9) * dt * 3;
+      this.u.armL.rotation.z = -1.2 + Math.sin(this.t * 12) * 0.4;
+      this.u.armR.rotation.z = 1.2 - Math.sin(this.t * 12) * 0.4;
+      this.sync();
+      return;
+    }
+    if (this.stars && this.stars.visible) { this.stars.visible = false; this.u.armL.rotation.z = -0.5; this.u.armR.rotation.z = 0.5; }
     // Klebestein: halbe Geschwindigkeit
     let slow = 1;
     if (this.slowT > 0) {

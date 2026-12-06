@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { makeHero, makeSlingshot, setSlingshotTension, makeSword } from './models.js';
+import { makeHero, makeSlingshot, setSlingshotTension, makeSword, makeEnergyRifle, makeEnergyPistol } from './models.js';
 import { WATER_Y, currentAt } from './world.js';
 
 const GRAVITY = 30;
@@ -23,6 +23,16 @@ export class Player {
     this.sword.position.set(0, -0.72, 0.08);
     this.sword.rotation.x = 0.52;
     this.weapon = 'sword';
+    this.rifle = makeEnergyRifle();
+    this.rifle.position.set(0, -0.7, 0.02); this.rifle.rotation.x = Math.PI / 2;
+    this.model.userData.armR.add(this.rifle);
+    this.pistolR = makeEnergyPistol('#ff4fd8');
+    this.pistolL = makeEnergyPistol('#3ee8ff');
+    for (const [p, arm] of [[this.pistolR, 'armR'], [this.pistolL, 'armL']]) {
+      p.position.set(0, -0.7, 0.04); p.rotation.x = Math.PI / 2;
+      this.model.userData[arm].add(p);
+    }
+    this.fireT = 0;
     this.swingT = 0;
     this.maxHearts = 6;
     this.pos = new THREE.Vector3();
@@ -190,8 +200,12 @@ export class Player {
     u.armL.rotation.x = -swing * 0.6;
     if (!this.grounded && !this.swimming && !this.balloon) { u.legL.rotation.x = -0.5; u.legR.rotation.x = 0.3; }
     // Schleuderarm: beim Spannen nach vorne halten
+    const energy = this.weapon === 'blitz' || this.weapon === 'pistols';
     this.sword.visible = this.weapon === 'sword';
-    this.sling.visible = this.weapon !== 'sword';
+    this.sling.visible = this.weapon !== 'sword' && !energy;
+    this.rifle.visible = this.weapon === 'blitz';
+    this.pistolR.visible = this.pistolL.visible = this.weapon === 'pistols';
+    this.fireT = Math.max(0, this.fireT - dt);
     if (this.swingT > 0) {
       // Schwerthieb: von oben-hinten nach vorne-unten
       this.swingT = Math.max(0, this.swingT - dt);
@@ -201,6 +215,11 @@ export class Player {
     } else if (this.weapon === 'sword') {
       u.armR.rotation.set(swing * 0.6 - 0.35, 0, 0.12);
       u.armL.rotation.z = -0.12;
+    } else if (energy && (aiming || this.fireT > 0)) {
+      // Energiewaffen im Anschlag (Pistolen: beide Arme)
+      u.armR.rotation.set(-Math.PI / 2 + 0.05, 0, 0.05);
+      if (this.weapon === 'pistols') u.armL.rotation.set(-Math.PI / 2 + 0.05, 0, -0.05);
+      else u.armL.rotation.set(-Math.PI / 2 + 0.3, 0, -0.45);
     } else if (aiming || tension > 0) {
       u.armR.rotation.set(-Math.PI / 2 + 0.1, 0, 0.1);
       u.armL.rotation.set(-Math.PI / 2 + 0.2, 0, -0.2);
