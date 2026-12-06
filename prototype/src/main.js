@@ -29,6 +29,7 @@ const CANNON_SPEED = 95, CANNON_CD = 0.3, CANNON_BOSS_SHOTS = 10, CANNON_ASSIST_
 const BLITZ_CD = 0.25, PISTOL_CD = 0.01, ENERGY_SPEED = { blitz: 150, pistols: 120 }, ENERGY_HITS = { normal: 2, boss: 10 };
 const BLIND_T = 3, BLIND_BOSS_T = 1.5;
 const SWORD_HITS = { normal: 5, boss: 10, small: 2 };
+const SCYTHE_RANGE = 3.3, SCYTHE_DASH_CD = 0.9, SCYTHE_DASH_V = 34, SCYTHE_DASH_T = 0.35;
 const AR_SPEED = 60, AR_GRAV = 9, AR_INTERVAL = 0.125, AR_SPREAD = 0.03;
 
 function seeded(seed) {
@@ -384,12 +385,13 @@ class Game {
     if (inp.toggleMusic) { this.save.music = !this.save.music; this.audio.setMusic(this.save.music); this.persist(); this.ui.toast(`Musik ${this.save.music ? 'an' : 'aus'}`); }
 
     // Waffe
-    if (inp.weaponSwitch || inp.weapon1 || inp.weapon2 || inp.weapon3 || inp.weapon4 || inp.weapon5 || inp.weapon6) {
+    if (inp.weaponSwitch || inp.weapon1 || inp.weapon2 || inp.weapon3 || inp.weapon4 || inp.weapon5 || inp.weapon6 || inp.weapon7) {
       const owned = ['sword', 'sling'];
       if (this.save.sniper) owned.push('sniper');
       if (this.save.ar) owned.push('ar');
       if (this.save.blitz) owned.push('blitz');
       if (this.save.pistols) owned.push('pistols');
+      if (this.save.scythe) owned.push('scythe');
       let w = this.weapon;
       if (inp.weapon1) w = 'sword';
       else if (inp.weapon2) w = 'sling';
@@ -397,17 +399,19 @@ class Game {
       else if (inp.weapon4) w = 'ar';
       else if (inp.weapon5) w = 'blitz';
       else if (inp.weapon6) w = 'pistols';
+      else if (inp.weapon7) w = 'scythe';
       else w = owned[(owned.indexOf(this.weapon) + 1) % owned.length];
-      if (!owned.includes(w)) this.ui.toast({ ar: 'AR im Shop kaufen (1000 ⭐)', sniper: 'Sniper im Shop kaufen (1000 ⭐)', blitz: 'Blitzkanone im Shop kaufen (4000 ⭐)', pistols: 'Energie-Pistolen im Shop kaufen (7000 ⭐)' }[w], 1.5);
+      if (!owned.includes(w)) this.ui.toast({ ar: 'AR im Shop kaufen (1000 ⭐)', sniper: 'Sniper im Shop kaufen (1000 ⭐)', blitz: 'Blitzkanone im Shop kaufen (4000 ⭐)', pistols: 'Energie-Pistolen im Shop kaufen (7000 ⭐)', scythe: 'Boost-Sense im Shop kaufen (3000 ⭐)' }[w], 1.5);
       else if (w !== this.weapon) {
         this.weapon = w; this.tension = 0;
-        this.ui.toast({ sniper: '🎯 Sniper-Schleuder', ar: '⚡ AR – Schnellfeuer', sword: '🗡️ Schwert', sling: '🪃 Steinschleuder', blitz: '🌩️ Blitzkanone', pistols: '💠 Energie-Pistolen' }[w], 1);
+        this.ui.toast({ sniper: '🎯 Sniper-Schleuder', ar: '⚡ AR – Schnellfeuer', sword: '🗡️ Schwert', sling: '🪃 Steinschleuder', blitz: '🌩️ Blitzkanone', pistols: '💠 Energie-Pistolen', scythe: '🌙 Boost-Sense' }[w], 1);
         this.audio.click();
       }
     }
 
     const alive = P.alive && this.winT <= 0;
-    const aiming = alive && inp.aim;
+    // Sense: Zielen-Taste = Boost, kein Zielmodus
+    const aiming = alive && inp.aim && this.weapon !== 'scythe';
     const scope = aiming && (this.weapon === 'sniper' || this.weapon === 'sling');
 
     // Schleuder: Antippen = Schuss (gerade Flugbahn)
@@ -433,6 +437,12 @@ class Game {
     }
     this.swordCd = (this.swordCd || 0) - dt;
     if (alive && this.weapon === 'sword' && inp.fire && !this.fireHeld && this.swordCd <= 0 && !P.balloon) this.swingSword();
+    if (alive && this.weapon === 'scythe' && inp.fire && !this.fireHeld && this.swordCd <= 0 && !P.balloon) this.swingSword(SCYTHE_RANGE);
+    // Sense-Boost: Sprung-Dash in Blickrichtung (auch in der Luft)
+    this.dashCd = (this.dashCd || 0) - dt;
+    if (alive && this.weapon === 'scythe' && inp.aim && !this.aimHeld && this.dashCd <= 0 && !P.balloon && !P.swimming) this.scytheDash();
+    if (P.dashT > 0) this.dashHits();
+    this.aimHeld = inp.aim;
     this.fireHeld = inp.fire;
 
     // Ballon ein-/aussteigen
@@ -476,7 +486,7 @@ class Game {
     this.cam.update(dt, P.pos, inp, mode, 1);
 
     // Zielvorschau
-    const showPreview = alive && !scope && this.weapon !== 'sword' && (aiming || this.tension > 0);
+    const showPreview = alive && !scope && this.weapon !== 'sword' && this.weapon !== 'scythe' && (aiming || this.tension > 0);
     this.preview.setVisible(showPreview);
     if (showPreview) {
       const { origin, vel, curve, grav } = this.launchParams(this.weapon === 'sling' ? this.tension : 1);
@@ -589,7 +599,7 @@ class Game {
       stars: this.save.stars, enemiesLeft: this.enemies.filter((e) => e.alive && !e.isBoss).length, time: this.levelTime,
       boss: bossAlive ? { name: this.level.bossName, hearts: this.boss.hearts, max: this.boss.maxHearts } : null,
       tension: this.weapon === 'sling' ? Math.max(0, 1 - (this.slingCd || 0) / SLING_CD) : this.weapon === 'sniper' ? Math.max(0, 1 - this.sniperCd / SNIPER_CD) : 0, curve: this.curve,
-      ammo: P.balloon || ['sling', 'sword', 'blitz', 'pistols'].includes(this.weapon) ? null : this.save.ammo, stone: this.stone, stoneCount: this.stone === 'kiesel' ? null : this.save.stones[this.stone], stones: this.save.stones, wheel: this.wheelOpen ? this.wheelSel : null, weapon: P.balloon ? 'cannon' : this.weapon, dmg: this.save.stonePower > 0 ? 2 : 1,
+      ammo: P.balloon || ['sling', 'sword', 'blitz', 'pistols', 'scythe'].includes(this.weapon) ? null : this.save.ammo, stone: this.stone, stoneCount: this.stone === 'kiesel' ? null : this.save.stones[this.stone], stones: this.save.stones, wheel: this.wheelOpen ? this.wheelSel : null, weapon: P.balloon ? 'cannon' : this.weapon, dmg: this.save.stonePower > 0 ? 2 : 1,
       bossMark: this.bossMarker(), scope, battery: P.balloon ? P.balloon.battery : null, prompt, device: this.input.lastDevice,
     });
   }
@@ -670,7 +680,7 @@ class Game {
   }
 
   // Schwert: trifft alles in Reichweite vor dem Helden. Normale Gegner: 1 Hieb. Bosse: 1 Luftkammer pro Hieb.
-  swingSword() {
+  swingSword(range = SWORD_RANGE) {
     const P = this.player;
     this.swordCd = SWORD_CD;
     P.swingT = SWING_T;
@@ -682,26 +692,60 @@ class Game {
       const dx = e.pos.x - P.pos.x, dz = e.pos.z - P.pos.z;
       const d = Math.hypot(dx, dz) - 0.55 * e.scale;
       const dy = (P.pos.y + 1) - (e.pos.y + 1.1 * e.scale);
-      if (d > SWORD_RANGE || Math.abs(dy) > 1.6 * e.scale + 0.8) continue;
+      if (d > range || Math.abs(dy) > 1.6 * e.scale + 0.8) continue;
       if (d < bd) { bd = d; best = e; }
     }
     if (!best) return;
     P.yaw = Math.atan2(best.pos.x - P.pos.x, best.pos.z - P.pos.z);
-    const dir = new THREE.Vector3(best.pos.x - P.pos.x, 0, best.pos.z - P.pos.z).normalize().multiplyScalar(8);
-    // Normale Gegner: 5 Hiebe. Endbosse: 10 Hiebe, auf die Luftkammern verteilt.
-    const c = best.chambers.find((c) => c.alive);
-    if (c) {
-      let hits = best.type === 'kleinwichtel' ? SWORD_HITS.small : SWORD_HITS.normal;
-      if (best.isBoss) {
-        // 10 Hiebe exakt auf n Kammern verteilen (z. B. 3 Kammern: 3 + 4 + 3)
-        const n = best.chambers.length, i = best.chambers.indexOf(c);
-        const B = (k) => Math.round((k * SWORD_HITS.boss) / n);
-        hits = Math.max(1, B(i + 1) - B(i));
-      }
-      best.applyHit(c, c.maxHp / hits + 1e-4, dir);
-    }
+    this.meleeHit(best);
     this.input.rumble(0.6, 0.6, 120);
     this.cam.shake = 0.25;
+  }
+
+  // Ein Nahkampftreffer (Schwert/Sense). Normale Gegner: 5 Hiebe. Endbosse: 10 Hiebe, auf die Luftkammern verteilt.
+  meleeHit(e) {
+    const P = this.player;
+    const dir = new THREE.Vector3(e.pos.x - P.pos.x, 0, e.pos.z - P.pos.z).normalize().multiplyScalar(8);
+    const c = e.chambers.find((c) => c.alive);
+    if (!c) return;
+    let hits = e.type === 'kleinwichtel' ? SWORD_HITS.small : SWORD_HITS.normal;
+    if (e.isBoss) {
+      // 10 Hiebe exakt auf n Kammern verteilen (z. B. 3 Kammern: 3 + 4 + 3)
+      const n = e.chambers.length, i = e.chambers.indexOf(c);
+      const B = (k) => Math.round((k * SWORD_HITS.boss) / n);
+      hits = Math.max(1, B(i + 1) - B(i));
+    }
+    e.applyHit(c, c.maxHp / hits + 1e-4, dir);
+  }
+
+  // Sense-Boost: schleudert den Helden in Blickrichtung (Blick nach oben = höher)
+  scytheDash() {
+    const P = this.player;
+    const f = this.cam.forward;
+    const h = Math.hypot(f.x, f.z) || 1;
+    const vy = Math.max(7, Math.min(24, 7 + f.y * 30));
+    P.dash(f.x / h * SCYTHE_DASH_V, vy, f.z / h * SCYTHE_DASH_V, SCYTHE_DASH_T);
+    this.dashCd = SCYTHE_DASH_CD;
+    this.dashHit = new Set();
+    P.swingT = SWING_T;
+    this.audio.zap('blitz');
+    this.particles.puff(P.pos.clone().add(new THREE.Vector3(0, 1, 0)), new THREE.Vector3(-f.x, 0.3, -f.z), 0.5, 0.4, '#b7a3ff');
+    this.input.rumble(0.4, 0.7, 120);
+    this.cam.shake = Math.max(this.cam.shake, 0.15);
+  }
+
+  // Während des Boosts: jeden Gegner im Vorbeiflug einmal mit der Sense treffen
+  dashHits() {
+    const P = this.player;
+    for (const e of this.enemies) {
+      if (!e.alive || this.dashHit.has(e)) continue;
+      const d = Math.hypot(e.pos.x - P.pos.x, e.pos.z - P.pos.z) - 0.55 * e.scale;
+      const dy = (P.pos.y + 1) - (e.pos.y + 1.1 * e.scale);
+      if (d > SCYTHE_RANGE || Math.abs(dy) > 1.6 * e.scale + 1.2) continue;
+      this.dashHit.add(e);
+      this.meleeHit(e);
+      this.audio.shoot(0.35);
+    }
   }
 
   // Bordgeschütz: zielt dorthin, wo das Fadenkreuz hinschaut, mit Zielhilfe

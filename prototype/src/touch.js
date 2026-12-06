@@ -118,9 +118,10 @@ export class Touch {
     const sling = weapon === 'sling';
     show('stone', sling); show('curveL', false); show('curveR', false);
     show('aim', weapon !== 'sword' && weapon !== 'cannon');
+    const a = this.root.querySelector('[data-id="aim"]'); if (a) a.textContent = weapon === 'scythe' ? '🚀' : '🎯';
     show('down', !!balloon);
     const f = this.root.querySelector('[data-id="fire"]');
-    f.textContent = weapon === 'blitz' ? '🌩️' : weapon === 'pistols' ? '💠' : weapon === 'cannon' ? '💥' : weapon === 'sword' ? '⚔️' : weapon === 'sling' ? '🪃' : weapon === 'sniper' ? '🎯' : '⚡';
+    f.textContent = weapon === 'scythe' ? '🌙' : weapon === 'blitz' ? '🌩️' : weapon === 'pistols' ? '💠' : weapon === 'cannon' ? '💥' : weapon === 'sword' ? '⚔️' : weapon === 'sling' ? '🪃' : weapon === 'sniper' ? '🎯' : '⚡';
   }
 
   // In den Eingabezustand einmischen

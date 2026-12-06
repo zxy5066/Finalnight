@@ -298,6 +298,27 @@ export function makeEnergyPistol(color = '#ff4fd8') {
   return g;
 }
 
+// Boost-Sense: langer Stiel, geschwungene violett leuchtende Klinge (Griff im Ursprung, Stiel entlang +z)
+export function makeScythe() {
+  const g = new THREE.Group();
+  const shaft = new THREE.MeshStandardMaterial({ color: '#2b2f3a', metalness: 0.5, roughness: 0.4 });
+  const trim = new THREE.MeshStandardMaterial({ color: '#c9a227', metalness: 0.8, roughness: 0.3 });
+  const glow = new THREE.MeshStandardMaterial({ color: '#c7b6ff', emissive: '#8b5cff', emissiveIntensity: 1.6, metalness: 0.3, roughness: 0.2 });
+  const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.035, 1.7, 8), shaft);
+  stick.rotation.x = Math.PI / 2; stick.position.z = 0.55;
+  const cap = new THREE.Mesh(new THREE.SphereGeometry(0.05, 10, 8), trim); cap.position.z = -0.3;
+  const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.1, 10), trim);
+  collar.rotation.x = Math.PI / 2; collar.position.z = 1.38;
+  // Klinge: flacher Viertelring, quer zum Stiel
+  const blade = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.045, 6, 20, Math.PI * 0.62), glow);
+  blade.scale.set(1, 1, 0.35);
+  blade.rotation.set(0, Math.PI / 2, 0);
+  blade.position.set(0, -0.42, 1.38);
+  g.add(stick, cap, collar, blade);
+  g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+  return g;
+}
+
 // Einfaches Abenteurer-Schwert (Klinge entlang +z, Griff im Ursprung)
 export function makeSword() {
   const g = new THREE.Group();

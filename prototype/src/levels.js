@@ -103,7 +103,7 @@ export function levelDef(L) {
 const KEY = 'finalnight-save-v1';
 
 export function loadSave() {
-  const def = { unlocked: 1, stars: 0, sniper: false, ar: false, blitz: false, pistols: false, ammo: 0, stones: { eis: 0, klebe: 0, magnet: 0 }, extraHearts: 0, stonePower: 0, sniperPower: 0, best: {}, music: true, totalStars: 0 };
+  const def = { unlocked: 1, stars: 0, sniper: false, ar: false, blitz: false, pistols: false, scythe: false, ammo: 0, stones: { eis: 0, klebe: 0, magnet: 0 }, extraHearts: 0, stonePower: 0, sniperPower: 0, best: {}, music: true, totalStars: 0 };
   try {
     const s = JSON.parse(localStorage.getItem(KEY) || '{}');
     return { ...def, ...s, stones: { ...def.stones, ...(s.stones || {}) } };
@@ -134,6 +134,11 @@ export const SHOP = [
     id: 'pistols', name: 'Energie-Pistolen', icon: '💠',
     desc: 'Zwei Pistolen, 100 Schuss pro Sekunde: 2 Treffer pro Wichtel (Boss 10). Schüsse prallen ab und blenden. Braucht keine Munition. Taste 6.',
     cost: () => 7000, owned: (s) => s.pistols, can: (s) => !s.pistols, buy: (s) => { s.pistols = true; },
+  },
+  {
+    id: 'scythe', name: 'Boost-Sense', icon: '🌙',
+    desc: 'Nahkampf wie das Schwert (5 Hiebe, Boss 10), etwas mehr Reichweite. Zielen-Taste = Boost: schleudert dich in Blickrichtung (nach oben schauen = höher), trifft Gegner im Vorbeiflug. Taste 7.',
+    cost: () => 3000, owned: (s) => s.scythe, can: (s) => !s.scythe, buy: (s) => { s.scythe = true; },
   },
   {
     id: 'ammo', name: 'Munition ×1000', icon: '📦',

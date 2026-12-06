@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { makeHero, makeSlingshot, setSlingshotTension, makeSword, makeEnergyRifle, makeEnergyPistol } from './models.js';
+import { makeHero, makeSlingshot, setSlingshotTension, makeSword, makeEnergyRifle, makeEnergyPistol, makeScythe } from './models.js';
 import { WATER_Y, currentAt } from './world.js';
 
 const GRAVITY = 30;
@@ -32,6 +32,11 @@ export class Player {
       p.position.set(0, -0.7, 0.04); p.rotation.x = Math.PI / 2;
       this.model.userData[arm].add(p);
     }
+    this.scythe = makeScythe();
+    this.model.userData.armR.add(this.scythe);
+    this.scythe.position.set(0, -0.72, 0.06);
+    this.scythe.rotation.x = 0.4;
+    this.dashT = 0;
     this.fireT = 0;
     this.swingT = 0;
     this.maxHearts = 6;
@@ -50,6 +55,7 @@ export class Player {
     this.hurtT = 0;
     this.regenT = 0;
     this.swimming = false;
+    this.dashT = 0;
     this.balloon = null;
     this.animT = 0;
     this.dizzy = 0;
@@ -74,6 +80,15 @@ export class Player {
     this.hurtT = 1.0;
     this.squash = 1;
     return true;
+  }
+
+  // Sense-Boost
+  dash(vx, vy, vz, t) {
+    this.vel.set(vx, Math.max(this.vel.y, vy), vz);
+    this.dashT = t;
+    this.grounded = false;
+    this.jumps = 1;
+    this.squash = 0.5;
   }
 
   heal(n = 1) { this.hearts = Math.min(this.maxHearts, this.hearts + n); }
@@ -113,8 +128,15 @@ export class Player {
     if (this.swimming) speed = 4.5;
     const accel = this.grounded || this.swimming ? 45 : 14;
     const tvx = mx * speed, tvz = mz * speed;
-    this.vel.x += Math.max(-accel * dt, Math.min(accel * dt, tvx - this.vel.x));
-    this.vel.z += Math.max(-accel * dt, Math.min(accel * dt, tvz - this.vel.z));
+    if (this.dashT > 0) {
+      // Boost: Schwung bleibt erhalten, danach sanft abbremsen
+      this.dashT -= dt;
+      if (Math.random() < 0.6) this.particles.puff(this.pos.clone().add(new THREE.Vector3(0, 1, 0)), new THREE.Vector3(0, 0.2, 0), 0.3, 0.35, '#b7a3ff');
+    } else {
+      const a = Math.hypot(this.vel.x, this.vel.z) > speed + 1 ? accel * 0.45 : accel;
+      this.vel.x += Math.max(-a * dt, Math.min(a * dt, tvx - this.vel.x));
+      this.vel.z += Math.max(-a * dt, Math.min(a * dt, tvz - this.vel.z));
+    }
 
     // Springen
     if (input.jump) {
@@ -202,7 +224,8 @@ export class Player {
     // Schleuderarm: beim Spannen nach vorne halten
     const energy = this.weapon === 'blitz' || this.weapon === 'pistols';
     this.sword.visible = this.weapon === 'sword';
-    this.sling.visible = this.weapon !== 'sword' && !energy;
+    this.scythe.visible = this.weapon === 'scythe';
+    this.sling.visible = this.weapon !== 'sword' && this.weapon !== 'scythe' && !energy;
     this.rifle.visible = this.weapon === 'blitz';
     this.pistolR.visible = this.pistolL.visible = this.weapon === 'pistols';
     this.fireT = Math.max(0, this.fireT - dt);
@@ -212,7 +235,7 @@ export class Player {
       const p = 1 - this.swingT / SWING_T;
       const e = p < 0.25 ? p / 0.25 : 1 - (p - 0.25) / 0.75 * 0.4;
       u.armR.rotation.set(-2.7 + (p < 0.25 ? 0 : (p - 0.25) / 0.75) * 2.3 - (p < 0.25 ? (1 - e) * 0.3 : 0), 0, 0.25 - p * 0.4);
-    } else if (this.weapon === 'sword') {
+    } else if (this.weapon === 'sword' || this.weapon === 'scythe') {
       u.armR.rotation.set(swing * 0.6 - 0.35, 0, 0.12);
       u.armL.rotation.z = -0.12;
     } else if (energy && (aiming || this.fireT > 0)) {

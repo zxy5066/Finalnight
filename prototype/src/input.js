@@ -74,7 +74,7 @@ export class Input {
       curveLeft: false, curveRight: false, curveReset: false, curveWheel: 0,
       interact: false, sprint: false, pause: false, ascend: false, descend: false,
       menuUp: false, menuDown: false, menuLeft: false, menuRight: false, confirm: false, back: false,
-      toggleMusic: false, anyKey: false, weaponSwitch: false, weapon1: false, weapon2: false, weapon3: false, weapon4: false, weapon5: false, weapon6: false, stoneCycle: false, wheel: false, wheelX: 0, wheelY: 0,
+      toggleMusic: false, anyKey: false, weaponSwitch: false, weapon1: false, weapon2: false, weapon3: false, weapon4: false, weapon5: false, weapon6: false, weapon7: false, stoneCycle: false, wheel: false, wheelX: 0, wheelY: 0,
     };
   }
 
@@ -129,6 +129,7 @@ export class Input {
     s.weapon4 = kp.has('Digit4');
     s.weapon5 = kp.has('Digit5');
     s.weapon6 = kp.has('Digit6');
+    s.weapon7 = kp.has('Digit7');
     // Steinrad: V halten, Richtung mit Pfeiltasten oder Maus
     s.wheel = k.has('KeyV');
     s.wheelX = (k.has('ArrowRight') ? 1 : 0) - (k.has('ArrowLeft') ? 1 : 0) + this.mouseDX * 0.05;
