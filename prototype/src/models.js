@@ -358,8 +358,24 @@ export function makeBalloon(colors) {
   blower.position.set(0, 1.0, -1.6);
   g.add(blower);
   const fan = blower.userData.fan;
+  // Bordgeschütz vorne am Korb (Schwenkkopf: Drehung um y, Rohr kippt um x)
+  const metal = new THREE.MeshStandardMaterial({ color: '#4a5560', metalness: 0.8, roughness: 0.35 });
+  const cannon = new THREE.Group();
+  cannon.position.set(0, 1.45, 1.35);
+  const mount = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.34, 0.3, 14), metal);
+  const pitch = new THREE.Group();
+  pitch.position.y = 0.25;
+  const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.17, 1.6, 14), metal);
+  barrel.rotation.x = Math.PI / 2;
+  barrel.position.z = 0.7;
+  const muzzle = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.05, 8, 16), new THREE.MeshStandardMaterial({ color: '#ffd23f', metalness: 0.6, roughness: 0.4 }));
+  muzzle.position.z = 1.5;
+  const breech = new THREE.Mesh(new THREE.SphereGeometry(0.24, 12, 10), metal);
+  pitch.add(barrel, muzzle, breech);
+  cannon.add(mount, pitch);
+  g.add(cannon);
   g.traverse((o) => { if (o.isMesh) { o.castShadow = true; } });
-  g.userData = { env, flame, blower, fan, nozzleLocal: new THREE.Vector3(0, 1.0, -5.2) };
+  g.userData = { env, flame, blower, fan, cannon, cannonPitch: pitch, muzzleLocal: new THREE.Vector3(0, 0, 1.6), nozzleLocal: new THREE.Vector3(0, 1.0, -5.2) };
   return g;
 }
 

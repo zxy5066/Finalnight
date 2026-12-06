@@ -28,6 +28,20 @@ export class Balloon {
     game.scene.add(this.ring);
   }
 
+  // Geschütz zur Blickrichtung drehen
+  aimCannon(fwd) {
+    const u = this.model.userData;
+    const wy = Math.atan2(fwd.x, fwd.z);
+    u.cannon.rotation.y = wy - this.model.rotation.y;
+    u.cannonPitch.rotation.x = -Math.asin(Math.max(-0.95, Math.min(0.95, fwd.y)));
+  }
+
+  muzzleWorld() {
+    const u = this.model.userData;
+    u.cannonPitch.updateWorldMatrix(true, false);
+    return u.muzzleLocal.clone().applyMatrix4(u.cannonPitch.matrixWorld);
+  }
+
   update(dt, input, camYaw) {
     const g = this.game;
     const col = g.world.collision;

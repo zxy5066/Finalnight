@@ -7,6 +7,7 @@ export class FollowCamera {
     this.col = collision;
     this.yaw = 0;
     this.pitch = -0.15;
+    this.forward = new THREE.Vector3(0, 0, -1);
     this.dist = 6;
     this.shoulder = 0.9;
     this.fov = 65;

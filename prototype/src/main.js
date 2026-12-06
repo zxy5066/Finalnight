@@ -22,6 +22,8 @@ const SLING_SHOTS = { normal: [2, 1], boss: [10, 5] };
 // Schleuder: schiesst gerade wie eine Sniper, mit Zielfernrohr und leichter Zielhilfe
 const SLING_SPEED = 110, SLING_CD = 0.3, SLING_ASSIST_COS = Math.cos(7 * Math.PI / 180), SLING_ASSIST_RANGE = 150;
 // Schwert: Hiebe bis zum Platzen
+// Bordgeschütz im Ballon: normale Gegner 1 Schuss, Bosse 10
+const CANNON_SPEED = 95, CANNON_CD = 0.3, CANNON_BOSS_SHOTS = 10, CANNON_ASSIST_COS = Math.cos(8 * Math.PI / 180);
 const SWORD_HITS = { normal: 5, boss: 10, small: 2 };
 const AR_SPEED = 60, AR_GRAV = 9, AR_INTERVAL = 0.125, AR_SPREAD = 0.03;
 
@@ -391,11 +393,16 @@ class Game {
     // Schleuder: Antippen = Schuss (gerade Flugbahn)
     if (this.tension) { this.tension = 0; this.audio.stretch(0); }
     this.slingCd = (this.slingCd || 0) - dt;
-    if (alive && this.weapon === 'sling' && inp.fire && this.slingCd <= 0) this.shootSling(scope); // gedrückt halten = Serienfeuer
+    if (alive && !P.balloon && this.weapon === 'sling' && inp.fire && this.slingCd <= 0) this.shootSling(scope); // gedrückt halten = Serienfeuer
     this.sniperCd -= dt;
-    if (alive && this.weapon === 'sniper' && inp.fire && !this.fireHeld && this.sniperCd <= 0 && this.useAmmo()) this.shootSniper(scope);
+    if (alive && !P.balloon && this.weapon === 'sniper' && inp.fire && !this.fireHeld && this.sniperCd <= 0 && this.useAmmo()) this.shootSniper(scope);
     this.arCd = (this.arCd || 0) - dt;
-    if (alive && this.weapon === 'ar' && inp.fire && this.arCd <= 0) { this.arCd = AR_INTERVAL; if (this.useAmmo()) this.shootAR(); }
+    if (alive && !P.balloon && this.weapon === 'ar' && inp.fire && this.arCd <= 0) { this.arCd = AR_INTERVAL; if (this.useAmmo()) this.shootAR(); }
+    this.cannonCd = (this.cannonCd || 0) - dt;
+    if (alive && P.balloon) {
+      P.balloon.aimCannon(this.cam.forward);
+      if (inp.fire && this.cannonCd <= 0) this.shootCannon();
+    }
     this.swordCd = (this.swordCd || 0) - dt;
     if (alive && this.weapon === 'sword' && inp.fire && !this.fireHeld && this.swordCd <= 0 && !P.balloon) this.swingSword();
     this.fireHeld = inp.fire;
@@ -424,7 +431,7 @@ class Game {
           near.occupied = true;
           P.balloon = near;
           this.audio.pickup();
-          this.ui.toast('🎈 Laubbläser an! A = steigen, B = sinken', 2.5);
+          this.ui.toast('🎈 Laubbläser an! A = steigen, B = sinken, RT = Bordgeschütz', 3);
         }
       }
     }
@@ -435,7 +442,7 @@ class Game {
     for (const b of this.balloons) b.update(dt, b === P.balloon ? balloonInput : null, this.cam.yaw);
     if (P.balloon) P.balloon.seat(P.pos);
     P.weapon = this.weapon;
-    this.input.touch.setContext({ weapon: this.weapon, balloon: !!P.balloon });
+    this.input.touch.setContext({ weapon: P.balloon ? 'cannon' : this.weapon, balloon: !!P.balloon });
     P.update(dt, alive ? inp : { ...inp, moveX: 0, moveY: 0, jump: false }, this.cam.yaw, aiming && !scope, this.tension);
     P.model.visible = !(mode === 'scope');
     this.cam.update(dt, P.pos, inp, mode, 1);
@@ -462,6 +469,14 @@ class Game {
               dmg = c.maxHp * SNIPER_ZONE[h.zone] + 1e-4;
               if (h.zone === 'head') this.ui.toast('KOPFTREFFER! 🎯', 1.2);
               else if (far > 55) this.ui.toast(`Weitschuss! ${Math.round(far)} m`, 1);
+            } else if (p.weapon === 'cannon') {
+              let shots = 1;
+              if (e.isBoss) {
+                const n = e.chambers.length, i = e.chambers.indexOf(c);
+                const B = (k) => Math.round((k * CANNON_BOSS_SHOTS) / n);
+                shots = Math.max(1, B(i + 1) - B(i));
+              }
+              dmg = c.maxHp / shots + 1e-4;
             } else if (p.weapon === 'ar') {
               // 8 Treffer = 1 Sekunde Dauerfeuer
               dmg = c.maxHp / AR_HITS_TO_POP + 1e-4;
@@ -537,7 +552,7 @@ class Game {
       stars: this.save.stars, enemiesLeft: this.enemies.filter((e) => e.alive && !e.isBoss).length, time: this.levelTime,
       boss: bossAlive ? { name: this.level.bossName, hearts: this.boss.hearts, max: this.boss.maxHearts } : null,
       tension: this.weapon === 'sling' ? Math.max(0, 1 - (this.slingCd || 0) / SLING_CD) : this.weapon === 'sniper' ? Math.max(0, 1 - this.sniperCd / SNIPER_CD) : 0, curve: this.curve,
-      ammo: this.weapon === 'sling' || this.weapon === 'sword' ? null : this.save.ammo, stone: this.stone, stoneCount: this.stone === 'kiesel' ? null : this.save.stones[this.stone], stones: this.save.stones, wheel: this.wheelOpen ? this.wheelSel : null, weapon: this.weapon, dmg: this.save.stonePower > 0 ? 2 : 1,
+      ammo: P.balloon || this.weapon === 'sling' || this.weapon === 'sword' ? null : this.save.ammo, stone: this.stone, stoneCount: this.stone === 'kiesel' ? null : this.save.stones[this.stone], stones: this.save.stones, wheel: this.wheelOpen ? this.wheelSel : null, weapon: P.balloon ? 'cannon' : this.weapon, dmg: this.save.stonePower > 0 ? 2 : 1,
       bossMark: this.bossMarker(), scope, battery: P.balloon ? P.balloon.battery : null, prompt, device: this.input.lastDevice,
     });
   }
@@ -650,6 +665,37 @@ class Game {
     }
     this.input.rumble(0.6, 0.6, 120);
     this.cam.shake = 0.25;
+  }
+
+  // Bordgeschütz: zielt dorthin, wo das Fadenkreuz hinschaut, mit Zielhilfe
+  shootCannon() {
+    const B = this.player.balloon;
+    this.cannonCd = CANNON_CD;
+    const origin = B.muzzleWorld();
+    const aimPt = this.cam.cam.position.clone().addScaledVector(this.cam.forward, 90);
+    const dir = aimPt.sub(origin).normalize();
+    let best = null, bc = CANNON_ASSIST_COS;
+    const w = new THREE.Vector3();
+    for (const e of this.enemies) {
+      if (!e.alive) continue;
+      for (const c of e.chambers) {
+        if (!c.alive) continue;
+        e.chamberWorld(c, w);
+        const to = w.clone().sub(origin); const d = to.length();
+        if (d > 200) continue;
+        const cos = to.divideScalar(d).dot(dir);
+        if (cos > bc) { bc = cos; best = w.clone(); }
+      }
+    }
+    if (best) dir.copy(best.sub(origin).normalize());
+    const p = this.projectiles.spawn('player', origin, dir.multiplyScalar(CANNON_SPEED), 0, 0);
+    p.weapon = 'cannon';
+    p.mesh.scale.setScalar(2.2);
+    this.audio.shoot(1);
+    this.audio.tone(70, 0.25, 'sine', 0.35, 35);
+    this.particles.puff(origin, dir.clone().normalize().multiplyScalar(3), 0.5, 0.4, '#ffffff');
+    this.input.rumble(0.5, 0.5, 90);
+    this.cam.shake = Math.max(this.cam.shake, 0.18);
   }
 
   // Spieler wird getroffen (Fernwurf oder Nahkampf)
