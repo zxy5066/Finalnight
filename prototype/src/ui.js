@@ -181,6 +181,7 @@ export class UI {
         <span>Schleuder: Schuss (gerade)</span><span>RT</span><span>Linke Maustaste</span>
         <span>Zielfernrohr (Schleuder / Sniper) · Sense-Boost</span><span>LT</span><span>Rechte Maustaste</span>
         <span>Handgranate</span><span>RB</span><span>G</span>
+        <span>Schild (halten)</span><span>LB</span><span>C</span>
         <span>Hinlegen / Aufstehen</span><span>B</span><span>M</span>
         <span>Waffe wechseln</span><span>D-Pad ↑</span><span>1 Schwert · 2 Schleuder · 3 Sniper · 4 AR · 5 Blitz · 6 Pistolen · 7 Sense · 8 Energie-AR · 9 Giga · 0 Furz · − Hyper-Sniper · = RPG · B Minigun · H Hyper-Minigun · Tab · Mausrad</span>
         <span>Steinrad (Steinsorte)</span><span>D-Pad ↓ halten + rechter Stick</span><span>V halten + Pfeile/Maus</span>

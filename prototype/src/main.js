@@ -451,6 +451,8 @@ class Game {
       else if (P.grounded && !P.swimming) { P.prone = true; P.dashT = 0; this.ui.toast('Hingelegt 🛌', 1); }
     }
     this.cam.prone = P.prone;
+    // Schild (C / LB / 🛡️ gedrückt halten): wehrt Schaumbälle von vorne ab
+    P.shield = alive && !!inp.shield && !P.balloon && !P.prone && !P.swimming;
     // Handgranate (G / RB / 💣)
     this.grenadeCd = (this.grenadeCd || 0) - dt;
     if (alive && !P.balloon && inp.grenade && this.grenadeCd <= 0) this.throwGrenade();
@@ -535,7 +537,7 @@ class Game {
     if (P.balloon) P.balloon.seat(P.pos);
     P.weapon = this.weapon;
     this.input.touch.setContext({ weapon: P.balloon ? 'cannon' : this.weapon, balloon: !!P.balloon });
-    P.update(dt, alive ? inp : { ...inp, moveX: 0, moveY: 0, jump: false }, this.cam.yaw, aiming && !scope, this.tension);
+    P.update(dt, alive ? inp : { ...inp, moveX: 0, moveY: 0, jump: false }, this.cam.yaw, (aiming && !scope) || P.shield, this.tension);
     P.model.visible = !(mode === 'scope');
     this.cam.update(dt, P.pos, inp, mode, 1);
 
@@ -644,6 +646,12 @@ class Game {
       // Gegnerischer Schaumball trifft Spieler?
       const pc = P.center(this._pc || (this._pc = new THREE.Vector3()));
       if (P.balloon) pc.y = P.balloon.pos.y + 1.4;
+      if (P.alive && P.shield && p.pos.distanceToSquared(pc) < 1.4) {
+        // Schild: alles, was von vorne kommt (±80° um die Blickrichtung), prallt ab
+        const fx = -Math.sin(this.cam.yaw), fz = -Math.cos(this.cam.yaw);
+        const dx = p.pos.x - pc.x, dz = p.pos.z - pc.z, dl = Math.hypot(dx, dz) || 1;
+        if ((dx * fx + dz * fz) / dl > 0.17) { this.shieldBlock(p.pos); return true; }
+      }
       if (P.alive && p.pos.distanceToSquared(pc) < 0.7) {
         this.hurtPlayer(p.damage, p.pos);
         return true;
@@ -1044,6 +1052,13 @@ class Game {
   }
 
   // Spieler wird getroffen (Fernwurf oder Nahkampf)
+  shieldBlock(at) {
+    this.audio.click();
+    this.particles.puff(at, new THREE.Vector3(0, 1.5, 0), 0.4, 0.35, '#cfe3ff');
+    this.input.rumble(0.3, 0.2, 60);
+    this.shieldBlocks = (this.shieldBlocks || 0) + 1;
+  }
+
   hurtPlayer(dmg, at) {
     const P = this.player;
     if (!P.alive || !P.hit(dmg)) return false;

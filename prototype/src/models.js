@@ -419,6 +419,26 @@ export function makeHyperRPG() {
 }
 
 // Energie-AR im Hypersniper-Look: langer Lauf, grosses Zielfernrohr, goldene Leuchtlinien
+// Rundschild: Holz mit Eisenrand, Buckel und Sonnen-Emblem
+export function makeShield() {
+  const g = new THREE.Group();
+  const wood = new THREE.MeshStandardMaterial({ color: '#2f5fb0', roughness: 0.7 });
+  const iron = new THREE.MeshStandardMaterial({ color: '#c9ccd2', metalness: 0.7, roughness: 0.3 });
+  const gold = new THREE.MeshStandardMaterial({ color: '#ffcf4a', emissive: '#a87400', emissiveIntensity: 0.3 });
+  const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 0.07, 28), wood);
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(0.55, 0.045, 8, 32), iron); rim.rotation.x = Math.PI / 2;
+  const boss = new THREE.Mesh(new THREE.SphereGeometry(0.14, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), iron); boss.position.y = 0.035;
+  g.add(disc, rim, boss);
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2;
+    const ray = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.02, 0.22), gold);
+    ray.position.set(Math.sin(a) * 0.3, 0.045, Math.cos(a) * 0.3); ray.rotation.y = a;
+    g.add(ray);
+  }
+  g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+  return g;
+}
+
 // Minigun: sechs Läufe um eine Achse, die Trommel (userData.spin) dreht sich beim Feuern
 export function makeMinigun(hyper = false) {
   const g = new THREE.Group();

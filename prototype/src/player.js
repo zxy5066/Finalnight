@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { makeHero, makeSlingshot, setSlingshotTension, makeSword, makeEnergyRifle, makeEnergyPistol, makeScythe, makeHyperRifle, makeFartCannon, makeGigaPistol, makeHyperSniper, makeHyperRPG, makeMinigun } from './models.js';
+import { makeHero, makeSlingshot, setSlingshotTension, makeSword, makeEnergyRifle, makeEnergyPistol, makeScythe, makeHyperRifle, makeFartCannon, makeGigaPistol, makeHyperSniper, makeHyperRPG, makeMinigun, makeShield } from './models.js';
 import { WATER_Y, currentAt } from './world.js';
 
 const GRAVITY = 30;
@@ -48,6 +48,12 @@ export class Player {
     this.hminigun.position.set(0, -0.7, 0.02); this.hminigun.rotation.x = Math.PI / 2;
     this.model.userData.armR.add(this.hminigun);
     this.miniSpin = 0;
+    // Schild am linken Arm (nur sichtbar, wenn hochgehalten)
+    this.shieldMesh = makeShield();
+    this.shieldMesh.position.set(0, -0.72, 0.12); this.shieldMesh.scale.setScalar(1.15); this.shieldMesh.rotation.x = Math.PI;
+    this.model.userData.armL.add(this.shieldMesh);
+    this.shieldMesh.visible = false;
+    this.shield = false;
     this.pistolR = makeEnergyPistol('#ff4fd8');
     this.pistolL = makeEnergyPistol('#3ee8ff');
     for (const [p, arm] of [[this.pistolR, 'armR'], [this.pistolL, 'armL']]) {
@@ -151,6 +157,7 @@ export class Player {
     if (aiming || tension > 0) speed = 6.5;
     if (this.swimming) speed = 4.5;
     if (this.prone) speed = 2.2; // robben
+    if (this.shield) speed = Math.min(speed, 5);
     const accel = this.grounded || this.swimming ? 45 : 14;
     const tvx = mx * speed, tvz = mz * speed;
     if (this.dashT > 0) {
@@ -286,6 +293,9 @@ export class Player {
       u.armR.rotation.set(swing * 0.6, 0, 0.12);
       u.armL.rotation.z = -0.12;
     }
+    // Schild hochhalten: linker Arm vor den Körper
+    this.shieldMesh.visible = this.shield;
+    if (this.shield) u.armL.rotation.set(-Math.PI / 2 + 0.1, 0, -0.25);
     // Liegen: Körper nach vorne gekippt, Arme mit der Waffe nach vorne gestreckt
     const lie = this.prone ? 1 : 0;
     this.lieK = (this.lieK || 0) + (lie - (this.lieK || 0)) * Math.min(1, dt * 10);
