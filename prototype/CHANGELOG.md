@@ -1,0 +1,55 @@
+# Finalnight – Versionen
+
+## v0.2.0 – Selenitturm & LAN-Duell
+
+Browser-Prototyp (Three.js) für Mac, PC (Xbox-Controller, Maus/Tastatur) und iPad (Touch). Läuft offline.
+
+### Welten
+- **Welt 1 – Zufallswelt:** bei jedem Start neu erzeugt (Hügel, Fluss, Fachwerkdörfer, Burg, Ruinen, Wälder, Sprungpilze), Cel-Shading mit Umrissen.
+- **Welt 2 – Selenitturm (neu):** 57 m hoher, leuchtender Selenit-Kristallturm in der Mitte mit Wendeltreppe; oben Villa mit Balkon, Flachdach, Pool, Liegestühlen und Palmen; leuchtende Kristalle am Fuss. Umschalten im Hauptmenü unter „🌍 Welt“.
+- **Alpenpanorama:** Eiger (mit dunkler Nordwand), Mönch und Jungfrau als 3D-Berge im Süden.
+
+### Mehrspieler
+- **LAN-Duell (neu):** Hauptmenü → ⚙️ Einstellungen → „Spiel erstellen“ / „Spiel beitreten“. Verbindung direkt zwischen zwei Geräten im selben WLAN (WebRTC, kein Server, kein Internet). Codes einmal hin- und herschicken (AirDrop/Nachricht). Beide spielen in derselben Welt mit ihren gekauften Waffen; Punktestand oben, Wiedereinstieg nach 3 s.
+
+### Gegner & Level
+- 10 000 Level; Gegner sind Soldaten mit Schaumstoff-Ausrüstung.
+- Jeder Boss gibt **500 Final Stars**.
+- **General Goliath** in jedem 10. Level: doppelte Herzen, ruft Verstärkung.
+
+### Waffen (Shop, Final Stars)
+| Waffe | Preis | Taste |
+|---|---|---|
+| Schwert, Steinschleuder | Start | 1, 2 |
+| Sniper-Schleuder, AR | 1 000 | 3, 4 |
+| Minigun (30/s) | 3 000 | B |
+| Boost-Sense | 3 000 | 7 |
+| Blitzkanone | 4 000 | 5 |
+| Furzkanone | 500 | 0 |
+| Hyper-Sniper (1 Schuss) | 5 000 | − / Z |
+| Energie-Pistolen (100/s) | 7 000 | 6 |
+| Hyper-RPG (Explosion) | 8 000 | = / X |
+| Energie-AR „Hypersniper“ (1 Schuss) | 10 000 | 8 |
+| Raketen-Sniper (Serienfeuer, explodiert) | 20 000 | L |
+| Hyper-Minigun (1 Schuss) | 40 000 | H |
+| Giga-Pistole (Dauerstrahl) | 40 000 | 9 |
+
+- Alle Schusswaffen fliegen **schnurgerade**, **kein Auto-Aim**.
+- Handgranaten (G / RB / 💣).
+
+### Bewegung & Ausrüstung
+- **Schild** (C / LB / 🛡️ halten): wehrt Schaumbälle von vorne ab.
+- **Ducken** (Shift / rechter Stick / 🧎): man fällt nirgends herunter. Rennen jetzt auf **Strg**.
+- **Hinlegen** (M / B / 🛌) zum Snipern.
+- **Laubbläser zum Reiten** (O / D-Pad → / 🌬️ hinstellen, F / Y aufsteigen): schwebt, Leertaste = hoch, C = runter; Motor statt Akku.
+- Heissluftballon mit Bordgeschütz, Sprungpilze.
+
+### Shop
+- Kaufen mit Linksklick, K oder A (Controller: A); Shop verlassen mit T.
+
+### Behoben
+- Shop kaufte ab der Furzkanone jeweils den falschen (nächsten) Artikel.
+- Hügelrand am Weltende verdeckte das Bergpanorama.
+
+### Bekannte Grenzen
+- LAN-Duell nur mit zwei echten Geräten im selben WLAN sinnvoll; im eingebetteten Link (claude.ai) können Browser die Verbindung oder die Zwischenablage blockieren – dann die Offline-Version (ZIP) nutzen.
