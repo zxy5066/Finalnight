@@ -383,8 +383,9 @@ function hyperMats() {
 }
 
 // Hyper-Sniper: sehr langer Lauf, riesiges Zielfernrohr, Zweibein
-export function makeHyperSniper() {
-  const g = new THREE.Group(), { shell, gold, glow } = hyperMats();
+export function makeHyperSniper(boom = false) {
+  const g = new THREE.Group(), { shell, gold } = hyperMats();
+  const glow = boom ? new THREE.MeshStandardMaterial({ color: '#ff8a2a', emissive: '#ff4a00', emissiveIntensity: 1.8 }) : hyperMats().glow;
   const body = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.15, 0.7), shell); body.position.z = 0.1;
   const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.04, 1.4, 10), shell); barrel.rotation.x = Math.PI / 2; barrel.position.set(0, 0.02, 1.1);
   const brake = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.07, 0.16), gold); brake.position.set(0, 0.02, 1.82);
@@ -398,6 +399,12 @@ export function makeHyperSniper() {
   const grip = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.17, 0.09), shell); grip.position.set(0, -0.14, -0.05); grip.rotation.x = -0.25;
   const bip = [-1, 1].map((s) => { const b = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.3, 5), shell); b.position.set(s * 0.06, -0.13, 0.62); b.rotation.z = s * 0.35; return b; });
   g.add(body, barrel, brake, scope, lensF, ...sr, ...lines, ...rings, stock, pad, grip, ...bip);
+  if (boom) {
+    // Raketen-Trommel unter dem Lauf
+    const drum = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.14, 14), glow); drum.rotation.z = Math.PI / 2; drum.position.set(0, -0.13, 0.22);
+    const tip = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.12, 10), glow); tip.rotation.x = Math.PI / 2; tip.position.set(0, 0.02, 1.96);
+    g.add(drum, tip);
+  }
   g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
   return g;
 }

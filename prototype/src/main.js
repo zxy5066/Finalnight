@@ -18,6 +18,7 @@ import { setAnchors, LEVEL_COUNT, levelDef, scaling, loadSave, storeSave, stoneD
 const SNIPER_SPEED = 160, SNIPER_GRAV = 0, SNIPER_CD = 1.1;
 const SNIPER_ZONE = { head: 1, body: 0.5, legs: 0.2 };
 const AR_HITS_TO_POP = 8;
+const BSNIPER_CD = 0.2;
 const MINI_CD = 1 / 30, MINI_SPEED = 180, MINI_HITS = 3, MINI_BOSS_HITS = 40;
 const SWORD_CD = 0.4, SWORD_RANGE = 2.6;
 // Steinschleuder: Schüsse bis zum Platzen. Level-1-Stein / Level-2-Stein
@@ -395,7 +396,7 @@ class Game {
     if (inp.toggleMusic) { this.save.music = !this.save.music; this.audio.setMusic(this.save.music); this.persist(); this.ui.toast(`Musik ${this.save.music ? 'an' : 'aus'}`); }
 
     // Waffe
-    if (inp.weaponSwitch || inp.weapon1 || inp.weapon2 || inp.weapon3 || inp.weapon4 || inp.weapon5 || inp.weapon6 || inp.weapon7 || inp.weapon8 || inp.weapon9 || inp.weapon0 || inp.weaponHS || inp.weaponRPG || inp.weaponMini || inp.weaponHMini) {
+    if (inp.weaponSwitch || inp.weapon1 || inp.weapon2 || inp.weapon3 || inp.weapon4 || inp.weapon5 || inp.weapon6 || inp.weapon7 || inp.weapon8 || inp.weapon9 || inp.weapon0 || inp.weaponHS || inp.weaponRPG || inp.weaponMini || inp.weaponHMini || inp.weaponBS) {
       const owned = ['sword', 'sling'];
       if (this.save.sniper) owned.push('sniper');
       if (this.save.ar) owned.push('ar');
@@ -409,6 +410,7 @@ class Game {
       if (this.save.rpg) owned.push('rpg');
       if (this.save.minigun) owned.push('minigun');
       if (this.save.hmini) owned.push('hmini');
+      if (this.save.bsniper) owned.push('bsniper');
       let w = this.weapon;
       if (inp.weapon1) w = 'sword';
       else if (inp.weapon2) w = 'sling';
@@ -424,11 +426,12 @@ class Game {
       else if (inp.weaponRPG) w = 'rpg';
       else if (inp.weaponMini) w = 'minigun';
       else if (inp.weaponHMini) w = 'hmini';
+      else if (inp.weaponBS) w = 'bsniper';
       else w = owned[(owned.indexOf(this.weapon) + 1) % owned.length];
-      if (!owned.includes(w)) this.ui.toast({ ar: 'AR im Shop kaufen (1000 ⭐)', sniper: 'Sniper im Shop kaufen (1000 ⭐)', blitz: 'Blitzkanone im Shop kaufen (4000 ⭐)', pistols: 'Energie-Pistolen im Shop kaufen (7000 ⭐)', scythe: 'Boost-Sense im Shop kaufen (3000 ⭐)', ear: 'Energie-AR im Shop kaufen (10000 ⭐)', giga: 'Giga-Pistole im Shop kaufen (40000 ⭐)', fart: 'Furzkanone im Shop kaufen (500 ⭐)', hsniper: 'Hyper-Sniper im Shop kaufen (5000 ⭐)', rpg: 'Hyper-RPG im Shop kaufen (8000 ⭐)', minigun: 'Minigun im Shop kaufen (3000 ⭐)', hmini: 'Hyper-Minigun im Shop kaufen (40000 ⭐)' }[w], 1.5);
+      if (!owned.includes(w)) this.ui.toast({ ar: 'AR im Shop kaufen (1000 ⭐)', sniper: 'Sniper im Shop kaufen (1000 ⭐)', blitz: 'Blitzkanone im Shop kaufen (4000 ⭐)', pistols: 'Energie-Pistolen im Shop kaufen (7000 ⭐)', scythe: 'Boost-Sense im Shop kaufen (3000 ⭐)', ear: 'Energie-AR im Shop kaufen (10000 ⭐)', giga: 'Giga-Pistole im Shop kaufen (40000 ⭐)', fart: 'Furzkanone im Shop kaufen (500 ⭐)', hsniper: 'Hyper-Sniper im Shop kaufen (5000 ⭐)', rpg: 'Hyper-RPG im Shop kaufen (8000 ⭐)', minigun: 'Minigun im Shop kaufen (3000 ⭐)', hmini: 'Hyper-Minigun im Shop kaufen (40000 ⭐)', bsniper: 'Raketen-Sniper im Shop kaufen (20000 ⭐)' }[w], 1.5);
       else if (w !== this.weapon) {
         this.weapon = w; this.tension = 0;
-        this.ui.toast({ sniper: '🎯 Sniper-Schleuder', ar: '⚡ AR – Schnellfeuer', sword: '🗡️ Schwert', sling: '🪃 Steinschleuder', blitz: '🌩️ Blitzkanone', pistols: '💠 Energie-Pistolen', scythe: '🌙 Boost-Sense', ear: '✴️ Energie-AR (Hypersniper)', giga: '🔱 Giga-Pistole', fart: '💨 Furzkanone', hsniper: '🔭 Hyper-Sniper', rpg: '🧨 Hyper-RPG', minigun: '🌀 Minigun', hmini: '💫 Hyper-Minigun' }[w], 1);
+        this.ui.toast({ sniper: '🎯 Sniper-Schleuder', ar: '⚡ AR – Schnellfeuer', sword: '🗡️ Schwert', sling: '🪃 Steinschleuder', blitz: '🌩️ Blitzkanone', pistols: '💠 Energie-Pistolen', scythe: '🌙 Boost-Sense', ear: '✴️ Energie-AR (Hypersniper)', giga: '🔱 Giga-Pistole', fart: '💨 Furzkanone', hsniper: '🔭 Hyper-Sniper', rpg: '🧨 Hyper-RPG', minigun: '🌀 Minigun', hmini: '💫 Hyper-Minigun', bsniper: '💥 Raketen-Sniper' }[w], 1);
         this.audio.click();
       }
     }
@@ -436,7 +439,7 @@ class Game {
     const alive = P.alive && this.winT <= 0;
     // Sense: Zielen-Taste = Boost, kein Zielmodus
     const aiming = alive && inp.aim && this.weapon !== 'scythe';
-    const scope = aiming && (this.weapon === 'sniper' || this.weapon === 'sling' || this.weapon === 'ear' || this.weapon === 'fart' || this.weapon === 'giga' || this.weapon === 'hsniper');
+    const scope = aiming && (this.weapon === 'sniper' || this.weapon === 'sling' || this.weapon === 'ear' || this.weapon === 'fart' || this.weapon === 'giga' || this.weapon === 'hsniper' || this.weapon === 'bsniper');
 
     // Schleuder: Antippen = Schuss (gerade Flugbahn)
     if (this.tension) { this.tension = 0; this.audio.stretch(0); }
@@ -458,7 +461,7 @@ class Game {
     if (alive && !P.balloon && inp.grenade && this.grenadeCd <= 0) this.throwGrenade();
     // Hyper-Sniper und Hyper-RPG
     this.hyperCd = (this.hyperCd || 0) - dt;
-    if (alive && !P.balloon && (this.weapon === 'hsniper' || this.weapon === 'rpg') && inp.fire && this.hyperCd <= 0) this.shootHyper(this.weapon); // gedrückt halten = Serienfeuer
+    if (alive && !P.balloon && (this.weapon === 'hsniper' || this.weapon === 'rpg' || this.weapon === 'bsniper') && inp.fire && this.hyperCd <= 0) this.shootHyper(this.weapon); // gedrückt halten = Serienfeuer
     this.sniperCd -= dt;
     if (alive && !P.balloon && this.weapon === 'sniper' && inp.fire && !this.fireHeld && this.sniperCd <= 0 && this.useAmmo()) this.shootSniper(scope);
     this.arCd = (this.arCd || 0) - dt;
@@ -542,7 +545,7 @@ class Game {
     this.cam.update(dt, P.pos, inp, mode, 1);
 
     // Zielvorschau
-    const showPreview = alive && !scope && !['sword', 'scythe', 'ear', 'giga', 'fart', 'hsniper', 'rpg', 'minigun', 'hmini'].includes(this.weapon) && (aiming || this.tension > 0);
+    const showPreview = alive && !scope && !['sword', 'scythe', 'ear', 'giga', 'fart', 'hsniper', 'rpg', 'minigun', 'hmini', 'bsniper'].includes(this.weapon) && (aiming || this.tension > 0);
     this.preview.setVisible(showPreview);
     if (showPreview) {
       const { origin, vel, curve, grav } = this.launchParams(this.weapon === 'sling' ? this.tension : 1);
@@ -563,7 +566,7 @@ class Game {
               dmg = c.maxHp * SNIPER_ZONE[h.zone] + 1e-4;
               if (h.zone === 'head') this.ui.toast('KOPFTREFFER! 🎯', 1.2);
               else if (far > 55) this.ui.toast(`Weitschuss! ${Math.round(far)} m`, 1);
-            } else if (p.weapon === 'rpg' || p.weapon === 'grenade') {
+            } else if (p.weapon === 'rpg' || p.weapon === 'grenade' || p.weapon === 'bsniper') {
               this.explodeRocket(p);
               return true;
             } else if (p.weapon === 'hsniper') {
@@ -698,7 +701,7 @@ class Game {
       stars: this.save.stars, enemiesLeft: this.enemies.filter((e) => e.alive && !e.isBoss).length, time: this.levelTime,
       boss: bossAlive ? { name: this.level.bossName, hearts: this.boss.hearts, max: this.boss.maxHearts } : null,
       tension: this.weapon === 'sling' ? Math.max(0, 1 - (this.slingCd || 0) / SLING_CD) : this.weapon === 'sniper' ? Math.max(0, 1 - this.sniperCd / SNIPER_CD) : 0, curve: this.curve,
-      ammo: P.balloon || ['sling', 'sword', 'blitz', 'pistols', 'scythe', 'ear', 'giga', 'fart', 'hsniper', 'rpg', 'minigun', 'hmini'].includes(this.weapon) ? null : this.save.ammo, stone: this.stone, stoneCount: this.stone === 'kiesel' ? null : this.save.stones[this.stone], stones: this.save.stones, wheel: this.wheelOpen ? this.wheelSel : null, weapon: P.balloon ? 'cannon' : this.weapon, dmg: this.save.stonePower > 0 ? 2 : 1,
+      ammo: P.balloon || ['sling', 'sword', 'blitz', 'pistols', 'scythe', 'ear', 'giga', 'fart', 'hsniper', 'rpg', 'minigun', 'hmini', 'bsniper'].includes(this.weapon) ? null : this.save.ammo, stone: this.stone, stoneCount: this.stone === 'kiesel' ? null : this.save.stones[this.stone], stones: this.save.stones, wheel: this.wheelOpen ? this.wheelSel : null, weapon: P.balloon ? 'cannon' : this.weapon, dmg: this.save.stonePower > 0 ? 2 : 1,
       bossMark: this.bossMarker(), scope, battery: P.balloon ? P.balloon.battery : null, prompt, device: this.input.lastDevice,
     });
   }
@@ -938,14 +941,20 @@ class Game {
     const origin = this.cam.cam.position.clone().addScaledVector(fwd, 1.2);
     const dir = this.assistDir(origin, fwd, 250);
     this.spawnHyper(kind, origin, dir);
-    this.hyperCd = kind === 'rpg' ? RPG_CD : HSNIPER_CD;
+    this.hyperCd = kind === 'rpg' ? RPG_CD : kind === 'bsniper' ? BSNIPER_CD : HSNIPER_CD;
     P.fireT = 0.5;
     this.input.rumble(0.5, 0.9, 140);
     this.cam.shake = Math.max(this.cam.shake, kind === 'rpg' ? 0.3 : 0.2);
   }
 
   spawnHyper(kind, origin, dir) {
-    if (kind === 'rpg') {
+    if (kind === 'bsniper') {
+      // Raketen-Sniper: schnelles Geschoss, explodiert wie eine RPG-Rakete
+      const p = this.projectiles.spawn('player', origin, dir.clone().multiplyScalar(HSNIPER_SPEED), 0, 0);
+      p.weapon = 'bsniper';
+      this.projectiles.setRocket(p);
+      this.audio.sniperShot();
+    } else if (kind === 'rpg') {
       const p = this.projectiles.spawn('player', origin, dir.clone().multiplyScalar(RPG_SPEED), 0, 0);
       p.weapon = 'rpg';
       this.projectiles.setRocket(p);

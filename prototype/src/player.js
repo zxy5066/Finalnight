@@ -35,6 +35,9 @@ export class Player {
     this.hsniper = makeHyperSniper();
     this.hsniper.position.set(0, -0.7, 0.02); this.hsniper.rotation.x = Math.PI / 2;
     this.model.userData.armR.add(this.hsniper);
+    this.bsniper = makeHyperSniper(true);
+    this.bsniper.position.set(0, -0.7, 0.02); this.bsniper.rotation.x = Math.PI / 2;
+    this.model.userData.armR.add(this.bsniper);
     this.rpg = makeHyperRPG();
     this.rpg.position.set(0, -0.7, 0.02); this.rpg.rotation.x = Math.PI / 2;
     this.model.userData.armR.add(this.rpg);
@@ -255,7 +258,7 @@ export class Player {
     u.armL.rotation.x = -swing * 0.6;
     if (!this.grounded && !this.swimming && !this.balloon) { u.legL.rotation.x = -0.5; u.legR.rotation.x = 0.3; }
     // Schleuderarm: beim Spannen nach vorne halten
-    const energy = this.weapon === 'blitz' || this.weapon === 'pistols' || this.weapon === 'ear' || this.weapon === 'fart' || this.weapon === 'giga' || this.weapon === 'hsniper' || this.weapon === 'rpg' || this.weapon === 'minigun' || this.weapon === 'hmini';
+    const energy = this.weapon === 'blitz' || this.weapon === 'pistols' || this.weapon === 'ear' || this.weapon === 'fart' || this.weapon === 'giga' || this.weapon === 'hsniper' || this.weapon === 'rpg' || this.weapon === 'minigun' || this.weapon === 'hmini' || this.weapon === 'bsniper';
     this.sword.visible = this.weapon === 'sword';
     this.scythe.visible = this.weapon === 'scythe';
     this.sling.visible = this.weapon !== 'sword' && this.weapon !== 'scythe' && !energy;
@@ -267,6 +270,7 @@ export class Player {
     this.rpg.visible = this.weapon === 'rpg';
     this.minigun.visible = this.weapon === 'minigun';
     this.hminigun.visible = this.weapon === 'hmini';
+    this.bsniper.visible = this.weapon === 'bsniper';
     this.minigun.userData.spin.rotation.z += this.miniSpin * dt;
     this.hminigun.userData.spin.rotation.z += this.miniSpin * dt;
     this.miniSpin = Math.max(0, this.miniSpin - dt * 40);
