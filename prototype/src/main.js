@@ -68,9 +68,7 @@ class Game {
     // Zufallswelt: bei jedem Start eine neue (?seed=123 für eine bestimmte)
     const qs = new URLSearchParams(location.search).get('seed');
     this.worldSeed = qs ? (+qs >>> 0) : ((Math.random() * 1e9) >>> 0);
-    const wdata = generateWorld(this.worldSeed);
-    setAnchors(wdata.anchors);
-    this.world = new World(this.scene, wdata);
+    this.buildWorld(this.save.world || 'fantasy', this.worldSeed);
     this.particles = new Particles(this.scene);
     this.projectiles = new Projectiles(this.scene, this.world, this.particles, this.audio);
     this.projectiles.onRocket = (p) => this.explodeRocket(p);
@@ -109,6 +107,20 @@ class Game {
 
   persist() { storeSave(this.save); }
 
+  // Welt (neu) aufbauen: 'fantasy' = Zufallswelt, 'selenit' = zweite Welt mit Selenitturm
+  buildWorld(kind, seed) {
+    if (this._worldObjs) for (const o of this._worldObjs) this.scene.remove(o);
+    const before = new Set(this.scene.children);
+    const wdata = generateWorld(seed, { selenit: kind === 'selenit' });
+    setAnchors(wdata.anchors);
+    this.world = new World(this.scene, wdata);
+    this._worldObjs = this.scene.children.filter((o) => !before.has(o));
+    this.worldKind = kind; this.worldSeed = seed;
+    if (this.projectiles) this.projectiles.world = this.world;
+    if (this.player) this.player.world = this.world;
+    if (this.cam) this.cam.col = this.world.collision;
+  }
+
   // ---------------- Menüs ----------------
   onTitleConfirm() {
     if (this.state !== 'title') return;
@@ -132,6 +144,11 @@ class Game {
     else if (a === 'shop') { this.ui.shop(() => this.toMenu()); this.menuBack = () => this.toMenu(); }
     else if (a === 'controls') { this.ui.controls(); this.menuBack = () => this.toMenu(); }
     else if (a === 'music') { this.save.music = !this.save.music; this.audio.setMusic(this.save.music); this.persist(); this.ui.mainMenu(); this.ui.nav.i = 4; this.ui.nav.render(); }
+    else if (a === 'world') {
+      this.save.world = (this.save.world || 'fantasy') === 'fantasy' ? 'selenit' : 'fantasy'; this.persist();
+      this.buildWorld(this.save.world, (Math.random() * 1e9) >>> 0);
+      this.ui.mainMenu(); this.ui.nav.i = 5; this.ui.nav.render();
+    }
     else if (a === 'fullscreen') {
       if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(() => {});
     } else if (a === 'quit') { if (window.finalnightDesktop) window.finalnightDesktop.quit(); }

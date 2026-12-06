@@ -86,6 +86,7 @@ export class UI {
       ['shop', 'Shop'],
       ['controls', 'Steuerung'],
       ['music', `Musik: ${s.music ? 'an' : 'aus'}`],
+      ['world', `🌍 Welt: ${(s.world || 'fantasy') === 'selenit' ? '2 – Selenitturm' : '1 – Zufallswelt'}`],
       ['fullscreen', 'Vollbild'],
     ];
     if (window.finalnightDesktop) items.push(['quit', 'Beenden']);

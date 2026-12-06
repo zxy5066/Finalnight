@@ -6,6 +6,7 @@ import { GeoBuilder } from './geobuilder.js';
 import { CELL, rng, area, insidePoint } from './basel.js';
 import { toonMat } from './toon.js';
 import * as TX from './textures.js';
+import { buildSelenit } from './selenit.js';
 
 const ROOFS = ['#c8553d', '#3f72b5', '#5d8a3a', '#8b5a3c', '#b8433a', '#d08a2e', '#6b4f9e'];
 
@@ -228,6 +229,10 @@ export function buildFantasy(world, data, map) {
     for (let t = 0.2; t < 1; t += 0.3) world.spots.bridge.push(new THREE.Vector3(ax + dx * t, top, az + dz * t));
   }
 
+  // ---------- Zweite Welt: Selenitturm ----------
+  if (data.selenit) world.selenit = buildSelenit(world, data.selenit);
+  const nearSel = (x, z) => data.selenit && Math.hypot(x - data.selenit.x, z - data.selenit.z) < 40;
+
   // ---------- Spielpunkte auf Wegen ----------
   const free = (x, z) => {
     if (map.isWater(x, z)) return false;
@@ -329,13 +334,13 @@ export function buildFantasy(world, data, map) {
     const x = map.x0 + r() * map.nx * CELL, z = map.z0 + r() * map.nz * CELL;
     const inForest = map.isGreen(x, z);
     if (!inForest && r() > 0.05) continue;
-    if (map.isVillage(x, z) || H(x, z) < -0.3 || !free(x, z) || nearRoad(x, z)) continue;
+    if (map.isVillage(x, z) || H(x, z) < -0.3 || !free(x, z) || nearRoad(x, z) || nearSel(x, z)) continue;
     const s = 0.8 + r() * 0.8;
     (H(x, z) > 10 || r() < 0.35 ? pines : trees).push([x, z, s]);
   }
   for (let k = 0; k < 4000 && rocks.length < 260; k++) {
     const x = (r() - 0.5) * 800, z = (r() - 0.5) * 560;
-    if (map.isVillage(x, z) || H(x, z) < -0.3 || !free(x, z) || nearRoad(x, z)) continue;
+    if (map.isVillage(x, z) || H(x, z) < -0.3 || !free(x, z) || nearRoad(x, z) || nearSel(x, z)) continue;
     rocks.push([x, z, 0.6 + r() * 2.2]);
   }
   const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), S = new THREE.Vector3(), P = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0);

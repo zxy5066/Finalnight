@@ -36,13 +36,16 @@ const distSeg = (px, pz, ax, az, bx, bz) => {
 
 export const BOUNDS = { x: 390, z: 270 };
 
-export function generateWorld(seed) {
+export function generateWorld(seed, opts = {}) {
+  const SEL = !!opts.selenit; // zweite Welt: Selenitturm in der Mitte
   const r = rng(seed);
   const noise = makeNoise(seed % 100000);
   const BX = BOUNDS.x, BZ = BOUNDS.z;
 
   // ---------- Fluss (fliesst von West nach Ost, schlängelt sich) ----------
-  const zr = (r() - 0.5) * 140, A1 = 30 + r() * 40, k1 = 0.006 + r() * 0.004, p1 = r() * 6.28, A2 = 10 + r() * 15, k2 = 0.017 + r() * 0.01, p2 = r() * 6.28;
+  let zr = (r() - 0.5) * 140;
+  if (SEL) zr = (zr < 0 ? -1 : 1) * (175 + Math.abs(zr) * 0.3); // Fluss weg von der Mitte
+  const A1 = 30 + r() * 40, k1 = 0.006 + r() * 0.004, p1 = r() * 6.28, A2 = 10 + r() * 15, k2 = 0.017 + r() * 0.01, p2 = r() * 6.28;
   const HW = 22;
   const riverZ = (x) => zr + A1 * Math.sin(x * k1 + p1) + A2 * Math.sin(x * k2 + p2);
   const riverDist = (x, z) => {
@@ -56,6 +59,7 @@ export function generateWorld(seed) {
   for (let t = 0; t < 800 && villages.length < 6; t++) {
     const x = (r() - 0.5) * 2 * (BX - 90), z = (r() - 0.5) * 2 * (BZ - 80);
     if (riverDist(x, z) < HW + 70) continue;
+    if (SEL && Math.hypot(x, z) < 190) continue;
     if (villages.some((v) => Math.hypot(v.x - x, v.z - z) < 185)) continue;
     villages.push({ x, z, R: 55 + r() * 25, h: Math.min(6, rawH(x, z)) });
   }
@@ -64,11 +68,14 @@ export function generateWorld(seed) {
   for (let t = 0; t < 600; t++) {
     const x = (r() - 0.5) * 2 * (BX - 70), z = (r() - 0.5) * 2 * (BZ - 70);
     if (riverDist(x, z) < HW + 80 || villages.some((v) => Math.hypot(v.x - x, v.z - z) < v.R + 90)) continue;
+    if (SEL && Math.hypot(x, z) < 170) continue;
     const h = rawH(x, z);
     if (h > best) { best = h; castle = { x, z, h: Math.min(18, h) }; }
   }
   if (!castle) castle = { x: BX - 120, z: -BZ + 110, h: 6 };
   const flats = [...villages.map((v) => ({ x: v.x, z: v.z, R: v.R + 10, h: v.h })), { x: castle.x, z: castle.z, R: 52, h: castle.h }];
+  const selenit = SEL ? { x: 0, z: 0, h: Math.min(5, rawH(0, 0)) } : null;
+  if (selenit) flats.push({ x: 0, z: 0, R: 45, h: selenit.h });
 
   const terrain = (x, z) => {
     let h = rawH(x, z);
@@ -81,6 +88,7 @@ export function generateWorld(seed) {
 
   const buildings = [], roads = [], green = [], fountains = [], villagePolys = [];
   const placed = []; // [x, z, radius] gegen Überlappung
+  if (SEL) placed.push([0, 0, 40]);
   const lanes = []; // [ax, az, bx, bz, w]
   const clear = (x, z, rad) => placed.every(([px, pz, pr]) => Math.hypot(px - x, pz - z) > pr + rad) && lanes.every(([ax, az, bx, bz, w]) => distSeg(x, z, ax, az, bx, bz) > rad * 0.75 + w / 2 + 0.6);
   const addLane = (pts, w, name) => { roads.push([w, 0, 0, pts.map((v) => +v.toFixed(2)), name]); for (let i = 0; i + 3 < pts.length; i += 2) lanes.push([pts[i], pts[i + 1], pts[i + 2], pts[i + 3], w]); };
@@ -212,7 +220,7 @@ export function generateWorld(seed) {
   const ruins = [];
   for (let t = 0; t < 400 && ruins.length < 12; t++) {
     const x = (r() - 0.5) * 2 * (BX - 40), z = (r() - 0.5) * 2 * (BZ - 40);
-    if (riverDist(x, z) < HW + 20 || !clear(x, z, 14)) continue;
+    if (riverDist(x, z) < HW + 20 || !clear(x, z, 14) || (SEL && Math.hypot(x, z) < 80)) continue;
     const g = terrain(x, z);
     const a = r() * 3.14;
     for (let k = 0; k < 3 + Math.floor(r() * 4); k++) {
@@ -228,7 +236,7 @@ export function generateWorld(seed) {
   const forests = [];
   for (let t = 0; t < 300 && forests.length < 14; t++) {
     const x = (r() - 0.5) * 2 * BX, z = (r() - 0.5) * 2 * BZ, R = 28 + r() * 45;
-    if (riverDist(x, z) < HW + 10 || villages.some((v) => Math.hypot(v.x - x, v.z - z) < v.R + R) || Math.hypot(castle.x - x, castle.z - z) < 60 + R) continue;
+    if (riverDist(x, z) < HW + 10 || (SEL && Math.hypot(x, z) < 60 + R) || villages.some((v) => Math.hypot(v.x - x, v.z - z) < v.R + R) || Math.hypot(castle.x - x, castle.z - z) < 60 + R) continue;
     const poly = []; for (let i = 0; i < 14; i++) { const a = (i / 14) * 6.28, rr = R * (0.7 + r() * 0.4); poly.push(+(x + Math.cos(a) * rr).toFixed(1), +(z + Math.sin(a) * rr).toFixed(1)); }
     green.push(ccw(poly));
     forests.push([x, z, R]);
@@ -254,7 +262,7 @@ export function generateWorld(seed) {
     anchor(V(0).x, V(0).z),
     { ...anchor(bm[0], bm[1], 240, 90), start: (() => { const dx = br[0] - br[2], dz = br[1] - br[3], l = Math.hypot(dx, dz) || 1; return [bm[0] + dx / l * 75, bm[1] + dz / l * 75]; })() },
     anchor(V(1).x, V(1).z, 220),
-    anchor(tv[0], tv[1], 230),
+    SEL ? { ...anchor(0, 0, 240, 70) } : anchor(tv[0], tv[1], 230),
     anchor(bankX, riverZ(bankX) + HW + 9, 300),
     anchor(ruinC[0], ruinC[1], 260, 110),
     anchor(forC[0], forC[1], 260, 110),
@@ -264,6 +272,6 @@ export function generateWorld(seed) {
   return {
     style: 'fantasy', seed,
     buildings, roads, water, green, village: villagePolys, tram: [], fountains, names: {}, credit: '',
-    terrain, riverDist, riverZ, riverHW: HW, castle, villages, anchors,
+    terrain, riverDist, riverZ, riverHW: HW, castle, villages, anchors, selenit,
   };
 }
