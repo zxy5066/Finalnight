@@ -267,7 +267,18 @@ export function makeSoldier(opts = {}) {
     pl.position.y = 0.38; hat.add(pl);
   }
   // Schaumstoff-Schlagstock für den Nahkampf (Gitarrist: E-Gitarre)
-  if (opts.guitar) {
+  if (opts.pistol) {
+    const gun = new THREE.Group();
+    const dark = std('#26282c', 0.5);
+    const slide = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.09, 0.3), dark); slide.position.set(0, 0.02, 0.08);
+    const grip = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.16, 0.08), std('#3b2f25', 0.7)); grip.position.set(0, -0.08, -0.03); grip.rotation.x = -0.25;
+    const tip = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.05, 0.03), std('#ff3b3b', 0.4)); tip.position.set(0, 0.03, 0.24);
+    gun.add(slide, grip, tip);
+    gun.position.set(0, -0.6, 0.05);
+    gun.rotation.x = Math.PI / 2;
+    gun.scale.setScalar(1.4);
+    armR.add(gun);
+  } else if (opts.guitar) {
     const gt = makeGuitar();
     gt.position.set(0.18, -0.45, -0.1);
     gt.rotation.set(2.75, 0, -0.55);

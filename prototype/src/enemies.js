@@ -76,7 +76,10 @@ export class Enemy {
     this.isBoss = type === 'boss';
     this.mega = this.isBoss && !!opts.mega;
     const sc = game.scaling;
-    this.damage = sc.enemyDamage * (this.isBoss ? 1.5 : type === 'dicker' ? 1.25 : type === 'gitarrist' ? 1.5 : type === 'kleinwichtel' ? 0.5 : 1);
+    // Jeder Treffer kostet 5 Herzen (von 150)
+    this.damage = 5;
+    // Alle schiessen mit Pistolen – ausser Gitarrist und Boss (Nahkampf)
+    this.gunner = type !== 'gitarrist' && type !== 'boss';
     this.accuracy = sc.accuracy;
     const r = Math.random;
     const baseHearts = Math.max(1, Math.round(sc.enemyHearts * this.cfg.heartMul));
@@ -103,6 +106,7 @@ export class Enemy {
       plume: this.mega ? '#ffd23f' : this.isBoss ? '#e63946' : null,
       foam: this.mega ? '#ff2f2f' : undefined,
       guitar: type === 'gitarrist',
+      pistol: type !== 'gitarrist' && type !== 'boss',
     });
     this.scale = this.cfg.scale * (opts.scale || 1);
     this.root.scale.setScalar(this.scale);
@@ -351,7 +355,7 @@ export class Enemy {
     if (this.flinch > 0) this.flinch -= dt;
 
     // Nahkampf (laufende Gegner): ausholen, dann mit der Gummikeule zuschlagen
-    const melee = this.mode === 'walk';
+    const melee = this.mode === 'walk' && !this.gunner;
     if (melee && this.state === 'fight' && player.alive) {
       this.meleeCd = (this.meleeCd || 0) - mdt;
       const reach = this.meleeReach();
@@ -377,12 +381,16 @@ export class Enemy {
     }
 
     // Werfen nur, wer nicht laufen kann (Boss auf Turm, Boot oder Luftschiff)
-    if (this.state === 'fight' && player.alive && !melee) {
-      this.cooldown -= mdt * (this.flinch > 0 ? 0.3 : 1);
-      if (this.cooldown <= 0 && dist < this.cfg.range * (g.scaling.rangeMul || 1)) {
-        if (this.tryShoot(dist)) this.cooldown = this.cfg.cd[0] + Math.random() * (this.cfg.cd[1] - this.cfg.cd[0]);
-        else this.cooldown = 0.5;
-        this.cooldown /= g.scaling.fireRate;
+    if (this.state === 'fight' && player.alive && (!melee || this.isBoss)) {
+      if (melee) { /* Boss: nur Helfer rufen */ }
+      else if (this.gunner) this.pistolTick(mdt, dist);
+      else {
+        this.cooldown -= mdt * (this.flinch > 0 ? 0.3 : 1);
+        if (this.cooldown <= 0 && dist < this.cfg.range * (g.scaling.rangeMul || 1)) {
+          if (this.tryShoot(dist)) this.cooldown = this.cfg.cd[0] + Math.random() * (this.cfg.cd[1] - this.cfg.cd[0]);
+          else this.cooldown = 0.5;
+          this.cooldown /= g.scaling.fireRate;
+        }
       }
       // Boss ruft Helfer
       if (this.isBoss && this.opts.minions) {
@@ -486,6 +494,33 @@ export class Enemy {
     this.vehicle.rotation.y = -this.flyA;
     this.yaw = lerpAngle(this.yaw, Math.atan2(toP.x, toP.z), dt * 5);
     this.u.legL.rotation.x = this.u.legR.rotation.x = 0;
+  }
+
+  // Pistole: gerader, schneller Schuss, nur bei freier Sicht
+  pistolTick(dt, dist) {
+    const g = this.game;
+    this.cooldown -= dt * (this.flinch > 0 ? 0.3 : 1);
+    if (this.cooldown > 0) return;
+    const range = (this.isBoss ? 90 : 45) * (g.scaling.rangeMul || 1);
+    if (dist > range) { this.cooldown = 0.4; return; }
+    const from = this.pos.clone().add(new THREE.Vector3(0, 1.3 * this.scale, 0));
+    const target = g.player.center();
+    const col = g.world.collision;
+    if (col.segmentFree(from.x, from.y, from.z, target.x, target.y, target.z, 30) < 0.97) { this.cooldown = 0.5; return; }
+    const err = (0.3 + dist * 0.03) * this.accuracy;
+    target.x += (Math.random() - 0.5) * err; target.y += (Math.random() - 0.5) * err * 0.6; target.z += (Math.random() - 0.5) * err;
+    const dir = target.sub(from).normalize();
+    const n = this.isBoss ? 3 : 1;
+    for (let k = 0; k < n; k++) {
+      const d = dir.clone();
+      if (n > 1) d.applyAxisAngle(new THREE.Vector3(0, 1, 0), (k - 1) * 0.06);
+      const p = g.projectiles.spawn('enemy', from.clone().addScaledVector(d, 0.6), d.multiplyScalar(45), 0, 0);
+      g.projectiles.setEnergy(p, 'enemy', 0);
+      p.damage = this.damage;
+    }
+    g.audio.enemyShoot(dist);
+    this.throwT = 0.6;
+    this.cooldown = (this.cfg.cd[0] + Math.random() * (this.cfg.cd[1] - this.cfg.cd[0])) / g.scaling.fireRate;
   }
 
   // Wurfbahn berechnen: direkte Bahn, sonst hoher Bogen. Gibt true zurück, wenn geworfen.

@@ -46,6 +46,7 @@ export class Projectiles {
       pistolL: new THREE.MeshBasicMaterial({ color: '#7ff0ff' }),
       hyper: new THREE.MeshBasicMaterial({ color: '#ffd84a' }),
       mini: new THREE.MeshBasicMaterial({ color: '#ffb347' }),
+      enemy: new THREE.MeshBasicMaterial({ color: '#ff3b3b' }),
     };
     this.homing = null;
     this.assist = null; // (p) => Vector3 | null

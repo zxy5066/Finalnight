@@ -1,5 +1,12 @@
 # Finalnight – Versionen
 
+## v0.6.0 – Lebensbalken, Pistolen-Gegner, Bauen
+
+- **Lebensbalken** unten links: 150 Herzen (Extra-Herzen im Shop: +10 je Stufe, bis 290).
+- **Gegner schiessen mit Pistolen** (gerade, rote Schüsse), jeder Treffer 5 Herzen. Gitarrist und Boss kämpfen im Nahkampf (auch 5 Herzen).
+- **🪵 Bauen mit Holz** (Taste Punkt, Mausrad/Tab): Wand, Boden, Treppe auf 3-m-Raster. Klick = setzen, Rechtsklick/LT = Teil wechseln, hochschauen = eine Etage höher. Gegner-Schüsse bleiben in Wänden stecken. Max. 120 Teile pro Level.
+- Duell: Treffer an die 150 Herzen angepasst.
+
 ## v0.5.0 – Reset, Gitarrist, ohne Schwert
 
 - **🔄 Reset-Knopf:** Einstellungen → „Reset: neu anfangen“ (zweimal drücken). Danach: Level 1, 0 Final Stars, nur Schleuder. Musik, Mehrspieler und Welt bleiben eingestellt.

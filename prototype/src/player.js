@@ -83,7 +83,7 @@ export class Player {
     this.dashT = 0;
     this.fireT = 0;
     this.swingT = 0;
-    this.maxHearts = 6;
+    this.maxHearts = 150;
     this.pos = new THREE.Vector3();
     this.vel = new THREE.Vector3();
     this.reset(new THREE.Vector3(), 0);
@@ -296,7 +296,7 @@ export class Player {
     const energy = this.weapon === 'blitz' || this.weapon === 'pistols' || this.weapon === 'ear' || this.weapon === 'fart' || this.weapon === 'giga' || this.weapon === 'hsniper' || this.weapon === 'rpg' || this.weapon === 'minigun' || this.weapon === 'hmini' || this.weapon === 'bsniper' || this.weapon === 'revolver' || this.weapon === 'netgun' || this.weapon === 'spistol';
     this.sword.visible = this.weapon === 'sword';
     this.scythe.visible = this.weapon === 'scythe';
-    this.sling.visible = this.weapon !== 'sword' && this.weapon !== 'scythe' && this.weapon !== 'nunchaku' && !energy;
+    this.sling.visible = this.weapon !== 'sword' && this.weapon !== 'scythe' && this.weapon !== 'nunchaku' && this.weapon !== 'build' && !energy;
     this.rifle.visible = this.weapon === 'blitz';
     this.hyper.visible = this.weapon === 'ear';
     this.fartGun.visible = this.weapon === 'fart';

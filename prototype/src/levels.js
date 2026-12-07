@@ -129,7 +129,7 @@ export const SHOP = [
   {
     id: 'heart', name: 'Herzcontainer', icon: '❤️',
     desc: '+1 maximales Herz (max. 20 Herzen).',
-    cost: (s) => 15 * (s.extraHearts + 1), level: (s) => `${6 + s.extraHearts}/20`, can: (s) => s.extraHearts < 14, buy: (s) => { s.extraHearts++; },
+    cost: (s) => 15 * (s.extraHearts + 1), level: (s) => `${150 + 10 * s.extraHearts}/290`, can: (s) => s.extraHearts < 14, buy: (s) => { s.extraHearts++; },
   },
   {
     id: 'stone', name: 'Level-2-Steine', icon: '🪨',
