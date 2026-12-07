@@ -119,10 +119,10 @@ export class Player {
     return out.setFromMatrixPosition(this.sling.matrixWorld).add(new THREE.Vector3(0, 0.2, 0));
   }
 
-  hit(amount = 1) {
+  hit(amount = 1, iframe = 1.0) {
     if (this.hurtT > 0 || this.hearts <= 0) return false;
     this.hearts = Math.max(0, this.hearts - amount);
-    this.hurtT = 1.0;
+    this.hurtT = iframe;
     this.squash = 1;
     return true;
   }
@@ -293,7 +293,7 @@ export class Player {
     u.armL.rotation.x = -swing * 0.6;
     if (!this.grounded && !this.swimming && !this.balloon) { u.legL.rotation.x = -0.5; u.legR.rotation.x = 0.3; }
     // Schleuderarm: beim Spannen nach vorne halten
-    const energy = this.weapon === 'blitz' || this.weapon === 'pistols' || this.weapon === 'ear' || this.weapon === 'fart' || this.weapon === 'giga' || this.weapon === 'hsniper' || this.weapon === 'rpg' || this.weapon === 'minigun' || this.weapon === 'hmini' || this.weapon === 'bsniper' || this.weapon === 'revolver' || this.weapon === 'netgun' || this.weapon === 'spistol';
+    const energy = this.weapon === 'blitz' || this.weapon === 'pistols' || this.weapon === 'ear' || this.weapon === 'fart' || this.weapon === 'giga' || this.weapon === 'hsniper' || this.weapon === 'rpg' || this.weapon === 'minigun' || this.weapon === 'hmini' || this.weapon === 'bsniper' || this.weapon === 'revolver' || this.weapon === 'netgun' || this.weapon === 'spistol' || this.weapon === 'grpg';
     this.sword.visible = this.weapon === 'sword';
     this.scythe.visible = this.weapon === 'scythe';
     this.sling.visible = this.weapon !== 'sword' && this.weapon !== 'scythe' && this.weapon !== 'nunchaku' && this.weapon !== 'build' && !energy;
@@ -302,7 +302,7 @@ export class Player {
     this.fartGun.visible = this.weapon === 'fart';
     this.giga.visible = this.weapon === 'giga';
     this.hsniper.visible = this.weapon === 'hsniper';
-    this.rpg.visible = this.weapon === 'rpg';
+    this.rpg.visible = this.weapon === 'rpg' || this.weapon === 'grpg';
     this.minigun.visible = this.weapon === 'minigun';
     this.hminigun.visible = this.weapon === 'hmini';
     this.bsniper.visible = this.weapon === 'bsniper';

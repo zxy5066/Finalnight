@@ -1,5 +1,12 @@
 # Finalnight – Versionen
 
+## v0.7.0 – Sci-Fi-Rüstung, Lenk-RPG, 1. Person, PvP-Schaden
+
+- **Neues Aussehen:** Mensch in Sci-Fi-Rüstung – weisse Panzerplatten, leuchtender Brustkern, Energiepack, Helm mit dunkelblauem, undurchsichtigem Visier voller kleiner 1 und 0. Bruder im Duell: rote Akzente, orange Leuchtlinien.
+- **🛰️ Lenk-RPG (25 000 ⭐, Taste Ö):** Die Rakete fliegt immer dorthin, wo dein Fadenkreuz zeigt. Explosion wie die RPG.
+- **👁️ 1. Person:** Taste ^ (links neben 1), Einstellungen oder Pause → „Ansicht“.
+- **PvP-Schaden (Duell):** Sniper Kopf = 1 Schuss, Bauch = 2, Bein = 3. Alle Serienfeuer-Waffen (AR, Minigun, Hyper-Minigun, Pistolen, Raketen-Sniper, Giga-Strahl) 5 Herzen pro Treffer. Schutzzeit nach Treffer im Duell stark verkürzt.
+
 ## v0.6.0 – Lebensbalken, Pistolen-Gegner, Bauen
 
 - **Lebensbalken** unten links: 150 Herzen (Extra-Herzen im Shop: +10 je Stufe, bis 290).

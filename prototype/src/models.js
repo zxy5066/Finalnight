@@ -26,104 +26,93 @@ function pivot(x, y, z) { const g = new THREE.Group(); g.position.set(x, y, z); 
 // Eigener Abenteurer-Held: Tunika in Bern-Rot, gelber Umhang, Lederstiefel, Gürteltasche.
 // Lokal schaut die Figur in +z. Höhe ca. 2 m.
 export function makeHero() {
+  // Mensch in einer Sci-Fi-Rüstung: Panzerplatten, leuchtende Linien, Helm mit Glasvisier (Gesicht sichtbar)
   const root = new THREE.Group();
   const inner = new THREE.Group();
   root.add(inner);
-  const skin = std('#f1c27d', 0.6), tunic = std('#1f5fbf', 0.85), trim = std('#ffcd00', 0.6),
-    pants = std('#6b5a45'), boots = std('#4a3020', 0.7), hair = std('#f0cf6a', 0.75),
-    belt = std('#5a3a22', 0.6), metal = std('#e0b84a', 0.3, { metalness: 0.7 });
-  const capeMat = std('#123f8c', 0.9, { side: THREE.DoubleSide });
+  const skin = std('#f1c27d', 0.6), hair = std('#f0cf6a', 0.75);
+  const suit = std('#2b2f36', 0.8);                                  // Unteranzug
+  const plate = std('#d9dde3', 0.35, { metalness: 0.6 });           // Panzerplatten
+  const tunic = std('#1f5fbf', 0.45, { metalness: 0.3 });           // Farbakzent (Bruder: rot)
+  const dark = std('#3a3f47', 0.5, { metalness: 0.5 });
+  const glow = new THREE.MeshBasicMaterial({ color: '#4ff0ff' });   // Leuchtlinien
+  // Visier: dunkelblau, undurchsichtig, mit kleinen leuchtenden 1 und 0
+  const vc = document.createElement('canvas'); vc.width = 256; vc.height = 128;
+  const vg = vc.getContext('2d');
+  const grd = vg.createLinearGradient(0, 0, 0, 128); grd.addColorStop(0, '#0b1f4d'); grd.addColorStop(1, '#06112e');
+  vg.fillStyle = grd; vg.fillRect(0, 0, 256, 128);
+  vg.font = 'bold 11px monospace'; vg.textBaseline = 'top';
+  for (let y = 4; y < 128; y += 12) for (let x = 4; x < 256; x += 9) {
+    vg.fillStyle = Math.random() < 0.3 ? 'rgba(120,240,255,0.95)' : 'rgba(80,170,255,0.55)';
+    vg.fillText(Math.random() < 0.5 ? '0' : '1', x, y);
+  }
+  vg.fillStyle = 'rgba(255,255,255,0.18)'; vg.fillRect(20, 14, 90, 10);
+  const vtex = new THREE.CanvasTexture(vc); vtex.colorSpace = THREE.SRGBColorSpace;
+  const glass = new THREE.MeshBasicMaterial({ map: vtex });
 
-  // Beine
+  // Beine: Anzug + Oberschenkelplatte + Panzerstiefel
   const mkLeg = (x) => {
     const p = pivot(x, 0.9, 0);
-    const thigh = new THREE.Mesh(new THREE.CapsuleGeometry(0.11, 0.42, 4, 8), pants);
-    thigh.position.y = -0.33;
-    const boot = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.14, 0.36, 10), boots);
-    boot.position.y = -0.7;
-    const toe = new THREE.Mesh(new THREE.SphereGeometry(0.13, 10, 8), boots);
-    toe.scale.set(1, 0.6, 1.4);
-    toe.position.set(0, -0.84, 0.08);
-    const cuff = new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.035, 6, 14), boots);
-    cuff.rotation.x = Math.PI / 2; cuff.position.y = -0.52;
-    p.add(thigh, boot, toe, cuff);
+    const thigh = new THREE.Mesh(new THREE.CapsuleGeometry(0.12, 0.42, 4, 8), suit); thigh.position.y = -0.33;
+    const tp = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.3, 0.12), plate); tp.position.set(0, -0.25, 0.08);
+    const knee = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 8), tunic); knee.position.set(0, -0.48, 0.1);
+    const boot = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.38, 0.26), plate); boot.position.set(0, -0.7, 0.02);
+    const toe = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.12, 0.2), dark); toe.position.set(0, -0.84, 0.16);
+    const line = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.3, 0.01), glow); line.position.set(0, -0.7, 0.155);
+    p.add(thigh, tp, knee, boot, toe, line);
     return p;
   };
-  const legL = mkLeg(-0.14), legR = mkLeg(0.14);
-  // Rumpf + Tunika-Rock
-  const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.34, 0.66, 16), tunic);
-  torso.position.y = 1.28;
-  const skirt = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.46, 0.34, 16, 1, true), tunic);
-  skirt.position.y = 0.86;
-  const hem = new THREE.Mesh(new THREE.TorusGeometry(0.46, 0.025, 6, 24), trim);
-  hem.rotation.x = Math.PI / 2; hem.position.y = 0.69;
-  const collar = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.05, 8, 18), trim);
-  collar.rotation.x = Math.PI / 2; collar.position.y = 1.6;
-  const beltM = new THREE.Mesh(new THREE.CylinderGeometry(0.355, 0.355, 0.09, 16), belt);
-  beltM.position.y = 1.0;
-  const buckle = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.1, 0.04), metal);
-  buckle.position.set(0, 1.0, 0.35);
-  const pouch = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.18, 0.12), belt);
-  pouch.position.set(-0.3, 0.9, 0.18);
-  pouch.rotation.y = -0.5;
-  // Schultergurt
-  const strap = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.8, 0.02), belt);
-  strap.position.set(0, 1.3, 0.3);
-  strap.rotation.z = 0.7;
-  // Arme
+  const legL = mkLeg(-0.15), legR = mkLeg(0.15);
+  // Rumpf: Brustpanzer mit Leuchtkern, Bauchplatten, Gürtel
+  const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.32, 0.66, 16), suit); torso.position.y = 1.28;
+  const chest = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.44, 0.66), plate); chest.position.set(0, 1.42, 0);
+  const chestStripe = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.08, 0.68), tunic); chestStripe.position.set(0, 1.25, 0);
+  const core = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.03, 16), glow); core.rotation.x = Math.PI / 2; core.position.set(0, 1.47, 0.34);
+  const coreRing = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.02, 6, 16), dark); coreRing.position.set(0, 1.47, 0.34);
+  const abs = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.22, 0.64), dark); abs.position.set(0, 1.1, 0);
+  const beltM = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.36, 0.1, 16), tunic); beltM.position.y = 0.97;
+  const hip = new THREE.Mesh(new THREE.CylinderGeometry(0.37, 0.4, 0.18, 16), plate); hip.position.y = 0.86;
+  const collar = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.05, 8, 18), dark); collar.rotation.x = Math.PI / 2; collar.position.y = 1.64;
+  // Arme: Schulterpanzer, Unterarm-Panzer, Handschuhe
   const mkArm = (x) => {
     const p = pivot(x, 1.52, 0);
-    const up = new THREE.Mesh(new THREE.CapsuleGeometry(0.09, 0.3, 4, 8), tunic);
-    up.position.y = -0.2;
-    const low = new THREE.Mesh(new THREE.CapsuleGeometry(0.075, 0.26, 4, 8), skin);
-    low.position.y = -0.48;
-    const glove = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 8), belt);
-    glove.position.y = -0.66;
-    p.add(up, low, glove);
+    const up = new THREE.Mesh(new THREE.CapsuleGeometry(0.09, 0.3, 4, 8), suit); up.position.y = -0.2;
+    const pad = new THREE.Mesh(new THREE.SphereGeometry(0.17, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.55), plate); pad.position.y = 0.02; pad.scale.set(1.05, 0.9, 1);
+    const padTrim = new THREE.Mesh(new THREE.TorusGeometry(0.155, 0.02, 6, 16), tunic); padTrim.rotation.x = Math.PI / 2; padTrim.position.y = -0.02;
+    const low = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.085, 0.3, 10), plate); low.position.y = -0.48;
+    const lowLine = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.22, 0.01), glow); lowLine.position.set(0, -0.48, 0.1);
+    const glove = new THREE.Mesh(new THREE.SphereGeometry(0.095, 10, 8), dark); glove.position.y = -0.66;
+    p.add(up, pad, padTrim, low, lowLine, glove);
     return p;
   };
-  const armL = mkArm(-0.38), armR = mkArm(0.38);
-  // Kopf
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.27, 20, 16), skin);
-  head.position.y = 1.88;
-  head.scale.set(1, 1.05, 1);
-  const hairCap = new THREE.Mesh(new THREE.SphereGeometry(0.29, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.52), hair);
-  hairCap.position.set(0, 1.9, -0.02);
-  hairCap.rotation.x = -0.25;
-  const hairBack = new THREE.Mesh(new THREE.SphereGeometry(0.27, 14, 10), hair);
-  hairBack.scale.set(1, 1.0, 0.7);
-  hairBack.position.set(0, 1.84, -0.1);
-  const tuftGeo = new THREE.ConeGeometry(0.07, 0.22, 6);
-  const tufts = [];
-  for (let i = -2; i <= 2; i++) {
-    const t = new THREE.Mesh(tuftGeo, hair);
-    t.position.set(i * 0.08, 2.08, 0.2);
-    t.rotation.set(1.9, 0, i * 0.25);
-    tufts.push(t);
-  }
+  const armL = mkArm(-0.4), armR = mkArm(0.4);
+  // Kopf (Mensch) im Helm
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.25, 20, 16), skin); head.position.y = 1.88;
+  const hairCap = new THREE.Mesh(new THREE.SphereGeometry(0.26, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.45), hair); hairCap.position.set(0, 1.9, -0.02); hairCap.rotation.x = -0.3;
   const eyeMat = new THREE.MeshBasicMaterial({ color: '#2a1d14' });
-  const eL = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 6), eyeMat);
-  const eR = eL.clone();
-  eL.position.set(-0.095, 1.9, 0.245); eR.position.set(0.095, 1.9, 0.245);
-  const browGeo = new THREE.BoxGeometry(0.09, 0.02, 0.02);
-  const bL = new THREE.Mesh(browGeo, hair), bR = new THREE.Mesh(browGeo, hair);
-  bL.position.set(-0.095, 1.96, 0.245); bR.position.set(0.095, 1.96, 0.245);
-  const nose = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 6), skin);
-  nose.position.set(0, 1.85, 0.27);
-  const mouth = new THREE.Mesh(new THREE.TorusGeometry(0.05, 0.012, 4, 10, Math.PI), eyeMat);
-  mouth.position.set(0, 1.79, 0.245); mouth.rotation.z = Math.PI;
-  // Umhang
-  const capeGeo = new THREE.PlaneGeometry(0.5, 0.85, 2, 6);
-  capeGeo.translate(0, -0.42, 0);
-  const cape = new THREE.Mesh(capeGeo, capeMat);
+  const eL = new THREE.Mesh(new THREE.SphereGeometry(0.033, 8, 6), eyeMat), eR = eL.clone();
+  eL.position.set(-0.09, 1.9, 0.225); eR.position.set(0.09, 1.9, 0.225);
+  const nose = new THREE.Mesh(new THREE.SphereGeometry(0.032, 8, 6), skin); nose.position.set(0, 1.85, 0.25);
+  const mouth = new THREE.Mesh(new THREE.TorusGeometry(0.045, 0.011, 4, 10, Math.PI), eyeMat); mouth.position.set(0, 1.79, 0.225); mouth.rotation.z = Math.PI;
+  // Helmschale hinten/oben, vorne offen – davor ein Glasvisier
+  const shell = new THREE.Mesh(new THREE.SphereGeometry(0.35, 22, 16, Math.PI / 2 + 0.95, Math.PI * 2 - 1.9), plate); shell.position.y = 1.9;
+  const crest = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.06, 0.5), tunic); crest.position.set(0, 2.24, -0.04);
+  const visor = new THREE.Mesh(new THREE.SphereGeometry(0.345, 22, 16, Math.PI / 2 - 1.0, 2.0, 0.35, 1.9), glass); visor.position.y = 1.9;
+  const visorRim = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.022, 6, 24, Math.PI), glow); visorRim.position.set(0, 1.9, 0.14); visorRim.rotation.z = 0;
+  const earL = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.06, 12), dark); earL.rotation.z = Math.PI / 2; earL.position.set(-0.35, 1.88, 0);
+  const earR = earL.clone(); earR.position.x = 0.35;
+  const antenna = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.3, 6), dark); antenna.position.set(0.3, 2.1, -0.1);
+  const antTip = new THREE.Mesh(new THREE.SphereGeometry(0.03, 8, 6), glow); antTip.position.set(0.3, 2.26, -0.1);
+  // Rückenmodul (Energiepack) statt Umhang; Umhang-Gelenk bleibt für die Animation
   const capePivot = pivot(0, 1.62, -0.3);
-  capePivot.add(cape);
-  capePivot.rotation.x = 0.12;
-  // Steinbeutel am Rücken
-  const bag = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 8), belt);
-  bag.position.set(0.25, 0.95, -0.3);
+  const pack = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.5, 0.2), dark); pack.position.set(0, 1.35, -0.3);
+  const packL = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.09, 0.4, 10), plate); packL.position.set(-0.17, 1.3, -0.42);
+  const packR = packL.clone(); packR.position.x = 0.17;
+  const nozL = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.02, 10), glow); nozL.position.set(-0.17, 1.09, -0.42);
+  const nozR = nozL.clone(); nozR.position.x = 0.17;
 
-  inner.add(legL, legR, torso, skirt, hem, collar, beltM, buckle, pouch, strap, armL, armR, head, hairCap, hairBack, ...tufts, eL, eR, bL, bR, nose, mouth, capePivot, bag);
+  inner.add(legL, legR, torso, chest, chestStripe, core, coreRing, abs, beltM, hip, collar, armL, armR,
+    head, hairCap, eL, eR, nose, mouth, shell, crest, visor, visorRim, earL, earR, antenna, antTip, capePivot, pack, packL, packR, nozL, nozR);
   root.traverse((o) => { if (o.isMesh) o.castShadow = true; });
   root.userData = { inner, legL, legR, armL, armR, cape: capePivot, flashMats: [tunic, skin] };
   return root;

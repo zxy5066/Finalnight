@@ -29,7 +29,9 @@ export class FollowCamera {
     if (mode === 'aim') { dist = 3.2; shoulder = 1.0; fov = 55; }
     if (mode === 'scope') { dist = 0.4; shoulder = 0.25; fov = 16; height = 1.8; }
     if (mode === 'balloon') { dist = 17; shoulder = 0; height = 4; fov = 68; }
-    if (this.prone && mode !== 'balloon') { height = mode === 'scope' ? 0.55 : 0.85; if (mode !== 'scope') dist = Math.min(dist, 4.5); }
+    const fp = this.firstPerson && mode !== 'balloon';
+    if (fp) { dist = 0; shoulder = 0; height = this.prone ? 0.5 : 1.82; if (mode !== 'scope') fov = mode === 'aim' ? 55 : 75; }
+    else if (this.prone && mode !== 'balloon') { height = mode === 'scope' ? 0.55 : 0.85; if (mode !== 'scope') dist = Math.min(dist, 4.5); }
     this.heightS = (this.heightS ?? height) + (height - (this.heightS ?? height)) * Math.min(1, dt * 8);
     height = this.heightS;
     const k = Math.min(1, dt * 9);
@@ -45,8 +47,8 @@ export class FollowCamera {
     // Kollision: Kamera nicht in Wände
     const want = base.clone().addScaledVector(fwd, -this.dist);
     const free = this.col.segmentFree(base.x, base.y, base.z, want.x, want.y, want.z, 14);
-    const d = Math.max(0.3, this.dist * free - 0.25);
-    const pos = base.clone().addScaledVector(fwd, -d);
+    const d = fp ? 0 : Math.max(0.3, this.dist * free - 0.25);
+    const pos = fp ? base.clone().addScaledVector(fwd, 0.15) : base.clone().addScaledVector(fwd, -d);
     const gh = this.col.terrain(pos.x, pos.z);
     if (pos.y < gh + 0.4) pos.y = gh + 0.4;
     if (this.shake > 0) {

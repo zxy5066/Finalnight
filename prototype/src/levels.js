@@ -69,7 +69,7 @@ export function levelDef(L) {
 const KEY = 'finalnight-save-v1';
 
 export function loadSave() {
-  const def = { unlocked: 1, stars: 0, sniper: false, ar: false, blitz: false, pistols: false, scythe: false, ear: false, allies: 0, giga: false, fart: false, hsniper: false, rpg: false, minigun: false, hmini: false, bsniper: false, revolver: false, revAmmo: 0, netgun: false, mp: false, nunchaku: false, spistol: false, ammo: 0, stones: { eis: 0, klebe: 0, magnet: 0 }, extraHearts: 0, stonePower: 0, sniperPower: 0, best: {}, music: true, world: 'fantasy', totalStars: 0 };
+  const def = { unlocked: 1, stars: 0, sniper: false, ar: false, blitz: false, pistols: false, scythe: false, ear: false, allies: 0, giga: false, fart: false, hsniper: false, rpg: false, minigun: false, hmini: false, bsniper: false, revolver: false, revAmmo: 0, netgun: false, mp: false, fp: false, grpg: false, nunchaku: false, spistol: false, ammo: 0, stones: { eis: 0, klebe: 0, magnet: 0 }, extraHearts: 0, stonePower: 0, sniperPower: 0, best: {}, music: true, world: 'fantasy', totalStars: 0 };
   try {
     const s = JSON.parse(localStorage.getItem(KEY) || '{}');
     return { ...def, ...s, stones: { ...def.stones, ...(s.stones || {}) } };
@@ -175,6 +175,11 @@ export const SHOP = [
     id: 'netgun', name: 'Netzkanone', icon: '🕸️',
     desc: 'Schiesst ein Netz: alle Soldaten im Umkreis von 4 m hängen 10 Sekunden fest (Boss 4 s) – dann in Ruhe draufhauen. Keine Munition. Taste I.',
     cost: () => 2500, owned: (s) => s.netgun, can: (s) => !s.netgun, buy: (s) => { s.netgun = true; },
+  },
+  {
+    id: 'grpg', name: 'Lenk-RPG', icon: '🛰️',
+    desc: 'Rakete, die du steuerst: sie fliegt immer dorthin, wo dein Fadenkreuz hinzeigt. Explodiert wie die RPG (7 m). Taste Ö.',
+    cost: () => 25000, owned: (s) => s.grpg, can: (s) => !s.grpg, buy: (s) => { s.grpg = true; },
   },
   {
     id: 'spistol', name: 'Sterne-Pistole', icon: '🌟',

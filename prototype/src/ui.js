@@ -179,6 +179,7 @@ export class UI {
       ['roomHost', '🎮 Duell: Spiel erstellen'],
       ['roomJoin', '🎮 Duell: Spiel beitreten'],
       ['music', `Musik: ${s.music ? 'an' : 'aus'}`],
+      ['view', `👁️ Ansicht: ${s.fp ? '1. Person' : '3. Person'}`],
       ['reset', this.resetAsk ? '⚠️ Wirklich? Nochmal drücken = alles weg' : '🔄 Reset: neu anfangen (nur Schleuder, Level 1)'],
       ['back', 'Zurück'],
     ];
@@ -190,9 +191,10 @@ export class UI {
       if (a === 'back') g.toMenu();
       else if (a === 'music') { s.music = !s.music; g.audio.setMusic(s.music); g.persist(); this.settings(); this.nav.i = 4; this.nav.render(); }
       else if (a === 'reset') {
-        if (!this.resetAsk) { this.resetAsk = true; this.settings(); this.nav.i = 5; this.nav.render(); setTimeout(() => { if (this.resetAsk) { this.resetAsk = false; if (this.current === 'settings') { const k = this.nav.i; this.settings(); this.nav.i = k; this.nav.render(); } } }, 5000); }
-        else { this.resetAsk = false; g.resetSave(); this.settings(); this.nav.i = 5; this.nav.render(); }
+        if (!this.resetAsk) { this.resetAsk = true; this.settings(); this.nav.i = 6; this.nav.render(); setTimeout(() => { if (this.resetAsk) { this.resetAsk = false; if (this.current === 'settings') { const k = this.nav.i; this.settings(); this.nav.i = k; this.nav.render(); } } }, 5000); }
+        else { this.resetAsk = false; g.resetSave(); this.settings(); this.nav.i = 6; this.nav.render(); }
       }
+      else if (a === 'view') { s.fp = !s.fp; g.persist(); this.settings(); this.nav.i = 5; this.nav.render(); }
       else if (a === 'mp') { s.mp = !s.mp; g.persist(); g.mpScanT = 0; this.settings(); this.nav.i = 0; this.nav.render(); }
       else { g.menuBack = () => { g.net.close(); this.settings(); g.menuBack = () => g.toMenu(); }; if (a === 'roomHost') this.roomHost(); else if (a === 'lanList') this.lanList(); else this.roomJoin(); }
     });
@@ -376,7 +378,7 @@ export class UI {
         <span>Handgranate</span><span>RB</span><span>G</span>
         <span>Schild (halten)</span><span>LB</span><span>C</span>
         <span>Hinlegen / Aufstehen</span><span>B</span><span>M</span>
-        <span>Waffe wechseln</span><span>D-Pad ↑</span><span>1/2 Schleuder · 3 Sniper · 4 AR · 5 Blitz · 6 Pistolen · 7 Sense · 8 Energie-AR · 9 Giga · 0 Furz · − Hyper-Sniper · = RPG · B Minigun · H Hyper-Minigun · L Raketen-Sniper · U Revolver (1/R = nachladen) · I Netzkanone · Y Nunchaku · , Sterne-Pistole · . Bauen · Tab · Mausrad</span>
+        <span>Waffe wechseln</span><span>D-Pad ↑</span><span>1/2 Schleuder · 3 Sniper · 4 AR · 5 Blitz · 6 Pistolen · 7 Sense · 8 Energie-AR · 9 Giga · 0 Furz · − Hyper-Sniper · = RPG · B Minigun · H Hyper-Minigun · L Raketen-Sniper · U Revolver (1/R = nachladen) · I Netzkanone · Y Nunchaku · , Sterne-Pistole · . Bauen · Ö Lenk-RPG · ^ 1./3. Person · Tab · Mausrad</span>
         <span>Steinrad (Steinsorte)</span><span>D-Pad ↓ halten + rechter Stick</span><span>V halten + Pfeile/Maus</span>
         <span>Ballon ein-/aussteigen</span><span>Y</span><span>F</span>
         <span>Ballon: Bordgeschütz</span><span>RT halten</span><span>Linke Maustaste</span>
@@ -394,6 +396,7 @@ export class UI {
   pause() {
     const g = this.game;
     const items = [['resume', 'Weiter'], ['restart', 'Level neu starten'], ['controls', 'Steuerung'], ['menu', 'Hauptmenü']];
+    items.splice(1, 0, ['view', `👁️ Ansicht: ${g.save.fp ? '1. Person' : '3. Person'} (Taste ^)`]);
     if (!g.duel && g.mpInvite) items.splice(1, 0, ['mpjoin', '👥 Zum Bruder ins Spiel']);
     if (!g.duel) items.splice(1, 0, ['lan', g.net.code ? (g.net.constructor.room ? '📡 Spiel ist offen ✅' : `📡 LAN ist offen · Zahl ${g.net.code}`) : '📡 Für LAN öffnen (Bruder kommt dazu)']);
     const el = this.screen('pause', { cls: 'menu', body: `<h1>Pause</h1>${items.map(([, t]) => `<div class="btn">${t}</div>`).join('')}` });
@@ -501,7 +504,7 @@ export class UI {
     h.cfill.style.width = `${Math.abs(c) * 50}%`;
     h.cfill.style.background = c < 0 ? '#8ecae6' : '#ffd166';
     h.clabel.textContent = c === 0 ? 'Kurve: gerade' : `Kurve: ${c < 0 ? '◀ links' : 'rechts ▶'} ${Math.round(Math.abs(c) * 100)}%`;
-    h.weapon.textContent = (st.weapon === 'revolver' && st.rev ? `🔫 Revolver ${st.rev.re ? '🔄 lädt …' : `${st.rev.mag}/6`} · 📦 ${st.rev.ammo.toLocaleString('de-CH')}` : st.weapon === 'build' ? `🪵 Bauen: ${st.buildPiece || ''} (Rechtsklick/LT = wechseln)` : st.weapon === 'nunchaku' ? '🥢 Nunchaku (halten = wirbeln · wehrt Schüsse ab)' : st.weapon === 'spistol' ? '🌟 Sterne-Pistole (10 000 ⭐ pro Kill · Boss 10)' : st.weapon === 'netgun' ? '🕸️ Netzkanone (fängt alle im Umkreis von 4 m)' : st.weapon === 'pistols' ? '💠 Energie-Pistolen (100/s · durch Wände · Zielfernrohr)' : st.weapon === 'bsniper' ? '💥 Raketen-Sniper (5/s · Explosion 7 m · Boss 4)' : st.weapon === 'hmini' ? '💫 Hyper-Minigun (30/s · 1 Schuss · Boss 5)' : st.weapon === 'minigun' ? '🌀 Minigun (30/s · 3 Treffer · Boss 40)' : st.weapon === 'hsniper' ? '🔭 Hyper-Sniper (1 Schuss · Boss 3)' : st.weapon === 'rpg' ? '🧨 Hyper-RPG (Explosion 7 m · Boss 4)' : st.weapon === 'giga' ? '🔱 Giga-Pistole (∞ Schuss/s · 1 Schuss · Boss 2 s)' : st.weapon === 'fart' ? '💨 Furzkanone (2 Schuss · Boss 10)' : st.weapon === 'ear' ? '✴️ Energie-AR (1 Schuss · Boss 5 · Zielfernrohr)' : st.weapon === 'scythe' ? '🌙 Boost-Sense (5 Hiebe · Boss 10 · Zielen = Boost)' : st.weapon === 'blitz' ? '🌩️ Blitzkanone (2 Treffer · Boss 10 · prallt ab · blendet)' : st.weapon === 'pistols' ? '💠 Energie-Pistolen (100/s · 2 Treffer · Boss 10)' : st.weapon === 'cannon' ? '💥 Bordgeschütz (1 Schuss · Boss 10)' : st.weapon === 'sword' ? '🗡️ Schwert (5 Hiebe · Boss 10)' : st.weapon === 'sniper' ? '🎯 Sniper (Kopf 1 · Bauch 2 · Bein 5)' : st.weapon === 'ar' ? '⚡ AR (1 s draufhalten)' : `🪃 Schleuder (Zielfernrohr · ${st.dmg > 1 ? 1 : 2} Schuss)`) + (st.ammo !== null ? ` · 📦 ${st.ammo}` : '') + (st.weapon === 'sling' ? ` · ${STONES[st.stone].icon} ${STONES[st.stone].name}${st.stoneCount !== null ? ' ×' + st.stoneCount : ''}` : '');
+    h.weapon.textContent = (st.weapon === 'revolver' && st.rev ? `🔫 Revolver ${st.rev.re ? '🔄 lädt …' : `${st.rev.mag}/6`} · 📦 ${st.rev.ammo.toLocaleString('de-CH')}` : st.weapon === 'grpg' ? '🛰️ Lenk-RPG (Rakete folgt dem Fadenkreuz · 7 m)' : st.weapon === 'build' ? `🪵 Bauen: ${st.buildPiece || ''} (Rechtsklick/LT = wechseln)` : st.weapon === 'nunchaku' ? '🥢 Nunchaku (halten = wirbeln · wehrt Schüsse ab)' : st.weapon === 'spistol' ? '🌟 Sterne-Pistole (10 000 ⭐ pro Kill · Boss 10)' : st.weapon === 'netgun' ? '🕸️ Netzkanone (fängt alle im Umkreis von 4 m)' : st.weapon === 'pistols' ? '💠 Energie-Pistolen (100/s · durch Wände · Zielfernrohr)' : st.weapon === 'bsniper' ? '💥 Raketen-Sniper (5/s · Explosion 7 m · Boss 4)' : st.weapon === 'hmini' ? '💫 Hyper-Minigun (30/s · 1 Schuss · Boss 5)' : st.weapon === 'minigun' ? '🌀 Minigun (30/s · 3 Treffer · Boss 40)' : st.weapon === 'hsniper' ? '🔭 Hyper-Sniper (1 Schuss · Boss 3)' : st.weapon === 'rpg' ? '🧨 Hyper-RPG (Explosion 7 m · Boss 4)' : st.weapon === 'giga' ? '🔱 Giga-Pistole (∞ Schuss/s · 1 Schuss · Boss 2 s)' : st.weapon === 'fart' ? '💨 Furzkanone (2 Schuss · Boss 10)' : st.weapon === 'ear' ? '✴️ Energie-AR (1 Schuss · Boss 5 · Zielfernrohr)' : st.weapon === 'scythe' ? '🌙 Boost-Sense (5 Hiebe · Boss 10 · Zielen = Boost)' : st.weapon === 'blitz' ? '🌩️ Blitzkanone (2 Treffer · Boss 10 · prallt ab · blendet)' : st.weapon === 'pistols' ? '💠 Energie-Pistolen (100/s · 2 Treffer · Boss 10)' : st.weapon === 'cannon' ? '💥 Bordgeschütz (1 Schuss · Boss 10)' : st.weapon === 'sword' ? '🗡️ Schwert (5 Hiebe · Boss 10)' : st.weapon === 'sniper' ? '🎯 Sniper (Kopf 1 · Bauch 2 · Bein 5)' : st.weapon === 'ar' ? '⚡ AR (1 s draufhalten)' : `🪃 Schleuder (Zielfernrohr · ${st.dmg > 1 ? 1 : 2} Schuss)`) + (st.ammo !== null ? ` · 📦 ${st.ammo}` : '') + (st.weapon === 'sling' ? ` · ${STONES[st.stone].icon} ${STONES[st.stone].name}${st.stoneCount !== null ? ' ×' + st.stoneCount : ''}` : '');
     h.cfill.parentElement.parentElement.style.display = 'none';
     h.wheel.style.display = st.wheel ? 'block' : 'none';
     if (st.wheel) {
