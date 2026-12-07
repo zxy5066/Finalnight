@@ -128,6 +128,8 @@ export class Audio {
   jump() { this.tone(300, 0.18, 'sine', 0.25, 620); }
   boing() { this.tone(160, 0.45, 'sine', 0.4, 900); this.tone(240, 0.3, 'triangle', 0.15, 1200, 0.05); }
   land() { this.noiseBurst(0.06, 0.12, 400, 'lowpass'); }
+  // Gitarrenschlag: kurzer verzerrter Powerchord
+  guitar() { for (const f of [82.4, 123.5, 164.8]) this.tone(f, 0.5, 'sawtooth', 0.12, f * 0.98); this.tone(1800, 0.06, 'square', 0.08, 900); }
   squeak(dist = 0) { const v = this.att(dist); this.tone(900 + Math.random() * 300, 0.12, 'square', 0.12 * v, 1500); this.tone(700, 0.15, 'sine', 0.2 * v, 400, 0.05); }
   hiss(dist = 0) { this.noiseBurst(0.5, 0.12 * this.att(dist), 6000, 'highpass'); }
   pop(dist = 0) {

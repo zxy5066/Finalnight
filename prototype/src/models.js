@@ -266,15 +266,23 @@ export function makeSoldier(opts = {}) {
     const pl = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.35, 8), std(opts.plume, 0.6));
     pl.position.y = 0.38; hat.add(pl);
   }
-  // Schaumstoff-Schlagstock für den Nahkampf
-  const club = new THREE.Group();
-  const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.3, 8), std('#2f2f2f', 0.8));
-  const foam = new THREE.Mesh(new THREE.CapsuleGeometry(0.08, 0.45, 4, 10), std(opts.foam || '#ff7b3a', 0.7));
-  foam.position.y = -0.36;
-  club.add(stick, foam);
-  club.position.set(0, -0.56, 0.12);
-  club.rotation.x = 1.25;
-  armR.add(club);
+  // Schaumstoff-Schlagstock für den Nahkampf (Gitarrist: E-Gitarre)
+  if (opts.guitar) {
+    const gt = makeGuitar();
+    gt.position.set(0.18, -0.45, -0.1);
+    gt.rotation.set(2.75, 0, -0.55);
+    gt.scale.setScalar(1.9);
+    armR.add(gt);
+  } else {
+    const club = new THREE.Group();
+    const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.3, 8), std('#2f2f2f', 0.8));
+    const foam = new THREE.Mesh(new THREE.CapsuleGeometry(0.08, 0.45, 4, 10), std(opts.foam || '#ff7b3a', 0.7));
+    foam.position.y = -0.36;
+    club.add(stick, foam);
+    club.position.set(0, -0.56, 0.12);
+    club.rotation.x = 1.25;
+    armR.add(club);
+  }
   inner.add(legL, legR, body, beltM, armL, armR, neck, head, eL, eR, brow, hat);
 
   // Polster-Rüstung (Luftkammern) – platzt bei Treffern
@@ -919,6 +927,26 @@ export function makeStarPistol() {
   const star = new THREE.Mesh(new THREE.ShapeGeometry(shape), glow); star.position.set(0.04, 0.02, 0.1); star.rotation.y = Math.PI / 2;
   const star2 = star.clone(); star2.position.x = -0.04; star2.rotation.y = -Math.PI / 2;
   g.add(body, barrel, grip, star, star2);
+  g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+  return g;
+}
+
+// E-Gitarre (Gitarrist-Gegner schlägt damit zu): Griff oben in der Hand, Korpus unten
+export function makeGuitar() {
+  const g = new THREE.Group();
+  const red = new THREE.MeshStandardMaterial({ color: '#d62839', roughness: 0.35, metalness: 0.1 });
+  const white = new THREE.MeshStandardMaterial({ color: '#f4f1e8', roughness: 0.5 });
+  const wood = new THREE.MeshStandardMaterial({ color: '#6b4226', roughness: 0.6 });
+  const metal = new THREE.MeshStandardMaterial({ color: '#cfd3d8', metalness: 0.8, roughness: 0.3 });
+  const head = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.16, 0.03), wood); head.position.y = 0.06;
+  const neck = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.62, 0.035), wood); neck.position.y = -0.33;
+  const b1 = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.07, 20), red); b1.rotation.x = Math.PI / 2; b1.position.y = -0.74;
+  const b2 = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.07, 20), red); b2.rotation.x = Math.PI / 2; b2.position.y = -0.98;
+  b2.position.y = -0.95;
+  const guard = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.075, 16), white); guard.rotation.x = Math.PI / 2; guard.position.set(0.05, -0.82, 0);
+  const bridge = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.03, 0.08), metal); bridge.position.y = -0.9;
+  const strings = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.95, 0.005), metal); strings.position.set(0, -0.44, 0.022);
+  g.add(head, neck, b1, b2, guard, bridge, strings);
   g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
   return g;
 }

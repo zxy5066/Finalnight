@@ -100,7 +100,7 @@ class Game {
     this.net.info = () => ({ w: this.worldKind, lvl: this.duel ? 0 : (this.state === 'playing' || this.state === 'paused') && this.level ? this.level.L : 0 });
     this.duel = null;
     this.remote = null;
-    this.weapon = 'sword';
+    this.weapon = 'sling';
     this.tension = 0;
     this.curve = 0;
     this.fireHeld = false;
@@ -178,6 +178,16 @@ class Game {
     else if (a === 'menu') this.toMenu();
     else if (a === 'lan') this.openLan();
     else if (a === 'mpjoin') this.mpJoin();
+  }
+
+  // Reset: alles zurück auf Anfang (nur Schleuder, Level 1). Einstellungen bleiben.
+  resetSave() {
+    const keep = { music: this.save.music, mp: this.save.mp, world: this.save.world };
+    storeSave({});
+    this.save = Object.assign(loadSave(), keep);
+    this.persist();
+    this.weapon = 'sling'; this.stone = 'kiesel';
+    this.ui.toast('🔄 Reset! Neustart mit Schleuder in Level 1.', 3);
   }
 
   // Mehrspieler an: im Hintergrund nach offenen Spielen im Heimnetz schauen und Nachricht zeigen
@@ -310,7 +320,7 @@ class Game {
     this.player.model.visible = true;
     this.cam.yaw = syaw;
     this.cam.pitch = -0.12;
-    this.tension = 0; this.curve = 0; this.weapon = 'sword'; this.sniperCd = 0; this.swordCd = 0;
+    this.tension = 0; this.curve = 0; this.weapon = 'sling'; this.sniperCd = 0; this.swordCd = 0;
     this.levelTime = 0; this.levelStars = 0; this.popped = 0; this.damageTaken = false;
     this.revMag = Math.min(REV_MAG, this.save.revAmmo); this.save.revAmmo -= this.revMag; this.revReloadT = 0;
     this.winT = 0; this.loseT = 0;
@@ -471,7 +481,7 @@ class Game {
       const sp = opts.near ? this.nearSpawn(opts.near) : this.duelSpawnPoint(isHost ? -1 : 1);
       this.player.reset(sp.pos, sp.yaw + Math.PI);
       this.cam.yaw = sp.yaw; this.cam.pitch = -0.12;
-      this.tension = 0; this.curve = 0; this.weapon = 'sword';
+      this.tension = 0; this.curve = 0; this.weapon = 'sling';
     }
     this.player.model.visible = true;
     this.sniperCd = 0; this.swordCd = 0;
@@ -561,7 +571,7 @@ class Game {
     R.pos.x += (T.p[0] - R.pos.x) * k; R.pos.y += (T.p[1] - R.pos.y) * k; R.pos.z += (T.p[2] - R.pos.z) * k;
     let dy = T.y - R.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); R.yaw += dy * k;
     R.vel.set(T.v[0], 0, T.v[1]);
-    R.weapon = T.w === 'cannon' ? 'sword' : T.w;
+    R.weapon = T.w === 'cannon' || T.w === 'sword' ? 'sling' : T.w;
     R.prone = T.pr; R.crouch = T.cr; R.shield = T.sh; R.hearts = T.a ? Math.max(1, T.h) : 0;
     R.fireT = T.f ? 0.3 : 0; R.grounded = true;
     R.model.visible = this.time - D.lastMsg < 3;
@@ -710,7 +720,7 @@ class Game {
     // Revolver in der Hand: Taste 1 lädt nach statt Waffenwechsel
     if (this.weapon === 'revolver' && inp.weapon1) { inp.weapon1 = false; inp.reload = true; }
     if (inp.weaponSwitch || inp.weapon1 || inp.weapon2 || inp.weapon3 || inp.weapon4 || inp.weapon5 || inp.weapon6 || inp.weapon7 || inp.weapon8 || inp.weapon9 || inp.weapon0 || inp.weaponHS || inp.weaponRPG || inp.weaponMini || inp.weaponHMini || inp.weaponBS || inp.weaponRev || inp.weaponNet || inp.weaponNun || inp.weaponStar) {
-      const owned = ['sword', 'sling'];
+      const owned = ['sling'];
       if (this.save.sniper) owned.push('sniper');
       if (this.save.ar) owned.push('ar');
       if (this.save.blitz) owned.push('blitz');
@@ -729,7 +739,7 @@ class Game {
       if (this.save.nunchaku) owned.push('nunchaku');
       if (this.save.spistol) owned.push('spistol');
       let w = this.weapon;
-      if (inp.weapon1) w = 'sword';
+      if (inp.weapon1) w = 'sling';
       else if (inp.weapon2) w = 'sling';
       else if (inp.weapon3) w = 'sniper';
       else if (inp.weapon4) w = 'ar';
@@ -749,7 +759,7 @@ class Game {
       else if (inp.weaponNun) w = 'nunchaku';
       else if (inp.weaponStar) w = 'spistol';
       else w = owned[(owned.indexOf(this.weapon) + 1) % owned.length];
-      if (!owned.includes(w)) this.ui.toast({ ar: 'AR im Shop kaufen (1000 ⭐)', sniper: 'Sniper im Shop kaufen (1000 ⭐)', blitz: 'Blitzkanone im Shop kaufen (4000 ⭐)', pistols: 'Energie-Pistolen im Shop kaufen (7000 ⭐)', scythe: 'Boost-Sense im Shop kaufen (3000 ⭐)', ear: 'Energie-AR im Shop kaufen (10000 ⭐)', giga: 'Giga-Pistole im Shop kaufen (40000 ⭐)', fart: 'Furzkanone im Shop kaufen (500 ⭐)', hsniper: 'Hyper-Sniper im Shop kaufen (5000 ⭐)', rpg: 'Hyper-RPG im Shop kaufen (8000 ⭐)', minigun: 'Minigun im Shop kaufen (3000 ⭐)', hmini: 'Hyper-Minigun im Shop kaufen (40000 ⭐)', bsniper: 'Raketen-Sniper im Shop kaufen (20000 ⭐)', revolver: 'Revolver im Shop kaufen (2 ⭐)', netgun: 'Netzkanone im Shop kaufen (2500 ⭐)', nunchaku: 'Nunchaku im Shop kaufen (1500 ⭐)', spistol: 'Sterne-Pistole im Shop kaufen (1 ⭐)' }[w], 1.5);
+      if (!owned.includes(w)) this.ui.toast({ ar: 'AR im Shop kaufen (1000 ⭐)', sniper: 'Sniper im Shop kaufen (1000 ⭐)', blitz: 'Blitzkanone im Shop kaufen (4000 ⭐)', pistols: 'Energie-Pistolen im Shop kaufen (7000 ⭐)', scythe: 'Boost-Sense im Shop kaufen (3000 ⭐)', ear: 'Energie-AR im Shop kaufen (100000 ⭐)', giga: 'Giga-Pistole im Shop kaufen (40000 ⭐)', fart: 'Furzkanone im Shop kaufen (500 ⭐)', hsniper: 'Hyper-Sniper im Shop kaufen (100000 ⭐)', rpg: 'Hyper-RPG im Shop kaufen (100000 ⭐)', minigun: 'Minigun im Shop kaufen (3000 ⭐)', hmini: 'Hyper-Minigun im Shop kaufen (100000 ⭐)', bsniper: 'Raketen-Sniper im Shop kaufen (20000 ⭐)', revolver: 'Revolver im Shop kaufen (2 ⭐)', netgun: 'Netzkanone im Shop kaufen (2500 ⭐)', nunchaku: 'Nunchaku im Shop kaufen (1500 ⭐)', spistol: 'Sterne-Pistole im Shop kaufen (1 ⭐)' }[w], 1.5);
       else if (w !== this.weapon) {
         this.weapon = w; this.tension = 0;
         this.ui.toast({ sniper: '🎯 Sniper-Schleuder', ar: '⚡ AR – Schnellfeuer', sword: '🗡️ Schwert', sling: '🪃 Steinschleuder', blitz: '🌩️ Blitzkanone', pistols: '💠 Energie-Pistolen', scythe: '🌙 Boost-Sense', ear: '✴️ Energie-AR (Hypersniper)', giga: '🔱 Giga-Pistole', fart: '💨 Furzkanone', hsniper: '🔭 Hyper-Sniper', rpg: '🧨 Hyper-RPG', minigun: '🌀 Minigun', hmini: '💫 Hyper-Minigun', bsniper: '💥 Raketen-Sniper', revolver: '🔫 Revolver', netgun: '🕸️ Netzkanone', nunchaku: '🥢 Nunchaku – gedrückt halten wehrt Schüsse ab', spistol: '🌟 Sterne-Pistole – 10 000 ⭐ pro Kill' }[w], 1);

@@ -38,7 +38,7 @@ export function levelDef(L) {
   const round = Math.floor((L - 1) / THEMES.length) + 1;
   const th = THEMES[ti];
   const count = Math.min(40, 10 + Math.floor(L * 0.5));
-  const types = ['wichtel'];
+  const types = ['wichtel', 'gitarrist'];
   if (L >= 3) types.push('flitzer');
   if (L >= 4) types.push('spaeher');
   if (L >= 6) types.push('dicker');
@@ -144,12 +144,12 @@ export const SHOP = [
   {
     id: 'hsniper', name: 'Hyper-Sniper', icon: '🔭',
     desc: 'Sniper im Hyper-Skin: jeder Treffer = 1 Schuss pro Soldat (Boss 3). Riesiges Zielfernrohr, extrem schnelle Kugel, keine Munition. Taste − oder Z.',
-    cost: () => 5000, owned: (s) => s.hsniper, can: (s) => !s.hsniper, buy: (s) => { s.hsniper = true; },
+    cost: () => 100000, owned: (s) => s.hsniper, can: (s) => !s.hsniper, buy: (s) => { s.hsniper = true; },
   },
   {
     id: 'rpg', name: 'Hyper-RPG', icon: '🧨',
     desc: 'Raketenwerfer im Hyper-Skin: die Rakete explodiert und lässt alle Soldaten im Umkreis von 7 m platzen. Boss: 4 Raketen. Keine Munition. Taste = oder X.',
-    cost: () => 8000, owned: (s) => s.rpg, can: (s) => !s.rpg, buy: (s) => { s.rpg = true; },
+    cost: () => 100000, owned: (s) => s.rpg, can: (s) => !s.rpg, buy: (s) => { s.rpg = true; },
   },
   {
     id: 'minigun', name: 'Minigun', icon: '🌀',
@@ -159,7 +159,7 @@ export const SHOP = [
   {
     id: 'ear', name: 'Energie-AR „Hypersniper“', icon: '✴️',
     desc: 'Das stärkste Gewehr: Energie-Dauerfeuer (12/s), jeder Treffer schaltet einen Soldaten aus (1 Schuss), Bosse 5 Schüsse. Zielfernrohr mit Rechtsklick/LT. Braucht keine Munition. Taste 8.',
-    cost: () => 10000, owned: (s) => s.ear, can: (s) => !s.ear, buy: (s) => { s.ear = true; },
+    cost: () => 100000, owned: (s) => s.ear, can: (s) => !s.ear, buy: (s) => { s.ear = true; },
   },
   {
     id: 'revolver', name: 'Revolver', icon: '🔫',
@@ -194,7 +194,7 @@ export const SHOP = [
   {
     id: 'hmini', name: 'Hyper-Minigun', icon: '💫',
     desc: 'Die Minigun im Hyper-Skin: 30 Schuss pro Sekunde, jeder Treffer schaltet einen Soldaten aus (1 Schuss). Boss: 5 Treffer. Keine Munition. Taste H.',
-    cost: () => 40000, owned: (s) => s.hmini, can: (s) => !s.hmini, buy: (s) => { s.hmini = true; },
+    cost: () => 100000, owned: (s) => s.hmini, can: (s) => !s.hmini, buy: (s) => { s.hmini = true; },
   },
   {
     id: 'giga', name: 'Giga-Pistole', icon: '🔱',

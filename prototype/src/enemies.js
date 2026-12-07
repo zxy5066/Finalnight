@@ -17,6 +17,7 @@ export const TYPES = {
   wichtel: { scale: 1.0, speed: 5.1, range: 42, cd: [2.2, 3.6], shots: 1, heartMul: 1, stars: 1 },
   flitzer: { scale: 0.8, speed: 10.4, range: 36, cd: [1.6, 2.6], shots: 1, heartMul: 0.7, stars: 1 },
   dicker: { scale: 1.35, speed: 3.2, range: 46, cd: [3.0, 4.2], shots: 3, heartMul: 1.8, stars: 2 },
+  gitarrist: { scale: 1.05, speed: 6.0, range: 0, cd: [9, 9], shots: 1, heartMul: 1.3, stars: 3 },
   spaeher: { scale: 0.9, speed: 5.8, range: 70, cd: [1.8, 2.8], shots: 1, heartMul: 0.8, stars: 2 },
   boss: { scale: 2.3, speed: 4.2, range: 90, cd: [1.1, 1.9], shots: 5, heartMul: 2, stars: 10 },
 };
@@ -75,7 +76,7 @@ export class Enemy {
     this.isBoss = type === 'boss';
     this.mega = this.isBoss && !!opts.mega;
     const sc = game.scaling;
-    this.damage = sc.enemyDamage * (this.isBoss ? 1.5 : type === 'dicker' ? 1.25 : type === 'kleinwichtel' ? 0.5 : 1);
+    this.damage = sc.enemyDamage * (this.isBoss ? 1.5 : type === 'dicker' ? 1.25 : type === 'gitarrist' ? 1.5 : type === 'kleinwichtel' ? 0.5 : 1);
     this.accuracy = sc.accuracy;
     const r = Math.random;
     const baseHearts = Math.max(1, Math.round(sc.enemyHearts * this.cfg.heartMul));
@@ -101,6 +102,7 @@ export class Enemy {
       pants: this.mega ? '#141416' : undefined,
       plume: this.mega ? '#ffd23f' : this.isBoss ? '#e63946' : null,
       foam: this.mega ? '#ff2f2f' : undefined,
+      guitar: type === 'gitarrist',
     });
     this.scale = this.cfg.scale * (opts.scale || 1);
     this.root.scale.setScalar(this.scale);
@@ -362,8 +364,10 @@ export class Enemy {
           this.meleeCd = MELEE_CD / g.scaling.fireRate;
           if (flatDist < reach + 0.4 && dy < 1.8 * this.scale) {
             g.hurtPlayer(this.damage, player.center());
-            const k = new THREE.Vector3(toP.x, 0, toP.z).normalize().multiplyScalar(7);
-            player.vel.x += k.x; player.vel.z += k.z; player.vel.y += 4;
+            const gt = this.type === 'gitarrist';
+            const k = new THREE.Vector3(toP.x, 0, toP.z).normalize().multiplyScalar(gt ? 12 : 7);
+            player.vel.x += k.x; player.vel.z += k.z; player.vel.y += gt ? 6 : 4;
+            if (gt) { g.audio.guitar && g.audio.guitar(); g.ui.toast('🎸 KLONG!', 0.8); }
           }
           g.audio.squeak(dist);
         }

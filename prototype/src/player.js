@@ -22,7 +22,7 @@ export class Player {
     this.model.userData.armR.add(this.sword);
     this.sword.position.set(0, -0.72, 0.08);
     this.sword.rotation.x = 0.52;
-    this.weapon = 'sword';
+    this.weapon = 'sling';
     this.rifle = makeEnergyRifle();
     this.rifle.position.set(0, -0.7, 0.02); this.rifle.rotation.x = Math.PI / 2;
     this.model.userData.armR.add(this.rifle);

@@ -1,5 +1,12 @@
 # Finalnight – Versionen
 
+## v0.5.0 – Reset, Gitarrist, ohne Schwert
+
+- **🔄 Reset-Knopf:** Einstellungen → „Reset: neu anfangen“ (zweimal drücken). Danach: Level 1, 0 Final Stars, nur Schleuder. Musik, Mehrspieler und Welt bleiben eingestellt.
+- **Schwert entfernt:** Start-Waffe ist die Schleuder (Taste 1 oder 2).
+- **Neuer Gegner „Gitarrist“ 🎸:** schlägt mit einer E-Gitarre zu – 1,5-facher Schaden, schleudert dich weg, „KLONG!“. Ab Level 1, 3 Final Stars pro Gitarrist.
+- **Hyper-Waffen kosten 100 000 ⭐:** Hyper-Sniper, Hyper-RPG, Energie-AR „Hypersniper“, Hyper-Minigun.
+
 ## v0.4.0 – Mehrspieler auf claude.ai und iPad
 
 - Mehrspieler läuft jetzt auch direkt auf claude.ai – damit auch auf dem iPad. Übertragung über den Echtzeit-Raum der claude.ai-Seite (alle, die das Spiel gerade offen haben); kein PeerJS nötig.

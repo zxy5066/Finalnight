@@ -179,6 +179,7 @@ export class UI {
       ['roomHost', '🎮 Duell: Spiel erstellen'],
       ['roomJoin', '🎮 Duell: Spiel beitreten'],
       ['music', `Musik: ${s.music ? 'an' : 'aus'}`],
+      ['reset', this.resetAsk ? '⚠️ Wirklich? Nochmal drücken = alles weg' : '🔄 Reset: neu anfangen (nur Schleuder, Level 1)'],
       ['back', 'Zurück'],
     ];
     const el = this.screen('settings', { cls: 'menu', body: `<h1>Einstellungen</h1>${items.map(([, t]) => `<div class="btn">${t}</div>`).join('')}
@@ -188,6 +189,10 @@ export class UI {
       const a = items[i][0], g = this.game;
       if (a === 'back') g.toMenu();
       else if (a === 'music') { s.music = !s.music; g.audio.setMusic(s.music); g.persist(); this.settings(); this.nav.i = 4; this.nav.render(); }
+      else if (a === 'reset') {
+        if (!this.resetAsk) { this.resetAsk = true; this.settings(); this.nav.i = 5; this.nav.render(); setTimeout(() => { if (this.resetAsk) { this.resetAsk = false; if (this.current === 'settings') { const k = this.nav.i; this.settings(); this.nav.i = k; this.nav.render(); } } }, 5000); }
+        else { this.resetAsk = false; g.resetSave(); this.settings(); this.nav.i = 5; this.nav.render(); }
+      }
       else if (a === 'mp') { s.mp = !s.mp; g.persist(); g.mpScanT = 0; this.settings(); this.nav.i = 0; this.nav.render(); }
       else { g.menuBack = () => { g.net.close(); this.settings(); g.menuBack = () => g.toMenu(); }; if (a === 'roomHost') this.roomHost(); else if (a === 'lanList') this.lanList(); else this.roomJoin(); }
     });
@@ -366,13 +371,12 @@ export class UI {
         <span>Ducken (fällt nirgends runter)</span><span>Rechten Stick drücken</span><span>Shift</span>
         <span>Laubbläser hinstellen</span><span>D-Pad →</span><span>O</span>
         <span>Auf Laubbläser steigen / ab</span><span>Y</span><span>F</span>
-        <span>Schwert: Hieb (5 · Boss 10)</span><span>RT</span><span>Linke Maustaste</span>
         <span>Schleuder: Schuss (gerade)</span><span>RT</span><span>Linke Maustaste</span>
         <span>Zielfernrohr (Schleuder / Sniper) · Sense-Boost</span><span>LT</span><span>Rechte Maustaste</span>
         <span>Handgranate</span><span>RB</span><span>G</span>
         <span>Schild (halten)</span><span>LB</span><span>C</span>
         <span>Hinlegen / Aufstehen</span><span>B</span><span>M</span>
-        <span>Waffe wechseln</span><span>D-Pad ↑</span><span>1 Schwert · 2 Schleuder · 3 Sniper · 4 AR · 5 Blitz · 6 Pistolen · 7 Sense · 8 Energie-AR · 9 Giga · 0 Furz · − Hyper-Sniper · = RPG · B Minigun · H Hyper-Minigun · L Raketen-Sniper · U Revolver (1/R = nachladen) · I Netzkanone · Y Nunchaku · , Sterne-Pistole · Tab · Mausrad</span>
+        <span>Waffe wechseln</span><span>D-Pad ↑</span><span>1/2 Schleuder · 3 Sniper · 4 AR · 5 Blitz · 6 Pistolen · 7 Sense · 8 Energie-AR · 9 Giga · 0 Furz · − Hyper-Sniper · = RPG · B Minigun · H Hyper-Minigun · L Raketen-Sniper · U Revolver (1/R = nachladen) · I Netzkanone · Y Nunchaku · , Sterne-Pistole · Tab · Mausrad</span>
         <span>Steinrad (Steinsorte)</span><span>D-Pad ↓ halten + rechter Stick</span><span>V halten + Pfeile/Maus</span>
         <span>Ballon ein-/aussteigen</span><span>Y</span><span>F</span>
         <span>Ballon: Bordgeschütz</span><span>RT halten</span><span>Linke Maustaste</span>
