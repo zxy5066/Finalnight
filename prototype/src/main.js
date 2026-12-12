@@ -325,6 +325,14 @@ class Game {
     this.player.maxHearts = 150 + 10 * this.save.extraHearts;
     this.player.reset(start, syaw + Math.PI);
     this.player.model.visible = true;
+    // Truhe neben dem Startpunkt
+    {
+      const rx = Math.cos(syaw), rz = -Math.sin(syaw);
+      const fx = -Math.sin(syaw), fz = -Math.cos(syaw);
+      const cx = start.x + rx * 2.4 + fx * 0.8, cz = start.z + rz * 2.4 + fz * 0.8;
+      const cy = W.collision.groundAt(cx, cz, start.y + 2, 4).h;
+      this.builder.addChest(cx, cy, cz, Math.atan2(start.x - cx, start.z - cz));
+    }
     this.cam.yaw = syaw;
     this.cam.pitch = -0.12;
     this.tension = 0; this.curve = 0; this.weapon = 'sling'; this.sniperCd = 0; this.swordCd = 0;
@@ -757,6 +765,8 @@ class Game {
       if (this.save.nunchaku) owned.push('nunchaku');
       if (this.save.spistol) owned.push('spistol');
       if (this.save.potions > 0) owned.push('potion');
+      // Waffen in der Truhe sind nicht dabei
+      for (const id of this.save.chest || []) { const i = owned.indexOf(id); if (i >= 0) owned.splice(i, 1); }
       let w = this.weapon;
       if (inp.weapon1) w = 'sling';
       else if (inp.weapon2) w = 'sling';
@@ -781,7 +791,8 @@ class Game {
       else if (inp.weaponGRPG) w = 'grpg';
       else if (inp.weaponPotion) w = 'potion';
       else w = owned[(owned.indexOf(this.weapon) + 1) % owned.length];
-      if (!owned.includes(w)) this.ui.toast({ ar: 'AR im Shop kaufen (1000 ⭐)', sniper: 'Sniper im Shop kaufen (1000 ⭐)', blitz: 'Blitzkanone im Shop kaufen (4000 ⭐)', pistols: 'Energie-Pistolen im Shop kaufen (7000 ⭐)', scythe: 'Boost-Sense im Shop kaufen (3000 ⭐)', ear: 'Energie-AR im Shop kaufen (100000 ⭐)', giga: 'Giga-Pistole im Shop kaufen (40000 ⭐)', fart: 'Furzkanone im Shop kaufen (500 ⭐)', hsniper: 'Hyper-Sniper im Shop kaufen (100000 ⭐)', rpg: 'Hyper-RPG im Shop kaufen (100000 ⭐)', minigun: 'Minigun im Shop kaufen (3000 ⭐)', hmini: 'Hyper-Minigun im Shop kaufen (100000 ⭐)', bsniper: 'Raketen-Sniper im Shop kaufen (20000 ⭐)', revolver: 'Revolver im Shop kaufen (2 ⭐)', netgun: 'Netzkanone im Shop kaufen (2500 ⭐)', grpg: 'Lenk-RPG im Shop kaufen (25000 ⭐)', nunchaku: 'Nunchaku im Shop kaufen (1500 ⭐)', spistol: 'Sterne-Pistole im Shop kaufen (1 ⭐)', potion: 'Unsichtbarkeitstrank im Shop kaufen (5 ⭐)' }[w], 1.5);
+      if (!owned.includes(w) && (this.save.chest || []).includes(w)) this.ui.toast('🧰 Diese Waffe liegt in der Truhe', 1.5);
+      else if (!owned.includes(w)) this.ui.toast({ ar: 'AR im Shop kaufen (1000 ⭐)', sniper: 'Sniper im Shop kaufen (1000 ⭐)', blitz: 'Blitzkanone im Shop kaufen (4000 ⭐)', pistols: 'Energie-Pistolen im Shop kaufen (7000 ⭐)', scythe: 'Boost-Sense im Shop kaufen (3000 ⭐)', ear: 'Energie-AR im Shop kaufen (100000 ⭐)', giga: 'Giga-Pistole im Shop kaufen (40000 ⭐)', fart: 'Furzkanone im Shop kaufen (500 ⭐)', hsniper: 'Hyper-Sniper im Shop kaufen (100000 ⭐)', rpg: 'Hyper-RPG im Shop kaufen (100000 ⭐)', minigun: 'Minigun im Shop kaufen (3000 ⭐)', hmini: 'Hyper-Minigun im Shop kaufen (100000 ⭐)', bsniper: 'Raketen-Sniper im Shop kaufen (20000 ⭐)', revolver: 'Revolver im Shop kaufen (2 ⭐)', netgun: 'Netzkanone im Shop kaufen (2500 ⭐)', grpg: 'Lenk-RPG im Shop kaufen (25000 ⭐)', nunchaku: 'Nunchaku im Shop kaufen (1500 ⭐)', spistol: 'Sterne-Pistole im Shop kaufen (1 ⭐)', potion: 'Unsichtbarkeitstrank im Shop kaufen (5 ⭐)' }[w], 1.5);
       else if (w !== this.weapon) {
         this.weapon = w; this.tension = 0;
         this.ui.toast({ sniper: '🎯 Sniper-Schleuder', ar: '⚡ AR – Schnellfeuer', sword: '🗡️ Schwert', sling: '🪃 Steinschleuder', blitz: '🌩️ Blitzkanone', pistols: '💠 Energie-Pistolen', scythe: '🌙 Boost-Sense', ear: '✴️ Energie-AR (Hypersniper)', giga: '🔱 Giga-Pistole', fart: '💨 Furzkanone', hsniper: '🔭 Hyper-Sniper', rpg: '🧨 Hyper-RPG', minigun: '🌀 Minigun', hmini: '💫 Hyper-Minigun', bsniper: '💥 Raketen-Sniper', revolver: '🔫 Revolver', netgun: '🕸️ Netzkanone', grpg: '🛰️ Lenk-RPG – die Rakete fliegt dorthin, wo du hinschaust', build: '🪵 Bauen – Klick = setzen, Rechtsklick = Teil wechseln, hochschauen = Etage höher', nunchaku: '🥢 Nunchaku – gedrückt halten wehrt Schüsse ab', spistol: '🌟 Sterne-Pistole – 10 000 ⭐ pro Kill', potion: '🧪 Unsichtbarkeitstrank – Linksklick = trinken (8 Min.)' }[w], 1);
@@ -919,6 +930,12 @@ class Game {
         this.ui.toast('🌬️ Laubbläser-Ritt! Leertaste/A = hoch, C/B = runter, Strg/L3 = schneller, F/Y = absteigen', 3.5);
         inp.interact = false;
       }
+    }
+    // Truhe öffnen
+    const chest = alive && !prompt && !P.ride && !P.balloon && !this.duel ? this.builder.nearChest(P.pos) : null;
+    if (chest) {
+      prompt = `${this.input.lastDevice === 'gamepad' ? 'Y' : this.input.lastDevice === 'touch' ? '🎈' : 'F'}: 🧰 Truhe öffnen`;
+      if (inp.interact) { inp.interact = false; this.openChest(); }
     }
     if (P.ride) prompt = null;
     // Ballon ein-/aussteigen
@@ -1154,6 +1171,33 @@ class Game {
   }
 
   // Wo ist der Boss? Bildschirmposition (am Rand festgeklemmt, wenn ausserhalb) + Distanz
+  // Truhe: Waffen hineinlegen / herausnehmen (bleibt gespeichert, in jeder Truhe gleich)
+  openChest() {
+    this.state = 'paused';
+    this.audio.stretch(0);
+    this.audio.blowerSound(false);
+    this.input.releasePointerLock();
+    this.audio.click();
+    this.ui.chest();
+    this.menuBack = () => this.resume();
+  }
+
+  chestOwned() {
+    const s = this.save, list = [];
+    for (const id of ['sniper', 'ar', 'blitz', 'pistols', 'scythe', 'ear', 'giga', 'fart', 'hsniper', 'rpg', 'grpg', 'minigun', 'hmini', 'bsniper', 'revolver', 'netgun', 'nunchaku', 'spistol']) if (s[id]) list.push(id);
+    if (s.potions > 0) list.push('potion');
+    return list;
+  }
+
+  chestToggle(id) {
+    const c = this.save.chest || (this.save.chest = []);
+    const i = c.indexOf(id);
+    if (i >= 0) c.splice(i, 1);
+    else { c.push(id); if (this.weapon === id) this.weapon = 'sling'; }
+    this.persist();
+    this.audio.click();
+  }
+
   drinkPotion() {
     this.save.potions--; storeSave(this.save);
     this.invisT = INVIS_T;

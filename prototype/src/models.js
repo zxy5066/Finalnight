@@ -1029,3 +1029,26 @@ export function makePotion() {
   g.add(body, fill, neck, cork);
   return g;
 }
+
+// Holztruhe mit Metallbeschlägen und goldenem Schloss (Vorderseite +z)
+export function makeChest() {
+  const g = new THREE.Group();
+  const wood = new THREE.MeshStandardMaterial({ color: '#8a5a2b', roughness: 0.85 });
+  const woodD = new THREE.MeshStandardMaterial({ color: '#6b421d', roughness: 0.9 });
+  const iron = new THREE.MeshStandardMaterial({ color: '#3d4046', roughness: 0.4, metalness: 0.7 });
+  const gold = new THREE.MeshStandardMaterial({ color: '#ffcf3a', roughness: 0.3, metalness: 0.8, emissive: '#5a3c00', emissiveIntensity: 0.4 });
+  const body = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.55, 0.8), wood); body.position.y = 0.275;
+  const lid = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.4, 1.2, 16, 1, false, 0, Math.PI), woodD);
+  lid.rotation.z = Math.PI / 2; lid.rotation.y = 0; lid.position.y = 0.55; lid.rotation.x = -Math.PI / 2;
+  g.add(body, lid);
+  for (const x of [-0.45, 0.45]) {
+    const band = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.57, 0.82), iron); band.position.set(x, 0.285, 0);
+    const lb = new THREE.Mesh(new THREE.CylinderGeometry(0.41, 0.41, 0.08, 16, 1, false, 0, Math.PI), iron);
+    lb.rotation.z = Math.PI / 2; lb.rotation.x = -Math.PI / 2; lb.position.set(x, 0.55, 0);
+    g.add(band, lb);
+  }
+  const lock = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.2, 0.05), gold); lock.position.set(0, 0.52, 0.42);
+  g.add(lock);
+  g.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+  return g;
+}

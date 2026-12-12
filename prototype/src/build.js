@@ -2,6 +2,7 @@
 // Feuer = setzen, Zielen (Rechtsklick / LT) = Teil wechseln. Nach oben schauen = eine Etage höher.
 import * as THREE from 'three';
 import { Collider } from './collision.js';
+import { makeChest } from './models.js';
 
 const S = 3;          // Rastergrösse
 const MAX = 120;      // höchstens so viele Teile (älteste verschwinden)
@@ -9,6 +10,7 @@ export const PIECES = [
   { id: 'wall', name: 'Wand', icon: '🧱' },
   { id: 'floor', name: 'Boden', icon: '🟫' },
   { id: 'stair', name: 'Treppe', icon: '🪜' },
+  { id: 'chest', name: 'Truhe (Waffen hineinlegen)', icon: '🧰' },
 ];
 
 function woodTexture() {
@@ -83,6 +85,7 @@ export class Builder {
       return alongX ? [[cx - 0.15, base, cz - h, cx + 0.15, base + S, cz + h]] : [[cx - h, base, cz - 0.15, cx + h, base + S, cz + 0.15]];
     }
     if (id === 'floor') return [[cx - h, base, cz - h, cx + h, base + 0.25, cz + h]];
+    if (id === 'chest') return alongX ? [[cx - 0.4, base, cz - 0.6, cx + 0.4, base + 0.9, cz + 0.6]] : [[cx - 0.6, base, cz - 0.4, cx + 0.6, base + 0.9, cz + 0.4]];
     // Treppe: 6 Stufen in Blickrichtung
     const out = [], n = 6, d = S / n;
     for (let i = 0; i < n; i++) {
@@ -142,6 +145,12 @@ export class Builder {
     }
     const key = `${pl.id}|${pl.cx}|${pl.cz}|${pl.base.toFixed(2)}|${pl.alongX}`;
     if (this.pieces.some((p) => p.key === key)) return;
+    if (pl.id === 'chest') {
+      this.addChest(pl.cx, pl.base, pl.cz, Math.atan2(-pl.dirX, -pl.dirZ), key);
+      g.audio.click();
+      g.ui.toast('🧰 Truhe gebaut – hingehen und F / Y drücken', 2);
+      return;
+    }
     const mesh = this.meshFor(bx, this.mat);
     g.scene.add(mesh);
     const cols = bx.map((b) => C.add(new Collider(b[0], b[1], b[2], b[3], b[4], b[5], { tag: 'build' })));
@@ -149,6 +158,31 @@ export class Builder {
     if (this.pieces.length > MAX) this.removePiece(this.pieces[0]);
     g.audio.thud ? g.audio.thud(0) : g.audio.click();
     g.input.rumble(0.2, 0.2, 40);
+  }
+
+  // Truhe hinstellen (Vorderseite zeigt in Richtung yaw)
+  addChest(x, y, z, yaw, key = `chest|${x}|${z}`) {
+    const g = this.game, C = g.world.collision;
+    const mesh = makeChest();
+    mesh.position.set(x, y, z); mesh.rotation.y = yaw;
+    g.scene.add(mesh);
+    const ax = Math.abs(Math.sin(yaw)) > 0.7;
+    const hx = ax ? 0.4 : 0.6, hz = ax ? 0.6 : 0.4;
+    const cols = [C.add(new Collider(x - hx, y, z - hz, x + hx, y + 0.9, z + hz, { tag: 'build' }))];
+    const p = { key, mesh, cols, chest: true, pos: new THREE.Vector3(x, y, z) };
+    this.pieces.push(p);
+    return p;
+  }
+
+  // nächste Truhe in Reichweite
+  nearChest(pos, r = 3) {
+    let best = null, bd = r;
+    for (const p of this.pieces) {
+      if (!p.chest) continue;
+      const d = Math.hypot(p.pos.x - pos.x, p.pos.z - pos.z);
+      if (d < bd && Math.abs(p.pos.y - pos.y) < 2.5) { bd = d; best = p; }
+    }
+    return best;
   }
 
   removePiece(p) {

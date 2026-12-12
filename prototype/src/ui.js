@@ -393,6 +393,32 @@ export class UI {
     this.nav = new NavList([...el.querySelectorAll('.btn')], () => this.game.toMenu());
   }
 
+  chest() {
+    const g = this.game;
+    const N = { sniper: '🎯 Sniper', ar: '⚡ AR', blitz: '🌩️ Blitzkanone', pistols: '💠 Energie-Pistolen', scythe: '🌙 Boost-Sense', ear: '✴️ Energie-AR', giga: '🔱 Giga-Pistole', fart: '💨 Furzkanone', hsniper: '🔭 Hyper-Sniper', rpg: '🧨 Hyper-RPG', grpg: '🛰️ Lenk-RPG', minigun: '🌀 Minigun', hmini: '💫 Hyper-Minigun', bsniper: '💥 Raketen-Sniper', revolver: '🔫 Revolver', netgun: '🕸️ Netzkanone', nunchaku: '🥢 Nunchaku', spistol: '🌟 Sterne-Pistole', potion: '🧪 Unsichtbarkeitstrank' };
+    const inChest = g.save.chest || [];
+    const all = g.chestOwned();
+    const carry = all.filter((id) => !inChest.includes(id)), stored = all.filter((id) => inChest.includes(id));
+    const items = [['close', '✖ Truhe schliessen']];
+    for (const id of carry) items.push([id, `${N[id]} <span style="opacity:.7">→ hineinlegen</span>`]);
+    for (const id of stored) items.push([id, `${N[id]} <span style="opacity:.7">← herausnehmen</span>`]);
+    const sec = (t) => `<h2 style="margin:10px 0 4px">${t}</h2>`;
+    let body = `<h1>🧰 Truhe</h1>`;
+    body += `<div class="btn">${items[0][1]}</div>`;
+    body += sec(`🎒 Dabei (${carry.length})`) + (carry.length ? '' : '<div style="opacity:.7">Nur Schleuder und Bauen</div>');
+    for (let i = 1; i <= carry.length; i++) body += `<div class="btn">${items[i][1]}</div>`;
+    body += sec(`🧰 In der Truhe (${stored.length})`) + (stored.length ? '' : '<div style="opacity:.7">leer</div>');
+    for (let i = carry.length + 1; i < items.length; i++) body += `<div class="btn">${items[i][1]}</div>`;
+    const el = this.screen('chest', { cls: 'menu', body: `<div style="max-height:86vh;overflow-y:auto">${body}<div style="opacity:.6;margin-top:8px;font-size:14px">Schleuder und Bauen bleiben immer dabei. Waffen in der Truhe kann man im Spiel nicht wählen, bis man sie wieder herausnimmt.</div></div>` });
+    this.show('chest');
+    this.nav = new NavList([...el.querySelectorAll('.btn')], (i) => {
+      const id = items[i][0];
+      if (id === 'close') { g.resume(); return; }
+      g.chestToggle(id);
+      this.chest();
+    });
+  }
+
   pause() {
     const g = this.game;
     const items = [['resume', 'Weiter'], ['restart', 'Level neu starten'], ['controls', 'Steuerung'], ['menu', 'Hauptmenü']];

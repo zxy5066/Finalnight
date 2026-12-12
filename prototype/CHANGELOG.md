@@ -1,5 +1,8 @@
 # Finalnight – Versionen
 
+## v0.9.0
+- Truhe 🧰: steht in jedem Level neben dem Start, weitere kann man mit dem Bau-Werkzeug bauen (Rechtsklick bis „Truhe“). Hingehen, F / Y drücken: Waffen hineinlegen oder herausnehmen. Inhalt bleibt gespeichert und ist in jeder Truhe gleich. Waffen in der Truhe sind beim Waffenwechsel nicht dabei.
+
 ## v0.8.0
 - Unsichtbarkeitstrank 🧪 im Shop (5 ⭐, beliebig oft kaufbar). Taste Ü wählen, Linksklick = trinken: 8 Minuten unsichtbar. Gegner greifen nicht an, im Duell sieht dich der Bruder nicht (auch kein Markierungspfeil). Eigene Figur halb durchsichtig, Restzeit in der Anzeige.
 
