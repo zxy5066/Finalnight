@@ -889,6 +889,8 @@ class Game {
     if (alive && !P.balloon && this.weapon === 'spistol' && inp.fire && !this.fireHeld && this.spCd <= 0) this.shootStarPistol();
     // Unsichtbarkeitstrank
     if (alive && this.weapon === 'potion' && inp.fire && !this.fireHeld && this.save.potions > 0) this.drinkPotion();
+    // Tod beendet die Unsichtbarkeit
+    if (this.invisT > 0 && !P.alive) { this.invisT = 0; this.setGhost(false); }
     if (this.invisT > 0) {
       this.invisT -= dt;
       if (this.invisT <= 0) { this.invisT = 0; this.setGhost(false); this.ui.toast('👁️ Du bist wieder sichtbar', 2); }

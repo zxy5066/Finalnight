@@ -1,5 +1,8 @@
 # Finalnight – Versionen
 
+## v0.9.1
+- Unsichtbarkeit endet, wenn man gekillt wird.
+
 ## v0.9.0
 - Truhe 🧰: steht in jedem Level neben dem Start, weitere kann man mit dem Bau-Werkzeug bauen (Rechtsklick bis „Truhe“). Hingehen, F / Y drücken: Waffen hineinlegen oder herausnehmen. Inhalt bleibt gespeichert und ist in jeder Truhe gleich. Waffen in der Truhe sind beim Waffenwechsel nicht dabei.
 
