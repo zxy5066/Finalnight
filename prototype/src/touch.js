@@ -126,9 +126,9 @@ export class Touch {
     show('aim', weapon !== 'sword' && weapon !== 'cannon');
     const a = this.root.querySelector('[data-id="aim"]'); if (a) a.textContent = weapon === 'scythe' ? '🚀' : '🎯';
     show('down', !!balloon);
-    show('prone', !balloon); show('grenade', !balloon); show('shield', !balloon); show('crouch', !balloon); show('blower', !balloon); show('reload', weapon === 'revolver');
+    show('prone', !balloon); show('grenade', !balloon); show('shield', !balloon); show('crouch', !balloon); show('blower', !balloon); show('reload', weapon === 'revolver' || weapon === 'rar');
     const f = this.root.querySelector('[data-id="fire"]');
-    f.textContent = weapon === 'potion' ? '🧪' : weapon === 'grpg' ? '🛰️' : weapon === 'build' ? '🪵' : weapon === 'nunchaku' ? '🥢' : weapon === 'spistol' ? '🌟' : weapon === 'netgun' ? '🕸️' : weapon === 'revolver' ? '🔫' : weapon === 'bsniper' ? '💥' : weapon === 'hmini' ? '💫' : weapon === 'minigun' ? '🌀' : weapon === 'hsniper' ? '🔭' : weapon === 'rpg' ? '🧨' : weapon === 'giga' ? '🔱' : weapon === 'fart' ? '💨' : weapon === 'ear' ? '✴️' : weapon === 'scythe' ? '🌙' : weapon === 'blitz' ? '🌩️' : weapon === 'pistols' ? '💠' : weapon === 'cannon' ? '💥' : weapon === 'sword' ? '⚔️' : weapon === 'sling' ? '🪃' : weapon === 'sniper' ? '🎯' : '⚡';
+    f.textContent = weapon === 'rar' ? '🎖️' : weapon === 'potion' ? '🧪' : weapon === 'grpg' ? '🛰️' : weapon === 'build' ? '🪵' : weapon === 'nunchaku' ? '🥢' : weapon === 'spistol' ? '🌟' : weapon === 'netgun' ? '🕸️' : weapon === 'revolver' ? '🔫' : weapon === 'bsniper' ? '💥' : weapon === 'hmini' ? '💫' : weapon === 'minigun' ? '🌀' : weapon === 'hsniper' ? '🔭' : weapon === 'rpg' ? '🧨' : weapon === 'giga' ? '🔱' : weapon === 'fart' ? '💨' : weapon === 'ear' ? '✴️' : weapon === 'scythe' ? '🌙' : weapon === 'blitz' ? '🌩️' : weapon === 'pistols' ? '💠' : weapon === 'cannon' ? '💥' : weapon === 'sword' ? '⚔️' : weapon === 'sling' ? '🪃' : weapon === 'sniper' ? '🎯' : '⚡';
   }
 
   // In den Eingabezustand einmischen

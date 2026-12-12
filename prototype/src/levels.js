@@ -69,7 +69,7 @@ export function levelDef(L) {
 const KEY = 'finalnight-save-v1';
 
 export function loadSave() {
-  const def = { unlocked: 1, stars: 0, sniper: false, ar: false, blitz: false, pistols: false, scythe: false, ear: false, allies: 0, giga: false, fart: false, hsniper: false, rpg: false, minigun: false, hmini: false, bsniper: false, revolver: false, revAmmo: 0, netgun: false, mp: false, fp: false, grpg: false, nunchaku: false, spistol: false, potions: 0, chest: [], ammo: 0, stones: { eis: 0, klebe: 0, magnet: 0 }, extraHearts: 0, stonePower: 0, sniperPower: 0, best: {}, music: true, world: 'fantasy', totalStars: 0 };
+  const def = { unlocked: 1, stars: 0, sniper: false, ar: false, blitz: false, pistols: false, scythe: false, ear: false, allies: 0, giga: false, fart: false, hsniper: false, rpg: false, minigun: false, hmini: false, bsniper: false, revolver: false, revAmmo: 0, netgun: false, mp: false, fp: false, grpg: false, nunchaku: false, spistol: false, rar: false, potions: 0, chest: [], ammo: 0, stones: { eis: 0, klebe: 0, magnet: 0 }, extraHearts: 0, stonePower: 0, sniperPower: 0, best: {}, music: true, world: 'fantasy', totalStars: 0 };
   try {
     const s = JSON.parse(localStorage.getItem(KEY) || '{}');
     return { ...def, ...s, stones: { ...def.stones, ...(s.stones || {}) } };
@@ -167,9 +167,14 @@ export const SHOP = [
     cost: () => 2, owned: (s) => s.revolver, can: (s) => !s.revolver, buy: (s) => { s.revolver = true; s.revAmmo += 6; },
   },
   {
+    id: 'rar', name: 'Echte AR', icon: '🎖️',
+    desc: 'Sturmgewehr mit 30er-Magazin, Dauerfeuer (12/s) mit Revolver-Munition. Gegner nach ¼ Sekunde Dauerfeuer weg (3 Treffer), Boss 30 Treffer, Duell 5 Herzen pro Schuss. Nachladen mit R / 1 (Controller: D-Pad ←, iPad: 🔄) – mit Magazinwechsel-Animation. Taste Ä.',
+    cost: () => 5000, owned: (s) => s.rar, can: (s) => !s.rar, buy: (s) => { s.rar = true; s.revAmmo += 300; },
+  },
+  {
     id: 'revAmmo', name: 'Revolver-Munition ×1 000 000', icon: '🧷',
     desc: 'Eine Million Patronen für den Revolver.',
-    cost: () => 5, level: (s) => `Vorrat ${s.revAmmo.toLocaleString('de-CH')}`, can: (s) => s.revolver, buy: (s) => { s.revAmmo += 1000000; },
+    cost: () => 5, level: (s) => `Vorrat ${s.revAmmo.toLocaleString('de-CH')}`, can: (s) => s.revolver || s.rar, buy: (s) => { s.revAmmo += 1000000; },
   },
   {
     id: 'netgun', name: 'Netzkanone', icon: '🕸️',

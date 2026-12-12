@@ -1,5 +1,9 @@
 # Finalnight – Versionen
 
+## v0.10.0
+- Echte AR 🎖️ (Shop 5000 ⭐, Taste Ä): Dauerfeuer 12/s mit Revolver-Munition, 30er-Magazin. Gegner nach ¼ s Dauerfeuer weg (3 Treffer), Boss 30, Duell 5 Herzen pro Schuss. Nachladen (R / 1 / D-Pad ← / 🔄) mit Animation: Gewehr kippen, Magazin raus, neues rein, Ladehebel.
+- Truhendeckel repariert.
+
 ## v0.9.1
 - Unsichtbarkeit endet, wenn man gekillt wird.
 

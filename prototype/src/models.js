@@ -1038,17 +1038,39 @@ export function makeChest() {
   const iron = new THREE.MeshStandardMaterial({ color: '#3d4046', roughness: 0.4, metalness: 0.7 });
   const gold = new THREE.MeshStandardMaterial({ color: '#ffcf3a', roughness: 0.3, metalness: 0.8, emissive: '#5a3c00', emissiveIntensity: 0.4 });
   const body = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.55, 0.8), wood); body.position.y = 0.275;
-  const lid = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.4, 1.2, 16, 1, false, 0, Math.PI), woodD);
-  lid.rotation.z = Math.PI / 2; lid.rotation.y = 0; lid.position.y = 0.55; lid.rotation.x = -Math.PI / 2;
+  const lid = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.4, 1.2, 18), woodD);
+  lid.rotation.z = Math.PI / 2; lid.position.y = 0.55; lid.scale.set(0.55, 1, 1);
   g.add(body, lid);
   for (const x of [-0.45, 0.45]) {
     const band = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.57, 0.82), iron); band.position.set(x, 0.285, 0);
-    const lb = new THREE.Mesh(new THREE.CylinderGeometry(0.41, 0.41, 0.08, 16, 1, false, 0, Math.PI), iron);
-    lb.rotation.z = Math.PI / 2; lb.rotation.x = -Math.PI / 2; lb.position.set(x, 0.55, 0);
+    const lb = new THREE.Mesh(new THREE.CylinderGeometry(0.41, 0.41, 0.08, 18), iron);
+    lb.rotation.z = Math.PI / 2; lb.position.set(x, 0.55, 0); lb.scale.set(0.57, 1, 1.02);
     g.add(band, lb);
   }
   const lock = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.2, 0.05), gold); lock.position.set(0, 0.52, 0.42);
   g.add(lock);
   g.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+  return g;
+}
+
+// Echte AR: Sturmgewehr mit gebogenem Magazin und Ladehebel (Lauf in +z)
+export function makeRealAR() {
+  const g = new THREE.Group();
+  const black = new THREE.MeshStandardMaterial({ color: '#23262b', metalness: 0.6, roughness: 0.4 });
+  const dark = new THREE.MeshStandardMaterial({ color: '#3a3f45', metalness: 0.5, roughness: 0.5 });
+  const tan = new THREE.MeshStandardMaterial({ color: '#8a7a5a', roughness: 0.7 });
+  const body = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.12, 0.42), black); body.position.set(0, 0.02, 0.08);
+  const guard = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.09, 0.3), tan); guard.position.set(0, 0.02, 0.44);
+  const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.3, 8), black); barrel.rotation.x = Math.PI / 2; barrel.position.set(0, 0.03, 0.72);
+  const tip = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.026, 0.07, 8), dark); tip.rotation.x = Math.PI / 2; tip.position.set(0, 0.03, 0.88);
+  const rail = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.025, 0.5), dark); rail.position.set(0, 0.095, 0.22);
+  const sight = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.05, 0.08), black); sight.position.set(0, 0.13, 0.12);
+  const stock = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.13, 0.26), tan); stock.position.set(0, -0.01, -0.26);
+  const grip = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.16, 0.07), black); grip.position.set(0, -0.1, -0.04); grip.rotation.x = -0.3;
+  const mag = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.22, 0.09), dark); mag.position.set(0, -0.12, 0.16); mag.rotation.x = 0.25;
+  const bolt = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.03, 0.05), dark); bolt.position.set(0.05, 0.05, 0.02);
+  g.add(body, guard, barrel, tip, rail, sight, stock, grip, mag, bolt);
+  g.userData = { mag, magY: mag.position.y, bolt, boltZ: bolt.position.z };
+  g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
   return g;
 }

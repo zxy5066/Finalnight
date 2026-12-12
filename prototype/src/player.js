@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { makeHero, makeSlingshot, setSlingshotTension, makeSword, makeEnergyRifle, makeEnergyPistol, makeScythe, makeHyperRifle, makeFartCannon, makeGigaPistol, makeHyperSniper, makeHyperRPG, makeMinigun, makeShield, makeRevolver, makeNetGun, makeNunchaku, makeStarPistol, makePotion } from './models.js';
+import { makeHero, makeSlingshot, setSlingshotTension, makeSword, makeEnergyRifle, makeEnergyPistol, makeScythe, makeHyperRifle, makeFartCannon, makeGigaPistol, makeHyperSniper, makeHyperRPG, makeMinigun, makeShield, makeRevolver, makeNetGun, makeNunchaku, makeStarPistol, makePotion, makeRealAR } from './models.js';
 import { WATER_Y, currentAt } from './world.js';
 
 const GRAVITY = 30;
@@ -63,6 +63,10 @@ export class Player {
     this.spistol = makeStarPistol();
     this.spistol.position.set(0, -0.7, 0.02); this.spistol.rotation.x = Math.PI / 2;
     this.model.userData.armR.add(this.spistol);
+    this.rar = makeRealAR();
+    this.rar.position.set(0, -0.7, 0.04); this.rar.rotation.x = Math.PI / 2; this.rar.scale.setScalar(1.25);
+    this.model.userData.armR.add(this.rar);
+    this.rarReload = 0;
     this.potion = makePotion();
     this.potion.position.set(0, -0.78, 0.1);
     this.model.userData.armR.add(this.potion);
@@ -296,7 +300,7 @@ export class Player {
     u.armL.rotation.x = -swing * 0.6;
     if (!this.grounded && !this.swimming && !this.balloon) { u.legL.rotation.x = -0.5; u.legR.rotation.x = 0.3; }
     // Schleuderarm: beim Spannen nach vorne halten
-    const energy = this.weapon === 'blitz' || this.weapon === 'pistols' || this.weapon === 'ear' || this.weapon === 'fart' || this.weapon === 'giga' || this.weapon === 'hsniper' || this.weapon === 'rpg' || this.weapon === 'minigun' || this.weapon === 'hmini' || this.weapon === 'bsniper' || this.weapon === 'revolver' || this.weapon === 'netgun' || this.weapon === 'spistol' || this.weapon === 'grpg';
+    const energy = this.weapon === 'blitz' || this.weapon === 'pistols' || this.weapon === 'ear' || this.weapon === 'fart' || this.weapon === 'giga' || this.weapon === 'hsniper' || this.weapon === 'rpg' || this.weapon === 'minigun' || this.weapon === 'hmini' || this.weapon === 'bsniper' || this.weapon === 'revolver' || this.weapon === 'netgun' || this.weapon === 'spistol' || this.weapon === 'grpg' || this.weapon === 'rar';
     this.sword.visible = this.weapon === 'sword';
     this.scythe.visible = this.weapon === 'scythe';
     this.sling.visible = this.weapon !== 'sword' && this.weapon !== 'scythe' && this.weapon !== 'nunchaku' && this.weapon !== 'build' && !energy;
@@ -313,6 +317,18 @@ export class Player {
     this.netgun.visible = this.weapon === 'netgun';
     this.spistol.visible = this.weapon === 'spistol';
     this.potion.visible = this.weapon === 'potion';
+    this.rar.visible = this.weapon === 'rar';
+    if (this.rar.visible) {
+      // Nachlade-Animation: Gewehr kippen, Magazin fällt raus, neues kommt rein, Ladehebel ziehen
+      const k = this.rarReload, u = this.rar.userData;
+      this.rar.rotation.z = k > 0 ? Math.sin(Math.PI * k) * 0.7 : 0;
+      let my = 0, vis = true;
+      if (k > 0 && k < 0.35) my = -(k / 0.35) * 0.35;
+      else if (k >= 0.35 && k < 0.55) vis = false;
+      else if (k >= 0.55 && k < 0.85) my = -(1 - (k - 0.55) / 0.3) * 0.35;
+      u.mag.visible = vis; u.mag.position.y = u.magY + my;
+      u.bolt.position.z = u.boltZ - (k >= 0.85 ? Math.sin(Math.PI * (k - 0.85) / 0.15) * 0.08 : 0);
+    }
     this.nunchaku.visible = this.weapon === 'nunchaku';
     this.nunchaku.userData.spin.rotation.y += (this.nunSpin ? 28 : 3) * dt;
     this.minigun.userData.spin.rotation.z += this.miniSpin * dt;
