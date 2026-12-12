@@ -76,7 +76,7 @@ export class Input {
       curveLeft: false, curveRight: false, curveReset: false, curveWheel: 0,
       interact: false, sprint: false, pause: false, ascend: false, descend: false,
       menuUp: false, menuDown: false, menuLeft: false, menuRight: false, confirm: false, back: false,
-      toggleMusic: false, anyKey: false, weaponSwitch: false, weapon1: false, weapon2: false, weapon3: false, weapon4: false, weapon5: false, weapon6: false, weapon7: false, weapon8: false, weapon9: false, weapon0: false, weaponHS: false, weaponRPG: false, weaponMini: false, weaponHMini: false, weaponBS: false, weaponRev: false, weaponNet: false, weaponNun: false, weaponStar: false, weaponBuild: false, weaponGRPG: false, weaponPotion: false, weaponRAR: false, toggleView: false, reload: false, shield: false, crouch: false, placeBlower: false, grenade: false, prone: false, shopExit: false, buy: false, stoneCycle: false, wheel: false, wheelX: 0, wheelY: 0,
+      toggleMusic: false, anyKey: false, weaponSwitch: false, weapon1: false, weapon2: false, weapon3: false, weapon4: false, weapon5: false, weapon6: false, weapon7: false, weapon8: false, weapon9: false, weapon0: false, weaponHS: false, weaponRPG: false, weaponMini: false, weaponHMini: false, weaponBS: false, weaponRev: false, weaponNet: false, weaponNun: false, weaponStar: false, weaponBuild: false, weaponGRPG: false, weaponPotion: false, weaponRAR: false, gadgetKey: -1, toggleView: false, reload: false, shield: false, crouch: false, placeBlower: false, grenade: false, prone: false, shopExit: false, buy: false, stoneCycle: false, wheel: false, wheelX: 0, wheelY: 0,
     };
   }
 
@@ -154,6 +154,16 @@ export class Input {
     s.weaponGRPG = kp.has('Semicolon');
     s.weaponPotion = kp.has('BracketLeft');
     s.weaponRAR = kp.has('Quote');
+    // Gadgets: Shift + 1 … 9, 0, ß, ´, Ü, +
+    if (k.has('ShiftLeft') || k.has('ShiftRight')) {
+      const GK = ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'Digit7', 'Digit8', 'Digit9', 'Digit0', 'Minus', 'Equal', 'BracketLeft', 'BracketRight', 'Backslash'];
+      const gi = GK.findIndex((c) => kp.has(c));
+      if (gi >= 0) {
+        s.gadgetKey = gi;
+        s.weapon1 = s.weapon2 = s.weapon3 = s.weapon4 = s.weapon5 = s.weapon6 = s.weapon7 = s.weapon8 = s.weapon9 = s.weapon0 = false;
+        s.weaponHS = s.weaponRPG = s.weaponPotion = false;
+      }
+    }
     s.toggleView = kp.has('Backquote') || kp.has('IntlBackslash');
     s.reload = kp.has('KeyR');
     s.shield = k.has('KeyC');

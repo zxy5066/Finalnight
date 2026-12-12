@@ -1,5 +1,15 @@
 # Finalnight – Versionen
 
+## v0.11.0
+- 15 neue Items im Shop (Tasten Shift + 1 … 9, 0, ß, ´, Ü, +, #; auch per Tab/Waffenwechsel):
+  🪝 Enterhaken (2000), 💣 Klebegranate (3000), 🛡️ Schildtrank (10, 50 Herzen Schutz für 30 s), 👟 Sprungschuhe (1500, passiv),
+  📡 Radar (2500, 20 s Gegner + unsichtbarer Bruder sichtbar), 🏹 Bogen mit Sprengpfeilen (2000), ❄️ Frostkanone (4000),
+  🌪️ Wirbelsturm-Werfer (8000), 🧲 Magnet-Handschuh (5000), ❤️ Heiltrank (3, +50 Herzen), 🐺 Begleiter-Wolf (6000, passiv),
+  🚁 Mini-Drohne (10000, passiv), 🌀 Teleport-Perle (3000), 🛹 Hoverboard (4000, doppelt so schnell, übers Wasser),
+  🎆 Granatwerfer (6000, Shift+#).
+- Passive Items mit ihrer Shift-Taste an/aus. Werkzeuge können in die Truhe.
+- Duell: Klebegranate, Wirbelsturm, Frost und Bogen wirken auch auf den Bruder.
+
 ## v0.10.0
 - Echte AR 🎖️ (Shop 5000 ⭐, Taste Ä): Dauerfeuer 12/s mit Revolver-Munition, 30er-Magazin. Gegner nach ¼ s Dauerfeuer weg (3 Treffer), Boss 30, Duell 5 Herzen pro Schuss. Nachladen (R / 1 / D-Pad ← / 🔄) mit Animation: Gewehr kippen, Magazin raus, neues rein, Ladehebel.
 - Truhendeckel repariert.

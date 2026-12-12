@@ -1,3 +1,4 @@
+import { GBYID } from './items.js';
 // Touch-Steuerung (iPad ohne Controller): links virtueller Stick, rechts wischen = Kamera, Knöpfe rechts.
 // Schreibt in einen Zustand, den Input.update() mit Tastatur/Controller zusammenführt.
 
@@ -128,7 +129,7 @@ export class Touch {
     show('down', !!balloon);
     show('prone', !balloon); show('grenade', !balloon); show('shield', !balloon); show('crouch', !balloon); show('blower', !balloon); show('reload', weapon === 'revolver' || weapon === 'rar');
     const f = this.root.querySelector('[data-id="fire"]');
-    f.textContent = weapon === 'rar' ? '🎖️' : weapon === 'potion' ? '🧪' : weapon === 'grpg' ? '🛰️' : weapon === 'build' ? '🪵' : weapon === 'nunchaku' ? '🥢' : weapon === 'spistol' ? '🌟' : weapon === 'netgun' ? '🕸️' : weapon === 'revolver' ? '🔫' : weapon === 'bsniper' ? '💥' : weapon === 'hmini' ? '💫' : weapon === 'minigun' ? '🌀' : weapon === 'hsniper' ? '🔭' : weapon === 'rpg' ? '🧨' : weapon === 'giga' ? '🔱' : weapon === 'fart' ? '💨' : weapon === 'ear' ? '✴️' : weapon === 'scythe' ? '🌙' : weapon === 'blitz' ? '🌩️' : weapon === 'pistols' ? '💠' : weapon === 'cannon' ? '💥' : weapon === 'sword' ? '⚔️' : weapon === 'sling' ? '🪃' : weapon === 'sniper' ? '🎯' : '⚡';
+    f.textContent = GBYID[weapon] ? GBYID[weapon].icon : weapon === 'rar' ? '🎖️' : weapon === 'potion' ? '🧪' : weapon === 'grpg' ? '🛰️' : weapon === 'build' ? '🪵' : weapon === 'nunchaku' ? '🥢' : weapon === 'spistol' ? '🌟' : weapon === 'netgun' ? '🕸️' : weapon === 'revolver' ? '🔫' : weapon === 'bsniper' ? '💥' : weapon === 'hmini' ? '💫' : weapon === 'minigun' ? '🌀' : weapon === 'hsniper' ? '🔭' : weapon === 'rpg' ? '🧨' : weapon === 'giga' ? '🔱' : weapon === 'fart' ? '💨' : weapon === 'ear' ? '✴️' : weapon === 'scythe' ? '🌙' : weapon === 'blitz' ? '🌩️' : weapon === 'pistols' ? '💠' : weapon === 'cannon' ? '💥' : weapon === 'sword' ? '⚔️' : weapon === 'sling' ? '🪃' : weapon === 'sniper' ? '🎯' : '⚡';
   }
 
   // In den Eingabezustand einmischen

@@ -42,6 +42,8 @@ export class Projectiles {
     this.energyGeo.rotateX(Math.PI / 2);
     this.energyMats = {
       blitz: new THREE.MeshBasicMaterial({ color: '#bff8ff' }),
+      frost: new THREE.MeshBasicMaterial({ color: '#9ee8ff' }),
+      drone: new THREE.MeshBasicMaterial({ color: '#7dff7a' }),
       pistolR: new THREE.MeshBasicMaterial({ color: '#ff7be3' }),
       pistolL: new THREE.MeshBasicMaterial({ color: '#7ff0ff' }),
       hyper: new THREE.MeshBasicMaterial({ color: '#ffd84a' }),

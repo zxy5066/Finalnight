@@ -80,6 +80,7 @@ export function storeSave(s) {
   try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) { /* ignorieren */ }
 }
 
+import { GITEMS, GBYID } from './items.js';
 export const SHOP = [
   {
     id: 'sniper', name: 'Sniper-Schleuder', icon: '🎯',
@@ -215,7 +216,10 @@ export const SHOP = [
     id: 'giga', name: 'Giga-Pistole', icon: '🔱',
     desc: 'Unendlich viele Schuss pro Sekunde: ein Dauerstrahl, der alles im Fadenkreuz sofort trifft. Jeder Soldat: 1 Schuss. Boss: 2 Sekunden draufhalten. Taste 9.',
     cost: () => 40000, owned: (s) => s.giga, can: (s) => !s.giga, buy: (s) => { s.giga = true; },
-  }
+  },
+  ...GITEMS.map((g) => g.type === 'use'
+    ? { id: 'g_' + g.id, name: g.name, icon: g.icon, desc: `${g.desc} Taste ${GBYID[g.id].key}.`, cost: () => g.cost, level: (s) => `Vorrat ${s['g_' + g.id] || 0}`, can: () => true, buy: (s) => { s['g_' + g.id] = (s['g_' + g.id] || 0) + 1; } }
+    : { id: 'g_' + g.id, name: g.name, icon: g.icon, desc: `${g.desc} Taste ${GBYID[g.id].key}.`, cost: () => g.cost, owned: (s) => !!s['g_' + g.id], can: (s) => !s['g_' + g.id], buy: (s) => { s['g_' + g.id] = true; } }),
 ];
 
 export function stoneDamage(s) { return 1 + 0.5 * s.stonePower; }

@@ -176,7 +176,7 @@ export class Player {
     let mz = rz * input.moveX + fz * input.moveY;
     const ml = Math.hypot(mx, mz);
     if (ml > 1) { mx /= ml; mz /= ml; }
-    let speed = input.sprint ? 14 : 9;
+    let speed = (input.sprint ? 14 : 9) * (this.speedMul || 1);
     if (this.prone && (this.swimming || !this.grounded)) this.prone = false;
     if (aiming || tension > 0) speed = 6.5;
     if (this.swimming) speed = 4.5;
@@ -203,19 +203,21 @@ export class Player {
     if (input.jump && this.prone) { this.prone = false; input = { ...input, jump: false }; }
     if (input.jump) {
       if (this.grounded || this.swimming) {
-        this.vel.y = this.swimming ? 8 : JUMP_V;
+        this.vel.y = this.swimming ? 8 : JUMP_V * (this.jumpMul || 1);
         this.grounded = false;
         this.jumps = 1;
         this.audio.jump();
       } else if (this.jumps < 2) {
-        this.vel.y = DOUBLE_JUMP_V;
+        this.vel.y = DOUBLE_JUMP_V * (this.jumpMul || 1);
         this.jumps = 2;
         this.audio.jump();
         this.particles.dust(this.pos, 6, '#ffffff');
       }
     }
 
-    if (!this.swimming) this.vel.y -= GRAVITY * dt;
+    // Enterhaken zieht
+    if (this.hookPull) { this.vel.copy(this.hookPull); this.grounded = false; this.jumps = 1; }
+    else if (!this.swimming) this.vel.y -= GRAVITY * dt;
     const prevVy = this.vel.y;
     const ox = this.pos.x, oy = this.pos.y, oz = this.pos.z, edgeGuard = this.crouch && this.grounded && this.vel.y <= 0;
     this.pos.addScaledVector(this.vel, dt);
@@ -265,9 +267,13 @@ export class Player {
       this.grounded = false;
     }
 
+    // Hoverboard: gleitet übers Wasser
+    if (this.hover && this.vel.y <= 0 && this.pos.y <= WATER_Y + 0.05 && this.world.isInWater(this.pos.x, WATER_Y - 0.3, this.pos.z)) {
+      this.pos.y = WATER_Y; this.vel.y = 0; this.grounded = true; this.jumps = 0;
+    }
     // Wasser: Gummi schwimmt!
     this.swimming = false;
-    if (this.world.isInWater(this.pos.x, this.pos.y + 0.5, this.pos.z)) {
+    if (!this.hover && this.world.isInWater(this.pos.x, this.pos.y + 0.5, this.pos.z)) {
       const target = WATER_Y - 0.9;
       if (this.pos.y < target + 0.3) {
         if (!this.wasSwimming && this.vel.y < -4) { this.particles.splash(new THREE.Vector3(this.pos.x, WATER_Y, this.pos.z)); this.audio.splash(0); }
