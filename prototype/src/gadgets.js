@@ -1,7 +1,7 @@
 // Alle Gadgets / Items: Enterhaken, Klebegranate, Schildtrank, Sprungschuhe, Radar, Bogen, Frostkanone,
 // Wirbelsturm, Magnet-Handschuh, Heiltrank, Begleiter-Wolf, Mini-Drohne, Teleport-Perle, Hoverboard.
 import * as THREE from 'three';
-import { GITEMS, GBYID, gOwned } from './items.js';
+import { GITEMS, GBYID, GSHIFT, gOwned } from './items.js';
 import { WATER_Y } from './world.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -92,6 +92,7 @@ export class Gadgets {
     this.bubble.visible = false; s.add(this.bubble);
     // Hoverboard unter den Füssen
     this.board = makeBoard(); this.board.visible = false; game.player.model.add(this.board);
+    if (this.init2) this.init2();
   }
 
   get save() { return this.game.save; }
@@ -105,7 +106,7 @@ export class Gadgets {
 
   // Shift+Taste
   select(i) {
-    const G = this.game, g = GITEMS[i];
+    const G = this.game, g = GBYID[typeof i === 'number' ? GSHIFT[i] : i];
     if (!g) return;
     if (!this.owned(g.id)) { G.ui.toast(`${g.icon} ${g.name} im Shop kaufen (${g.cost.toLocaleString('de-CH')} ⭐)`, 1.5); return; }
     if ((G.save.chest || []).includes(g.id)) { G.ui.toast('🧰 Liegt in der Truhe', 1.5); return; }
@@ -131,6 +132,7 @@ export class Gadgets {
 
   clear() {
     this.active = false;
+    if (this.clear2) this.clear2();
     for (const o of this.objs) this.game.scene.remove(o.mesh);
     this.objs = [];
     this.endHook();
@@ -146,6 +148,7 @@ export class Gadgets {
   syncPassive() {
     const G = this.game, P = G.player;
     P.jumpMul = this.passiveOn('shoes') ? 1.7 : 1;
+    this.starMul = this.passiveOn('magnetstar') ? 1.25 : 1;
     const inLevel = this.active && !G.duel;
     if (this.passiveOn('wolf') && inLevel && !this.wolf) {
       const mesh = makeWolf(); mesh.position.copy(P.pos).add(V(2, 0, 2)); G.scene.add(mesh);
@@ -160,13 +163,14 @@ export class Gadgets {
   setHover(on) {
     this.hoverOn = on;
     const P = this.game.player;
-    P.hover = on; P.speedMul = on ? 1.9 : 1;
+    P.hover = on;
     this.board.visible = on;
   }
 
   // ------------------------------------------------------------ Schaden-Hooks
   // Schutzfeld fängt Schaden ab; gibt den Rest zurück
   absorb(dmg) {
+    if (this.shrinkT > 0 && dmg < 1e5 && Math.random() < 0.5) return 0; // zu klein zum Treffen
     if (this.shieldHp <= 0 || dmg >= 1e5) return dmg;
     const take = Math.min(this.shieldHp, dmg);
     this.shieldHp -= take;
@@ -191,6 +195,7 @@ export class Gadgets {
       G.audio.pop(0);
       return true;
     }
+    if (this.projHit2(p, e, c)) return true;
     if (p.weapon === 'drone') {
       this.damage(e, c, e.isBoss ? 60 : 4, V().copy(p.vel).setLength(4));
       return true;
@@ -224,6 +229,8 @@ export class Gadgets {
     if (m.r < 90 && P.center().distanceTo(at) > m.r) return;
     if (m.d) G.hurtPlayer(m.d, at);
     if (m.lift) { P.vel.y = 18; P.grounded = false; }
+    if (m.push) { P.vel.x += m.push[0]; P.vel.z += m.push[1]; P.vel.y = Math.max(P.vel.y, 5); }
+    if (m.flash) G.ui.hurtFlash();
     if (m.freeze) { P.netT = Math.max(P.netT || 0, m.freeze); G.ui.toast('❄️ Eingefroren!', 1.5); }
   }
 
@@ -236,6 +243,7 @@ export class Gadgets {
     const press = alive && inp.fire && !G.fireHeld && !P.balloon && !P.ride;
     const hold = alive && inp.fire && !P.balloon && !P.ride;
     if (!alive) this.onDeath();
+    this.update2(dt, inp, alive, press, hold);
 
     // Shift + Taste
     if (inp.gadgetKey >= 0) this.select(inp.gadgetKey);
@@ -246,6 +254,7 @@ export class Gadgets {
     if (press && w === 'tornado' && !(this.cd.tornado > 0)) { this.spawnTornado(); this.cd.tornado = 3; }
     if (press && w === 'shieldp') this.drink('shieldp');
     if (press && w === 'healp') this.drink('healp');
+    if (press && ['shrink', 'speedp', 'dstars', 'rainbow'].includes(w)) this.drink(w);
     if (press && w === 'hover') { this.setHover(!this.hoverOn); G.ui.toast(this.hoverOn ? '🛹 Aufs Hoverboard!' : '🛹 Abgestiegen', 1); G.audio.click(); }
     if (press && w === 'radar') {
       if (this.cd.radar > 0) G.ui.toast(`📡 Radar lädt noch ${Math.ceil(this.cd.radar)} s`, 1.2);
@@ -280,7 +289,7 @@ export class Gadgets {
 
   hudText() {
     const G = this.game, w = G.weapon, g = GBYID[w];
-    const parts = [];
+    const parts = this.hudParts2();
     if (this.shieldT > 0) parts.push(`🛡️ ${Math.ceil(this.shieldHp)} (${Math.ceil(this.shieldT)} s)`);
     if (this.radarT > 0) parts.push(`📡 ${Math.ceil(this.radarT)} s`);
     if (this.hoverOn && w !== 'hover') parts.push('🛹');
@@ -300,6 +309,7 @@ export class Gadgets {
     const G = this.game, P = G.player, k = 'g_' + id;
     if (!(G.save[k] > 0)) return;
     G.save[k]--; G.persist();
+    if (this.drink2(id)) { G.audio.pickup(); if (G.save[k] <= 0) G.weapon = 'sling'; return; }
     if (id === 'healp') {
       P.hearts = Math.min(P.maxHearts, P.hearts + 50);
       G.particles.confetti(P.center(), 30, 4, ['#ff4d6d', '#ffffff', '#ffb3c1']);

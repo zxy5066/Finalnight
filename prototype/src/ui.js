@@ -394,6 +394,32 @@ export class UI {
     this.nav = new NavList([...el.querySelectorAll('.btn')], () => this.game.toMenu());
   }
 
+  backpack() {
+    const g = this.game, G = g.gadgets, s = g.save;
+    const inChest = s.chest || [];
+    const list = GITEMS.filter((it) => G.owned(it.id) && !inChest.includes(it.id));
+    const items = [['close', '✖ Schliessen']];
+    for (const it of list) {
+      let st = '';
+      if (it.type === 'use') st = `×${s['g_' + it.id] || 0}`;
+      else if (it.type === 'passive') st = G.passiveOn(it.id) ? '✅ an' : '⬜ aus';
+      else if (g.weapon === it.id) st = '✋ in der Hand';
+      items.push([it.id, `${it.icon} ${it.name} <span style="opacity:.7">${st}</span>`]);
+    }
+    const missing = GITEMS.length - GITEMS.filter((it) => G.owned(it.id)).length;
+    const body = `<h1>🎒 Rucksack</h1><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:6px">${items.map(([, t]) => `<div class="btn" style="margin:0;font-size:17px">${t}</div>`).join('')}</div>`
+      + `<div style="opacity:.65;margin-top:8px;font-size:14px">${list.length ? 'Antippen = in die Hand nehmen · passive Items an/aus' : 'Noch keine Items – kauf welche im Shop!'}${missing ? ` · ${missing} weitere Items im Shop` : ''}</div>`;
+    const el = this.screen('backpack', { cls: 'menu', body: `<div style="max-height:88vh;overflow-y:auto;width:min(980px,94vw)">${body}</div>` });
+    this.show('backpack');
+    this.nav = new NavList([...el.querySelectorAll('.btn')], (i) => {
+      const id = items[i][0];
+      if (id === 'close') { g.resume(); return; }
+      const it = GITEMS.find((x) => x.id === id);
+      G.select(id);
+      if (it.type === 'passive') this.backpack(); else g.resume();
+    });
+  }
+
   chest() {
     const g = this.game;
     const N = { ...Object.fromEntries(GITEMS.map((g) => [g.id, `${g.icon} ${g.name}`])), rar: '🎖️ Echte AR', sniper: '🎯 Sniper', ar: '⚡ AR', blitz: '🌩️ Blitzkanone', pistols: '💠 Energie-Pistolen', scythe: '🌙 Boost-Sense', ear: '✴️ Energie-AR', giga: '🔱 Giga-Pistole', fart: '💨 Furzkanone', hsniper: '🔭 Hyper-Sniper', rpg: '🧨 Hyper-RPG', grpg: '🛰️ Lenk-RPG', minigun: '🌀 Minigun', hmini: '💫 Hyper-Minigun', bsniper: '💥 Raketen-Sniper', revolver: '🔫 Revolver', netgun: '🕸️ Netzkanone', nunchaku: '🥢 Nunchaku', spistol: '🌟 Sterne-Pistole', potion: '🧪 Unsichtbarkeitstrank' };
@@ -423,6 +449,7 @@ export class UI {
   pause() {
     const g = this.game;
     const items = [['resume', 'Weiter'], ['restart', 'Level neu starten'], ['controls', 'Steuerung'], ['menu', 'Hauptmenü']];
+    if (!g.duel || true) items.splice(1, 0, ['backpack', '🎒 Rucksack – Items wählen (T)']);
     items.splice(1, 0, ['view', `👁️ Ansicht: ${g.save.fp ? '1. Person' : '3. Person'} (Taste ^)`]);
     if (!g.duel && g.mpInvite) items.splice(1, 0, ['mpjoin', '👥 Zum Bruder ins Spiel']);
     if (!g.duel) items.splice(1, 0, ['lan', g.net.code ? (g.net.constructor.room ? '📡 Spiel ist offen ✅' : `📡 LAN ist offen · Zahl ${g.net.code}`) : '📡 Für LAN öffnen (Bruder kommt dazu)']);

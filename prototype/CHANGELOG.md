@@ -1,5 +1,12 @@
 # Finalnight – Versionen
 
+## v0.12.0
+- 🎒 Rucksack (Taste T oder Pause-Menü): alle Items auf einen Blick, antippen = in die Hand, passive an/aus.
+- 24 weitere Items: 🔥 Flammenwerfer, ⚡ Tesla-Spule, 🪃 Bumerang, 🍌 Bananenschale, 🪤 Bärenfalle, 🏰 Sofort-Festung,
+  🎈 Ballon-Pack, 🚀 Jetpack, 🍄 Riesen-Pilz, 🐜 Schrumpftrank, ⏱️ Zeitlupe, 🌈 Regenbogen-Bombe, 🧊 Eis-Granate,
+  🐝 Bienenschwarm, 🎯 Zielsuch-Raketen, 🛸 UFO-Strahl, 🌊 Wasserwerfer, 💡 Blendgranate, 🧨 Dynamit, 💨 Speed-Trank,
+  💫 Doppel-Sterne-Trank, 🍀 Glücksklee, 🪂 Gleitschirm, 🌟 Sternen-Magnet. Insgesamt 39 Items.
+
 ## v0.11.0
 - 15 neue Items im Shop (Tasten Shift + 1 … 9, 0, ß, ´, Ü, +, #; auch per Tab/Waffenwechsel):
   🪝 Enterhaken (2000), 💣 Klebegranate (3000), 🛡️ Schildtrank (10, 50 Herzen Schutz für 30 s), 👟 Sprungschuhe (1500, passiv),

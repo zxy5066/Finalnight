@@ -12,6 +12,7 @@ import { Blower } from './blower.js';
 import { Net } from './net.js';
 import { Builder } from './build.js';
 import { Gadgets } from './gadgets.js';
+import './gadgets2.js';
 import { GBYID } from './items.js';
 import { Balloon } from './balloon.js';
 import { FollowCamera } from './camera.js';
@@ -187,6 +188,7 @@ class Game {
     else if (a === 'menu') this.toMenu();
     else if (a === 'lan') this.openLan();
     else if (a === 'mpjoin') this.mpJoin();
+    else if (a === 'backpack') this.openBackpack();
     else if (a === 'view') { this.save.fp = !this.save.fp; this.persist(); this.resume(); this.ui.toast(`👁️ ${this.save.fp ? '1. Person' : '3. Person'}`, 1.2); }
   }
 
@@ -622,7 +624,7 @@ class Game {
     // PvP-Schaden (150 Herzen): Sniper nach Trefferzone, Serienfeuer 5 pro Schuss
     const SNIPERS = ['sniper', 'hsniper', 'ear'];
     const RAPID = ['ar', 'rar', 'minigun', 'hmini', 'pistols', 'bsniper'];
-    const DMG = { stone: 15, revolver: 50, spistol: 50, blitz: 15, fart: 15, cannon: 25, nunref: 25, frost: 5, drone: 5 };
+    const DMG = { stone: 15, revolver: 50, spistol: 50, blitz: 15, fart: 15, cannon: 25, nunref: 25, frost: 5, drone: 5, flame: 2, water: 1 };
     p.pvpSniper = SNIPERS.includes(s.w);
     p.damage = RAPID.includes(s.w) ? 5 : (DMG[s.w] || 15);
     if (!s.gr && !s.r) {
@@ -666,7 +668,7 @@ class Game {
   onEnemyDefeated(e) {
     this.popped++;
     const L = this.level.L;
-    const stars = e.lastWeapon === 'spistol' ? SPISTOL_STARS : e.isBoss ? 500 : e.cfg.stars + Math.floor(L / 10);
+    const stars = Math.round((e.lastWeapon === 'spistol' ? SPISTOL_STARS : e.isBoss ? 500 : e.cfg.stars + Math.floor(L / 10)) * (this.gadgets.starMul2 || 1));
     this.levelStars += stars;
     this.save.stars += stars;
     this.save.totalStars += stars;
@@ -935,6 +937,7 @@ class Game {
     this.dashCd = (this.dashCd || 0) - dt;
     if (alive && this.weapon === 'scythe' && inp.aim && !this.aimHeld && this.dashCd <= 0 && !P.balloon && !P.swimming) this.scytheDash();
     if (P.dashT > 0) this.dashHits();
+    if (inp.backpack && alive) this.openBackpack();
     this.gadgets.update(dt, inp, alive);
     this.builder.update(alive && !P.balloon && !P.ride && this.weapon === 'build', inp, inp.fire && !this.fireHeld, inp.aim && !this.aimHeld);
     this.aimHeld = inp.aim;
@@ -1164,6 +1167,7 @@ class Game {
           this.hurtPlayer(zone === 'head' ? 1e6 : zone === 'belly' ? 75 : 50, p.pos);
           this.ui.toast(zone === 'head' ? '💀 KOPFSCHUSS!' : zone === 'belly' ? 'Bauchschuss (−75)' : 'Beinschuss (−50)', 1.5);
         } else this.hurtPlayer(p.damage, p.pos);
+        if (p.weapon === 'water' && p.owner === 'remote') { P.vel.x += p.vel.x * 0.15; P.vel.z += p.vel.z * 0.15; P.vel.y = Math.max(P.vel.y, 5); }
         if (p.weapon === 'frost' && p.owner === 'remote') { P.netT = Math.max(P.netT || 0, 2); this.ui.toast('❄️ Eingefroren!', 1.5); }
         return true;
       }
@@ -1217,6 +1221,16 @@ class Game {
   }
 
   // Wo ist der Boss? Bildschirmposition (am Rand festgeklemmt, wenn ausserhalb) + Distanz
+  // Rucksack: alle Items auswählen (Taste T / Pause-Menü)
+  openBackpack() {
+    this.state = 'paused';
+    this.audio.stretch(0);
+    this.audio.blowerSound(false);
+    this.input.releasePointerLock();
+    this.ui.backpack();
+    this.menuBack = () => this.resume();
+  }
+
   // Truhe: Waffen hineinlegen / herausnehmen (bleibt gespeichert, in jeder Truhe gleich)
   openChest() {
     this.state = 'paused';
