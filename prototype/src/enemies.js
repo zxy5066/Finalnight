@@ -236,7 +236,9 @@ export class Enemy {
 
   update(dt) {
     const g = this.game;
-    const player = g.player;
+    // Unsichtbarkeitstrank: Gegner sehen den Helden nicht
+    const player = g.invisT > 0 ? { pos: g.player.pos, alive: false } : g.player;
+    if (g.invisT > 0 && this.state === 'fight') this.state = 'idle';
     this.t += dt;
     if (this.state === 'gone') return;
 

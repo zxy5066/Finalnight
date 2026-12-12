@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { makeHero, makeSlingshot, setSlingshotTension, makeSword, makeEnergyRifle, makeEnergyPistol, makeScythe, makeHyperRifle, makeFartCannon, makeGigaPistol, makeHyperSniper, makeHyperRPG, makeMinigun, makeShield, makeRevolver, makeNetGun, makeNunchaku, makeStarPistol } from './models.js';
+import { makeHero, makeSlingshot, setSlingshotTension, makeSword, makeEnergyRifle, makeEnergyPistol, makeScythe, makeHyperRifle, makeFartCannon, makeGigaPistol, makeHyperSniper, makeHyperRPG, makeMinigun, makeShield, makeRevolver, makeNetGun, makeNunchaku, makeStarPistol, makePotion } from './models.js';
 import { WATER_Y, currentAt } from './world.js';
 
 const GRAVITY = 30;
@@ -63,6 +63,9 @@ export class Player {
     this.spistol = makeStarPistol();
     this.spistol.position.set(0, -0.7, 0.02); this.spistol.rotation.x = Math.PI / 2;
     this.model.userData.armR.add(this.spistol);
+    this.potion = makePotion();
+    this.potion.position.set(0, -0.78, 0.1);
+    this.model.userData.armR.add(this.potion);
     this.netT = 0;
     // Schild am linken Arm (nur sichtbar, wenn hochgehalten)
     this.shieldMesh = makeShield();
@@ -309,6 +312,7 @@ export class Player {
     this.revolver.visible = this.weapon === 'revolver';
     this.netgun.visible = this.weapon === 'netgun';
     this.spistol.visible = this.weapon === 'spistol';
+    this.potion.visible = this.weapon === 'potion';
     this.nunchaku.visible = this.weapon === 'nunchaku';
     this.nunchaku.userData.spin.rotation.y += (this.nunSpin ? 28 : 3) * dt;
     this.minigun.userData.spin.rotation.z += this.miniSpin * dt;

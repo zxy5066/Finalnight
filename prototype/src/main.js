@@ -25,6 +25,7 @@ const BSNIPER_CD = 0.2;
 const REV_CD = 0.28, REV_SPEED = 170, REV_MAG = 6, REV_RELOAD = 1.0, REV_BOSS_SHOTS = 10, NET_SPEED = 60, NET_CD = 0.9, NET_RADIUS = 4;
 const GRPG_SPEED = 32, GRPG_TURN = 5;
 const NUN_CD = 0.3, NUN_REACH = 2.4, NUN_REFLECT_SPEED = 90, SPISTOL_CD = 0.35, SPISTOL_SPEED = 150, SPISTOL_STARS = 10000;
+const INVIS_T = 480; // Unsichtbarkeitstrank: 8 Minuten
 const MINI_CD = 1 / 30, MINI_SPEED = 180, MINI_HITS = 3, MINI_BOSS_HITS = 40;
 const SWORD_CD = 0.4, SWORD_RANGE = 2.6;
 // Steinschleuder: Schüsse bis zum Platzen. Level-1-Stein / Level-2-Stein
@@ -565,7 +566,7 @@ class Game {
     D.sendT -= dt;
     if (D.sendT <= 0) {
       D.sendT = 0.05;
-      this.net.send({ t: 's', p: [+P.pos.x.toFixed(2), +P.pos.y.toFixed(2), +P.pos.z.toFixed(2)], y: +P.yaw.toFixed(3), cy: +this.cam.yaw.toFixed(3), w: P.balloon ? 'cannon' : this.weapon, a: P.alive, h: P.hearts, pr: !!P.prone, cr: !!P.crouch, sh: !!P.shield, ai: !!(this.input.state && this.input.state.aim), f: P.fireT > 0, v: [+P.vel.x.toFixed(1), +P.vel.z.toFixed(1)] });
+      this.net.send({ t: 's', p: [+P.pos.x.toFixed(2), +P.pos.y.toFixed(2), +P.pos.z.toFixed(2)], y: +P.yaw.toFixed(3), cy: +this.cam.yaw.toFixed(3), w: P.balloon ? 'cannon' : this.weapon, a: P.alive, h: P.hearts, pr: !!P.prone, cr: !!P.crouch, sh: !!P.shield, ai: !!(this.input.state && this.input.state.aim), f: P.fireT > 0, v: [+P.vel.x.toFixed(1), +P.vel.z.toFixed(1)], iv: this.invisT > 0 ? 1 : 0 });
     }
     // neue eigene Geschosse schicken
     const np = this.projectiles.newPlayer;
@@ -585,6 +586,7 @@ class Game {
     R.prone = T.pr; R.crouch = T.cr; R.shield = T.sh; R.hearts = T.a ? Math.max(1, T.h) : 0;
     R.fireT = T.f ? 0.3 : 0; R.grounded = true;
     R.model.visible = this.time - D.lastMsg < 3;
+    R.model.userData.inner.visible = !T.iv; // Bruder unsichtbar (Trank)
     R.animT = (R.animT || 0) + dt * Math.min(12, Math.hypot(T.v[0], T.v[1]) * 1.4);
     R.animatePose(dt, Math.hypot(T.v[0], T.v[1]), T.ai || T.sh, 0, T.cy);
     if (!T.a) { R.model.rotation.x = Math.PI / 2; R.model.position.y += 0.3; }
@@ -734,7 +736,7 @@ class Game {
     // Waffe
     // Revolver in der Hand: Taste 1 lädt nach statt Waffenwechsel
     if (this.weapon === 'revolver' && inp.weapon1) { inp.weapon1 = false; inp.reload = true; }
-    if (inp.weaponSwitch || inp.weapon1 || inp.weapon2 || inp.weapon3 || inp.weapon4 || inp.weapon5 || inp.weapon6 || inp.weapon7 || inp.weapon8 || inp.weapon9 || inp.weapon0 || inp.weaponHS || inp.weaponRPG || inp.weaponMini || inp.weaponHMini || inp.weaponBS || inp.weaponRev || inp.weaponNet || inp.weaponNun || inp.weaponStar || inp.weaponBuild || inp.weaponGRPG) {
+    if (inp.weaponSwitch || inp.weapon1 || inp.weapon2 || inp.weapon3 || inp.weapon4 || inp.weapon5 || inp.weapon6 || inp.weapon7 || inp.weapon8 || inp.weapon9 || inp.weapon0 || inp.weaponHS || inp.weaponRPG || inp.weaponMini || inp.weaponHMini || inp.weaponBS || inp.weaponRev || inp.weaponNet || inp.weaponNun || inp.weaponStar || inp.weaponBuild || inp.weaponGRPG || inp.weaponPotion) {
       const owned = ['sling', 'build'];
       if (this.save.sniper) owned.push('sniper');
       if (this.save.ar) owned.push('ar');
@@ -754,6 +756,7 @@ class Game {
       if (this.save.netgun) owned.push('netgun');
       if (this.save.nunchaku) owned.push('nunchaku');
       if (this.save.spistol) owned.push('spistol');
+      if (this.save.potions > 0) owned.push('potion');
       let w = this.weapon;
       if (inp.weapon1) w = 'sling';
       else if (inp.weapon2) w = 'sling';
@@ -776,11 +779,12 @@ class Game {
       else if (inp.weaponStar) w = 'spistol';
       else if (inp.weaponBuild) w = 'build';
       else if (inp.weaponGRPG) w = 'grpg';
+      else if (inp.weaponPotion) w = 'potion';
       else w = owned[(owned.indexOf(this.weapon) + 1) % owned.length];
-      if (!owned.includes(w)) this.ui.toast({ ar: 'AR im Shop kaufen (1000 ⭐)', sniper: 'Sniper im Shop kaufen (1000 ⭐)', blitz: 'Blitzkanone im Shop kaufen (4000 ⭐)', pistols: 'Energie-Pistolen im Shop kaufen (7000 ⭐)', scythe: 'Boost-Sense im Shop kaufen (3000 ⭐)', ear: 'Energie-AR im Shop kaufen (100000 ⭐)', giga: 'Giga-Pistole im Shop kaufen (40000 ⭐)', fart: 'Furzkanone im Shop kaufen (500 ⭐)', hsniper: 'Hyper-Sniper im Shop kaufen (100000 ⭐)', rpg: 'Hyper-RPG im Shop kaufen (100000 ⭐)', minigun: 'Minigun im Shop kaufen (3000 ⭐)', hmini: 'Hyper-Minigun im Shop kaufen (100000 ⭐)', bsniper: 'Raketen-Sniper im Shop kaufen (20000 ⭐)', revolver: 'Revolver im Shop kaufen (2 ⭐)', netgun: 'Netzkanone im Shop kaufen (2500 ⭐)', grpg: 'Lenk-RPG im Shop kaufen (25000 ⭐)', nunchaku: 'Nunchaku im Shop kaufen (1500 ⭐)', spistol: 'Sterne-Pistole im Shop kaufen (1 ⭐)' }[w], 1.5);
+      if (!owned.includes(w)) this.ui.toast({ ar: 'AR im Shop kaufen (1000 ⭐)', sniper: 'Sniper im Shop kaufen (1000 ⭐)', blitz: 'Blitzkanone im Shop kaufen (4000 ⭐)', pistols: 'Energie-Pistolen im Shop kaufen (7000 ⭐)', scythe: 'Boost-Sense im Shop kaufen (3000 ⭐)', ear: 'Energie-AR im Shop kaufen (100000 ⭐)', giga: 'Giga-Pistole im Shop kaufen (40000 ⭐)', fart: 'Furzkanone im Shop kaufen (500 ⭐)', hsniper: 'Hyper-Sniper im Shop kaufen (100000 ⭐)', rpg: 'Hyper-RPG im Shop kaufen (100000 ⭐)', minigun: 'Minigun im Shop kaufen (3000 ⭐)', hmini: 'Hyper-Minigun im Shop kaufen (100000 ⭐)', bsniper: 'Raketen-Sniper im Shop kaufen (20000 ⭐)', revolver: 'Revolver im Shop kaufen (2 ⭐)', netgun: 'Netzkanone im Shop kaufen (2500 ⭐)', grpg: 'Lenk-RPG im Shop kaufen (25000 ⭐)', nunchaku: 'Nunchaku im Shop kaufen (1500 ⭐)', spistol: 'Sterne-Pistole im Shop kaufen (1 ⭐)', potion: 'Unsichtbarkeitstrank im Shop kaufen (5 ⭐)' }[w], 1.5);
       else if (w !== this.weapon) {
         this.weapon = w; this.tension = 0;
-        this.ui.toast({ sniper: '🎯 Sniper-Schleuder', ar: '⚡ AR – Schnellfeuer', sword: '🗡️ Schwert', sling: '🪃 Steinschleuder', blitz: '🌩️ Blitzkanone', pistols: '💠 Energie-Pistolen', scythe: '🌙 Boost-Sense', ear: '✴️ Energie-AR (Hypersniper)', giga: '🔱 Giga-Pistole', fart: '💨 Furzkanone', hsniper: '🔭 Hyper-Sniper', rpg: '🧨 Hyper-RPG', minigun: '🌀 Minigun', hmini: '💫 Hyper-Minigun', bsniper: '💥 Raketen-Sniper', revolver: '🔫 Revolver', netgun: '🕸️ Netzkanone', grpg: '🛰️ Lenk-RPG – die Rakete fliegt dorthin, wo du hinschaust', build: '🪵 Bauen – Klick = setzen, Rechtsklick = Teil wechseln, hochschauen = Etage höher', nunchaku: '🥢 Nunchaku – gedrückt halten wehrt Schüsse ab', spistol: '🌟 Sterne-Pistole – 10 000 ⭐ pro Kill' }[w], 1);
+        this.ui.toast({ sniper: '🎯 Sniper-Schleuder', ar: '⚡ AR – Schnellfeuer', sword: '🗡️ Schwert', sling: '🪃 Steinschleuder', blitz: '🌩️ Blitzkanone', pistols: '💠 Energie-Pistolen', scythe: '🌙 Boost-Sense', ear: '✴️ Energie-AR (Hypersniper)', giga: '🔱 Giga-Pistole', fart: '💨 Furzkanone', hsniper: '🔭 Hyper-Sniper', rpg: '🧨 Hyper-RPG', minigun: '🌀 Minigun', hmini: '💫 Hyper-Minigun', bsniper: '💥 Raketen-Sniper', revolver: '🔫 Revolver', netgun: '🕸️ Netzkanone', grpg: '🛰️ Lenk-RPG – die Rakete fliegt dorthin, wo du hinschaust', build: '🪵 Bauen – Klick = setzen, Rechtsklick = Teil wechseln, hochschauen = Etage höher', nunchaku: '🥢 Nunchaku – gedrückt halten wehrt Schüsse ab', spistol: '🌟 Sterne-Pistole – 10 000 ⭐ pro Kill', potion: '🧪 Unsichtbarkeitstrank – Linksklick = trinken (8 Min.)' }[w], 1);
         this.audio.click();
       }
     }
@@ -872,6 +876,12 @@ class Game {
     // Sterne-Pistole
     this.spCd = (this.spCd || 0) - dt;
     if (alive && !P.balloon && this.weapon === 'spistol' && inp.fire && !this.fireHeld && this.spCd <= 0) this.shootStarPistol();
+    // Unsichtbarkeitstrank
+    if (alive && this.weapon === 'potion' && inp.fire && !this.fireHeld && this.save.potions > 0) this.drinkPotion();
+    if (this.invisT > 0) {
+      this.invisT -= dt;
+      if (this.invisT <= 0) { this.invisT = 0; this.setGhost(false); this.ui.toast('👁️ Du bist wieder sichtbar', 2); }
+    }
     this.swordCd = (this.swordCd || 0) - dt;
     if (alive && this.weapon === 'sword' && inp.fire && !this.fireHeld && this.swordCd <= 0 && !P.balloon) this.swingSword();
     if (alive && this.weapon === 'scythe' && inp.fire && !this.fireHeld && this.swordCd <= 0 && !P.balloon) this.swingSword(SCYTHE_RANGE);
@@ -954,7 +964,7 @@ class Game {
     this.cam.update(dt, P.pos, inp, mode, 1);
 
     // Zielvorschau
-    const showPreview = alive && !scope && !['sword', 'scythe', 'ear', 'giga', 'fart', 'hsniper', 'rpg', 'minigun', 'hmini', 'bsniper', 'revolver', 'netgun', 'nunchaku', 'spistol', 'build', 'grpg'].includes(this.weapon) && (aiming || this.tension > 0);
+    const showPreview = alive && !scope && !['sword', 'scythe', 'ear', 'giga', 'fart', 'hsniper', 'rpg', 'minigun', 'hmini', 'bsniper', 'revolver', 'netgun', 'nunchaku', 'spistol', 'build', 'grpg', 'potion'].includes(this.weapon) && (aiming || this.tension > 0);
     this.preview.setVisible(showPreview);
     if (showPreview) {
       const { origin, vel, curve, grav } = this.launchParams(this.weapon === 'sling' ? this.tension : 1);
@@ -1138,17 +1148,39 @@ class Game {
       stars: this.save.stars, enemiesLeft: this.enemies.filter((e) => e.alive && !e.isBoss).length, time: this.levelTime,
       boss: bossAlive ? { name: this.level.bossName, hearts: this.boss.hearts, max: this.boss.maxHearts } : null,
       tension: this.weapon === 'sling' ? Math.max(0, 1 - (this.slingCd || 0) / SLING_CD) : this.weapon === 'sniper' ? Math.max(0, 1 - this.sniperCd / SNIPER_CD) : 0, curve: this.curve,
-      ammo: P.balloon || ['sling', 'sword', 'blitz', 'pistols', 'scythe', 'ear', 'giga', 'fart', 'hsniper', 'rpg', 'minigun', 'hmini', 'bsniper', 'revolver', 'netgun', 'nunchaku', 'spistol', 'build', 'grpg'].includes(this.weapon) ? null : this.save.ammo, stone: this.stone, stoneCount: this.stone === 'kiesel' ? null : this.save.stones[this.stone], stones: this.save.stones, wheel: this.wheelOpen ? this.wheelSel : null, weapon: P.balloon ? 'cannon' : this.weapon, dmg: this.save.stonePower > 0 ? 2 : 1,
-      rev: this.weapon === 'revolver' ? { mag: this.revMag || 0, ammo: this.save.revAmmo, re: this.revReloadT > 0 } : null, bossMark: this.bossMarker(), scope, battery: P.balloon ? P.balloon.battery : null, prompt, device: this.input.lastDevice,
+      ammo: P.balloon || ['sling', 'sword', 'blitz', 'pistols', 'scythe', 'ear', 'giga', 'fart', 'hsniper', 'rpg', 'minigun', 'hmini', 'bsniper', 'revolver', 'netgun', 'nunchaku', 'spistol', 'build', 'grpg', 'potion'].includes(this.weapon) ? null : this.save.ammo, stone: this.stone, stoneCount: this.stone === 'kiesel' ? null : this.save.stones[this.stone], stones: this.save.stones, wheel: this.wheelOpen ? this.wheelSel : null, weapon: P.balloon ? 'cannon' : this.weapon, dmg: this.save.stonePower > 0 ? 2 : 1,
+      rev: this.weapon === 'revolver' ? { mag: this.revMag || 0, ammo: this.save.revAmmo, re: this.revReloadT > 0 } : null, bossMark: this.bossMarker(), invis: this.invisT > 0 ? Math.ceil(this.invisT) : 0, potions: this.save.potions || 0, scope, battery: P.balloon ? P.balloon.battery : null, prompt, device: this.input.lastDevice,
     });
   }
 
   // Wo ist der Boss? Bildschirmposition (am Rand festgeklemmt, wenn ausserhalb) + Distanz
+  drinkPotion() {
+    this.save.potions--; storeSave(this.save);
+    this.invisT = INVIS_T;
+    this.setGhost(true);
+    this.audio.click();
+    this.particles.confetti(this.player.center(), 40, 4, ['#b98cff', '#e3d4ff', '#ffffff']);
+    this.ui.toast('🧪 Unsichtbar für 8 Minuten!', 2.5);
+    if (this.save.potions <= 0) this.weapon = 'sling';
+  }
+
+  setGhost(on) {
+    // Eigene Figur halb durchsichtig, damit man sich selbst noch sieht
+    this.player.model.traverse((o) => {
+      if (!o.material || o.userData.noGhost) return;
+      const m = o.material;
+      if (m.userData.ghost0 === undefined) m.userData.ghost0 = [m.transparent, m.opacity];
+      if (on) { m.transparent = true; m.opacity = Math.min(m.userData.ghost0[1], 0.22); }
+      else { m.transparent = m.userData.ghost0[0]; m.opacity = m.userData.ghost0[1]; }
+      m.needsUpdate = true;
+    });
+  }
+
   bossMarker() {
     let v, label;
     if (this.duel) {
       const R = this.remote;
-      if (!R || !R.alive || !R.model.visible) return null;
+      if (!R || !R.alive || !R.model.visible || (this.duel.target && this.duel.target.iv)) return null;
       v = R.pos.clone(); v.y += 2.4; label = '🔴 Bruder';
     } else {
       const e = this.boss;

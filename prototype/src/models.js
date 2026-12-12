@@ -1016,3 +1016,16 @@ export function makeGuitar() {
   g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
   return g;
 }
+
+// Unsichtbarkeitstrank: Glasflasche mit violett leuchtender Flüssigkeit
+export function makePotion() {
+  const g = new THREE.Group();
+  const glassM = new THREE.MeshStandardMaterial({ color: '#d8ecff', roughness: 0.05, transparent: true, opacity: 0.45 });
+  const liq = new THREE.MeshStandardMaterial({ color: '#b07cff', emissive: '#7b3dff', emissiveIntensity: 0.9, roughness: 0.2 });
+  const body = new THREE.Mesh(new THREE.SphereGeometry(0.11, 14, 10), glassM);
+  const fill = new THREE.Mesh(new THREE.SphereGeometry(0.095, 14, 10), liq); fill.userData.noGhost = true;
+  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.04, 0.1, 10), glassM); neck.position.y = 0.13;
+  const cork = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.035, 0.05, 10), new THREE.MeshStandardMaterial({ color: '#a0703c', roughness: 0.9 })); cork.position.y = 0.2;
+  g.add(body, fill, neck, cork);
+  return g;
+}

@@ -69,7 +69,7 @@ export function levelDef(L) {
 const KEY = 'finalnight-save-v1';
 
 export function loadSave() {
-  const def = { unlocked: 1, stars: 0, sniper: false, ar: false, blitz: false, pistols: false, scythe: false, ear: false, allies: 0, giga: false, fart: false, hsniper: false, rpg: false, minigun: false, hmini: false, bsniper: false, revolver: false, revAmmo: 0, netgun: false, mp: false, fp: false, grpg: false, nunchaku: false, spistol: false, ammo: 0, stones: { eis: 0, klebe: 0, magnet: 0 }, extraHearts: 0, stonePower: 0, sniperPower: 0, best: {}, music: true, world: 'fantasy', totalStars: 0 };
+  const def = { unlocked: 1, stars: 0, sniper: false, ar: false, blitz: false, pistols: false, scythe: false, ear: false, allies: 0, giga: false, fart: false, hsniper: false, rpg: false, minigun: false, hmini: false, bsniper: false, revolver: false, revAmmo: 0, netgun: false, mp: false, fp: false, grpg: false, nunchaku: false, spistol: false, potions: 0, ammo: 0, stones: { eis: 0, klebe: 0, magnet: 0 }, extraHearts: 0, stonePower: 0, sniperPower: 0, best: {}, music: true, world: 'fantasy', totalStars: 0 };
   try {
     const s = JSON.parse(localStorage.getItem(KEY) || '{}');
     return { ...def, ...s, stones: { ...def.stones, ...(s.stones || {}) } };
@@ -185,6 +185,11 @@ export const SHOP = [
     id: 'spistol', name: 'Sterne-Pistole', icon: '🌟',
     desc: 'Goldene Pistole: jeder Kill bringt 10 000 Final Stars (auch Bosse). Taste , (Komma).',
     cost: () => 1, owned: (s) => s.spistol, can: (s) => !s.spistol, buy: (s) => { s.spistol = true; },
+  },
+  {
+    id: 'potion', name: 'Unsichtbarkeitstrank', icon: '🧪',
+    desc: 'Linksklick = trinken: 8 Minuten unsichtbar. Gegner sehen dich nicht, dein Bruder im Duell auch nicht. Taste Ü.',
+    cost: () => 5, level: (s) => `Vorrat ${s.potions || 0}`, can: () => true, buy: (s) => { s.potions = (s.potions || 0) + 1; },
   },
   {
     id: 'nunchaku', name: 'Nunchaku', icon: '🥢',

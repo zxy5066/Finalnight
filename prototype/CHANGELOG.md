@@ -1,5 +1,8 @@
 # Finalnight – Versionen
 
+## v0.8.0
+- Unsichtbarkeitstrank 🧪 im Shop (5 ⭐, beliebig oft kaufbar). Taste Ü wählen, Linksklick = trinken: 8 Minuten unsichtbar. Gegner greifen nicht an, im Duell sieht dich der Bruder nicht (auch kein Markierungspfeil). Eigene Figur halb durchsichtig, Restzeit in der Anzeige.
+
 ## v0.7.2
 - Skin näher am Vorbild: blockiger Körper, große Fäuste, Neon-Kanten an allen Panzerteilen, größere Kristallhörner mit Facetten und hellem Kern, breiteres Visier.
 
