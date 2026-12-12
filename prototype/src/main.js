@@ -474,6 +474,7 @@ class Game {
         if (hx === '1f5fbf') { o.material = o.material.clone(); o.material.color.set('#c0392b'); }
         else if (hx === 'f0cf6a') { o.material = o.material.clone(); o.material.color.set('#4a2e1a'); }
         else if (hx === '4ff0ff') { o.material = o.material.clone(); o.material.color.set('#ff7a3d'); }
+        else if (hx === '7fe6ff') { o.material = o.material.clone(); o.material.color.set('#ffb07a'); o.material.emissive.set('#ff5a1f'); }
       });
     }
     this.remote.world = this.world;

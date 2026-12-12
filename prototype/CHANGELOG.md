@@ -1,5 +1,8 @@
 # Finalnight – Versionen
 
+## v0.7.1
+- Neuer Spieler-Skin: schwarzer Anzug mit hellblauen Neonlinien, leuchtendes Code-Visier, Kristallhörner, schwarze Stachelhaare, Kopfhörer mit Leuchtringen. Bruder: orange Linien und Hörner.
+
 ## v0.7.0 – Sci-Fi-Rüstung, Lenk-RPG, 1. Person, PvP-Schaden
 
 - **Neues Aussehen:** Mensch in Sci-Fi-Rüstung – weisse Panzerplatten, leuchtender Brustkern, Energiepack, Helm mit dunkelblauem, undurchsichtigem Visier voller kleiner 1 und 0. Bruder im Duell: rote Akzente, orange Leuchtlinien.

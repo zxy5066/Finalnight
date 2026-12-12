@@ -23,98 +23,156 @@ function std(color, rough = 0.75, extra = {}) {
 
 function pivot(x, y, z) { const g = new THREE.Group(); g.position.set(x, y, z); return g; }
 
-// Eigener Abenteurer-Held: Tunika in Bern-Rot, gelber Umhang, Lederstiefel, Gürteltasche.
-// Lokal schaut die Figur in +z. Höhe ca. 2 m.
+// Eigener Held im Neon-Cyber-Anzug. Lokal schaut die Figur in +z. Höhe ca. 2 m (mit Hörnern 2,45 m).
 export function makeHero() {
-  // Mensch in einer Sci-Fi-Rüstung: Panzerplatten, leuchtende Linien, Helm mit Glasvisier (Gesicht sichtbar)
+  // Neon-Cyber-Anzug: schwarze Rüstung mit hellblauen Leuchtlinien, leuchtendes Code-Visier,
+  // Kristallhörner, schwarze Stachelhaare, Kopfhörer mit Leuchtringen.
   const root = new THREE.Group();
   const inner = new THREE.Group();
   root.add(inner);
-  const skin = std('#f1c27d', 0.6), hair = std('#f0cf6a', 0.75);
-  const suit = std('#2b2f36', 0.8);                                  // Unteranzug
-  const plate = std('#d9dde3', 0.35, { metalness: 0.6 });           // Panzerplatten
-  const tunic = std('#1f5fbf', 0.45, { metalness: 0.3 });           // Farbakzent (Bruder: rot)
-  const dark = std('#3a3f47', 0.5, { metalness: 0.5 });
-  const glow = new THREE.MeshBasicMaterial({ color: '#4ff0ff' });   // Leuchtlinien
-  // Visier: dunkelblau, undurchsichtig, mit kleinen leuchtenden 1 und 0
-  const vc = document.createElement('canvas'); vc.width = 256; vc.height = 128;
+  const skin = std('#161a28', 0.55);                                  // Kopf (dunkel)
+  const hair = std('#0c0d12', 0.7);                                   // Stachelhaare
+  const suit = std('#0b0e18', 0.6);                                   // Unteranzug
+  const plate = std('#141a2c', 0.35, { metalness: 0.55 });            // Panzerplatten
+  const tunic = std('#1f5fbf', 0.4, { metalness: 0.3 });              // kleine Akzente (Bruder: rot)
+  const dark = std('#07080d', 0.45, { metalness: 0.4 });
+  const glow = new THREE.MeshBasicMaterial({ color: '#4ff0ff' });     // Neonlinien
+  const horn = new THREE.MeshStandardMaterial({ color: '#7fe6ff', emissive: '#2fb8ff', emissiveIntensity: 0.9,
+    roughness: 0.15, metalness: 0.1, transparent: true, opacity: 0.88, flatShading: true });
+  // Visier: hellblau leuchtendes Band mit kleinen 1 und 0 (undurchsichtig)
+  const vc = document.createElement('canvas'); vc.width = 256; vc.height = 64;
   const vg = vc.getContext('2d');
-  const grd = vg.createLinearGradient(0, 0, 0, 128); grd.addColorStop(0, '#0b1f4d'); grd.addColorStop(1, '#06112e');
-  vg.fillStyle = grd; vg.fillRect(0, 0, 256, 128);
-  vg.font = 'bold 11px monospace'; vg.textBaseline = 'top';
-  for (let y = 4; y < 128; y += 12) for (let x = 4; x < 256; x += 9) {
-    vg.fillStyle = Math.random() < 0.3 ? 'rgba(120,240,255,0.95)' : 'rgba(80,170,255,0.55)';
+  const grd = vg.createLinearGradient(0, 0, 0, 64); grd.addColorStop(0, '#3fb8ff'); grd.addColorStop(1, '#1462d0');
+  vg.fillStyle = grd; vg.fillRect(0, 0, 256, 64);
+  vg.font = 'bold 9px monospace'; vg.textBaseline = 'top';
+  for (let y = 3; y < 64; y += 10) for (let x = 3; x < 256; x += 7) {
+    vg.fillStyle = Math.random() < 0.35 ? 'rgba(220,255,255,1)' : 'rgba(120,230,255,0.75)';
     vg.fillText(Math.random() < 0.5 ? '0' : '1', x, y);
   }
-  vg.fillStyle = 'rgba(255,255,255,0.18)'; vg.fillRect(20, 14, 90, 10);
+  vg.strokeStyle = '#bff8ff'; vg.lineWidth = 4; vg.strokeRect(2, 2, 252, 60);
   const vtex = new THREE.CanvasTexture(vc); vtex.colorSpace = THREE.SRGBColorSpace;
-  const glass = new THREE.MeshBasicMaterial({ map: vtex });
+  const glass = new THREE.MeshBasicMaterial({ map: vtex, side: THREE.DoubleSide });
 
-  // Beine: Anzug + Oberschenkelplatte + Panzerstiefel
+  const line = (w, h, x, y, z, rz = 0, d = 0.012) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), glow); m.position.set(x, y, z); m.rotation.z = rz; return m;
+  };
+
+  // Beine
   const mkLeg = (x) => {
     const p = pivot(x, 0.9, 0);
     const thigh = new THREE.Mesh(new THREE.CapsuleGeometry(0.12, 0.42, 4, 8), suit); thigh.position.y = -0.33;
     const tp = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.3, 0.12), plate); tp.position.set(0, -0.25, 0.08);
-    const knee = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 8), tunic); knee.position.set(0, -0.48, 0.1);
+    const knee = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.12, 0.08), plate); knee.position.set(0, -0.48, 0.12);
     const boot = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.38, 0.26), plate); boot.position.set(0, -0.7, 0.02);
     const toe = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.12, 0.2), dark); toe.position.set(0, -0.84, 0.16);
-    const line = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.3, 0.01), glow); line.position.set(0, -0.7, 0.155);
-    p.add(thigh, tp, knee, boot, toe, line);
+    p.add(thigh, tp, knee, boot, toe,
+      line(0.025, 0.24, -0.07, -0.25, 0.145), line(0.16, 0.022, 0, -0.13, 0.145),
+      line(0.12, 0.02, 0, -0.48, 0.165),
+      line(0.025, 0.28, 0.08, -0.68, 0.155), line(0.16, 0.022, 0, -0.56, 0.155), line(0.2, 0.02, 0, -0.79, 0.265));
     return p;
   };
   const legL = mkLeg(-0.15), legR = mkLeg(0.15);
-  // Rumpf: Brustpanzer mit Leuchtkern, Bauchplatten, Gürtel
+  // Rumpf
   const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.32, 0.66, 16), suit); torso.position.y = 1.28;
   const chest = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.44, 0.66), plate); chest.position.set(0, 1.42, 0);
-  const chestStripe = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.08, 0.68), tunic); chestStripe.position.set(0, 1.25, 0);
-  const core = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.03, 16), glow); core.rotation.x = Math.PI / 2; core.position.set(0, 1.47, 0.34);
-  const coreRing = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.02, 6, 16), dark); coreRing.position.set(0, 1.47, 0.34);
   const abs = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.22, 0.64), dark); abs.position.set(0, 1.1, 0);
-  const beltM = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.36, 0.1, 16), tunic); beltM.position.y = 0.97;
+  const beltM = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.36, 0.1, 16), dark); beltM.position.y = 0.97;
+  const buckle = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.1, 0.03), tunic); buckle.position.set(0, 0.97, 0.36);
   const hip = new THREE.Mesh(new THREE.CylinderGeometry(0.37, 0.4, 0.18, 16), plate); hip.position.y = 0.86;
   const collar = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.05, 8, 18), dark); collar.rotation.x = Math.PI / 2; collar.position.y = 1.64;
-  // Arme: Schulterpanzer, Unterarm-Panzer, Handschuhe
+  const core = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.02, 12), std('#5cff8a', 0.3, { emissive: '#2bd65a', emissiveIntensity: 1 }));
+  core.rotation.x = Math.PI / 2; core.position.set(0.12, 1.14, 0.33);
+  const zf = 0.336, zb = -0.336;
+  const torsoLines = [
+    // Brust: Sechseck-Umriss links, Emblem-Rahmen rechts, V-Linien
+    line(0.12, 0.022, -0.17, 1.58, zf), line(0.12, 0.022, -0.17, 1.36, zf),
+    line(0.022, 0.12, -0.25, 1.47, zf, 0), line(0.022, 0.12, -0.09, 1.47, zf),
+    line(0.16, 0.022, 0.14, 1.56, zf, 0.25), line(0.16, 0.022, 0.14, 1.38, zf, -0.25), line(0.022, 0.12, 0.23, 1.47, zf),
+    line(0.03, 0.03, 0.12, 1.47, zf),
+    line(0.3, 0.022, -0.12, 1.25, zf, 0.35), line(0.3, 0.022, 0.12, 1.25, zf, -0.35),
+    // Bauch
+    line(0.22, 0.02, 0, 1.15, 0.325), line(0.02, 0.18, -0.2, 1.1, 0.325), line(0.02, 0.18, 0.2, 1.1, 0.325),
+    // Gürtel, Hüfte
+    line(0.6, 0.018, 0, 0.92, 0.37), line(0.1, 0.05, 0, 0.97, 0.38, 0, 0.005),
+    // Rücken
+    line(0.022, 0.36, -0.12, 1.42, zb), line(0.022, 0.36, 0.12, 1.42, zb), line(0.4, 0.022, 0, 1.6, zb),
+  ];
+  // Seitenlinien
+  for (const s of [-1, 1]) {
+    const m = line(0.012, 0.34, s * 0.336, 1.42, 0, 0, 0.3); torsoLines.push(m);
+  }
+  // Arme
   const mkArm = (x) => {
     const p = pivot(x, 1.52, 0);
+    const s = Math.sign(x);
     const up = new THREE.Mesh(new THREE.CapsuleGeometry(0.09, 0.3, 4, 8), suit); up.position.y = -0.2;
     const pad = new THREE.Mesh(new THREE.SphereGeometry(0.17, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.55), plate); pad.position.y = 0.02; pad.scale.set(1.05, 0.9, 1);
-    const padTrim = new THREE.Mesh(new THREE.TorusGeometry(0.155, 0.02, 6, 16), tunic); padTrim.rotation.x = Math.PI / 2; padTrim.position.y = -0.02;
-    const low = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.085, 0.3, 10), plate); low.position.y = -0.48;
-    const lowLine = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.22, 0.01), glow); lowLine.position.set(0, -0.48, 0.1);
-    const glove = new THREE.Mesh(new THREE.SphereGeometry(0.095, 10, 8), dark); glove.position.y = -0.66;
-    p.add(up, pad, padTrim, low, lowLine, glove);
+    const padTrim = new THREE.Mesh(new THREE.TorusGeometry(0.155, 0.014, 6, 20), glow); padTrim.rotation.x = Math.PI / 2; padTrim.position.y = -0.02;
+    const elbow = new THREE.Mesh(new THREE.TorusGeometry(0.09, 0.02, 6, 16), glow); elbow.rotation.x = Math.PI / 2; elbow.position.y = -0.34;
+    const low = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.09, 0.3, 10), plate); low.position.y = -0.5;
+    const glove = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.17, 0.17), dark); glove.position.y = -0.7;
+    const knuck = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.04, 0.03), plate); knuck.position.set(0, -0.67, 0.09);
+    p.add(up, pad, padTrim, elbow, low, glove, knuck,
+      line(0.02, 0.24, 0, -0.5, 0.105), line(0.02, 0.24, s * 0.1, -0.5, 0, 0, 0.02), line(0.15, 0.02, 0, -0.62, 0.095),
+      line(0.02, 0.16, 0, -0.18, 0.095));
     return p;
   };
   const armL = mkArm(-0.4), armR = mkArm(0.4);
-  // Kopf (Mensch) im Helm
+  // Kopf
   const head = new THREE.Mesh(new THREE.SphereGeometry(0.25, 20, 16), skin); head.position.y = 1.88;
-  const hairCap = new THREE.Mesh(new THREE.SphereGeometry(0.26, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.45), hair); hairCap.position.set(0, 1.9, -0.02); hairCap.rotation.x = -0.3;
-  const eyeMat = new THREE.MeshBasicMaterial({ color: '#2a1d14' });
-  const eL = new THREE.Mesh(new THREE.SphereGeometry(0.033, 8, 6), eyeMat), eR = eL.clone();
-  eL.position.set(-0.09, 1.9, 0.225); eR.position.set(0.09, 1.9, 0.225);
-  const nose = new THREE.Mesh(new THREE.SphereGeometry(0.032, 8, 6), skin); nose.position.set(0, 1.85, 0.25);
-  const mouth = new THREE.Mesh(new THREE.TorusGeometry(0.045, 0.011, 4, 10, Math.PI), eyeMat); mouth.position.set(0, 1.79, 0.225); mouth.rotation.z = Math.PI;
-  // Helmschale hinten/oben, vorne offen – davor ein Glasvisier
-  const shell = new THREE.Mesh(new THREE.SphereGeometry(0.35, 22, 16, Math.PI / 2 + 0.95, Math.PI * 2 - 1.9), plate); shell.position.y = 1.9;
-  const crest = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.06, 0.5), tunic); crest.position.set(0, 2.24, -0.04);
-  const visor = new THREE.Mesh(new THREE.SphereGeometry(0.345, 22, 16, Math.PI / 2 - 1.0, 2.0, 0.35, 1.9), glass); visor.position.y = 1.9;
-  const visorRim = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.022, 6, 24, Math.PI), glow); visorRim.position.set(0, 1.9, 0.14); visorRim.rotation.z = 0;
-  const earL = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.06, 12), dark); earL.rotation.z = Math.PI / 2; earL.position.set(-0.35, 1.88, 0);
-  const earR = earL.clone(); earR.position.x = 0.35;
-  const antenna = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.3, 6), dark); antenna.position.set(0.3, 2.1, -0.1);
-  const antTip = new THREE.Mesh(new THREE.SphereGeometry(0.03, 8, 6), glow); antTip.position.set(0.3, 2.26, -0.1);
-  // Rückenmodul (Energiepack) statt Umhang; Umhang-Gelenk bleibt für die Animation
+  const jaw = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.12, 0.24), skin); jaw.position.set(0, 1.74, 0.03);
+  // Visier-Band
+  const visor = new THREE.Mesh(new THREE.CylinderGeometry(0.272, 0.262, 0.13, 24, 1, true, -1.25, 2.5), glass); visor.position.y = 1.9;
+  const vTop = new THREE.Mesh(new THREE.TorusGeometry(0.274, 0.012, 6, 24, Math.PI), glow); vTop.rotation.x = Math.PI / 2; vTop.position.y = 1.966;
+  const vBot = vTop.clone(); vBot.position.y = 1.834; vBot.scale.setScalar(0.965);
+  // Kopfhörer mit Leuchtringen + Bügel
+  const ears = [];
+  for (const s of [-1, 1]) {
+    const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.08, 16), dark); cup.rotation.z = Math.PI / 2; cup.position.set(s * 0.27, 1.87, -0.02);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.075, 0.016, 6, 18), glow); ring.rotation.y = Math.PI / 2; ring.position.set(s * 0.315, 1.87, -0.02);
+    const dot = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.01, 10), glow); dot.rotation.z = Math.PI / 2; dot.position.set(s * 0.316, 1.87, -0.02);
+    ears.push(cup, ring, dot);
+  }
+  const band = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.025, 6, 20, Math.PI), dark); band.position.set(0, 1.88, -0.02);
+  // Schwarze Stachelhaare
+  const hairCap = new THREE.Mesh(new THREE.SphereGeometry(0.262, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.42), hair); hairCap.position.set(0, 1.9, -0.01);
+  const spikes = [];
+  const spikeDirs = [[0, 1, 0.3], [0.4, 0.9, 0.5], [-0.4, 0.9, 0.5], [0.15, 0.6, 1], [-0.2, 0.55, 1], [0.6, 0.7, -0.2], [-0.6, 0.7, -0.2],
+    [0.2, 0.7, -0.7], [-0.2, 0.7, -0.7], [0, 0.4, -1], [0.5, 0.3, -0.8], [-0.5, 0.3, -0.8]];
+  for (const [dx, dy, dz] of spikeDirs) {
+    const d = new THREE.Vector3(dx, dy, dz).normalize();
+    const c = new THREE.Mesh(new THREE.ConeGeometry(0.075, 0.24, 6), hair);
+    c.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d);
+    c.position.set(0, 1.9, 0).addScaledVector(d, 0.27);
+    spikes.push(c);
+  }
+  // Kristallhörner (Sichel)
+  const horns = [];
+  for (const s of [-1, 1]) {
+    const pts = [];
+    for (let i = 0; i <= 7; i++) {
+      const t = i / 7;
+      pts.push(new THREE.Vector3(s * (0.19 + 0.24 * Math.sin(t * Math.PI * 0.78)), 2.02 + 0.42 * t, 0.04 - 0.05 * t));
+    }
+    for (let i = 0; i < 7; i++) {
+      const a = pts[i], b = pts[i + 1];
+      const len = a.distanceTo(b);
+      const r0 = 0.075 * (1 - i / 7) + 0.006, r1 = 0.075 * (1 - (i + 1) / 7) + 0.006;
+      const seg = new THREE.Mesh(new THREE.CylinderGeometry(r1, r0, len * 1.15, 6), horn);
+      seg.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize());
+      seg.position.copy(a).add(b).multiplyScalar(0.5);
+      horns.push(seg);
+    }
+  }
+  // Rückenmodul; Umhang-Gelenk bleibt für die Animation
   const capePivot = pivot(0, 1.62, -0.3);
-  const pack = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.5, 0.2), dark); pack.position.set(0, 1.35, -0.3);
-  const packL = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.09, 0.4, 10), plate); packL.position.set(-0.17, 1.3, -0.42);
-  const packR = packL.clone(); packR.position.x = 0.17;
-  const nozL = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.02, 10), glow); nozL.position.set(-0.17, 1.09, -0.42);
-  const nozR = nozL.clone(); nozR.position.x = 0.17;
+  const pack = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.5, 0.2), plate); pack.position.set(0, 1.35, -0.36);
+  const packLines = [line(0.02, 0.4, -0.12, 1.35, -0.465), line(0.02, 0.4, 0.12, 1.35, -0.465), line(0.3, 0.02, 0, 1.55, -0.465)];
 
-  inner.add(legL, legR, torso, chest, chestStripe, core, coreRing, abs, beltM, hip, collar, armL, armR,
-    head, hairCap, eL, eR, nose, mouth, shell, crest, visor, visorRim, earL, earR, antenna, antTip, capePivot, pack, packL, packR, nozL, nozR);
+  inner.add(legL, legR, torso, chest, abs, beltM, buckle, hip, collar, core, ...torsoLines, armL, armR,
+    head, jaw, visor, vTop, vBot, ...ears, band, hairCap, ...spikes, ...horns, capePivot, pack, ...packLines);
   root.traverse((o) => { if (o.isMesh) o.castShadow = true; });
-  root.userData = { inner, legL, legR, armL, armR, cape: capePivot, flashMats: [tunic, skin] };
+  root.userData = { inner, legL, legR, armL, armR, cape: capePivot, flashMats: [tunic, skin, plate] };
   return root;
 }
 
