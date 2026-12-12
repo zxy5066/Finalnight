@@ -469,9 +469,10 @@ class Game {
       this.remote = new Player(this.scene, this.world, this.audio, this.particles);
       // Bruder in Rot mit dunklen Haaren
       this.remote.model.traverse((o) => {
-        if (!o.isMesh || !o.material || !o.material.color) return;
+        if (!(o.isMesh || o.isLine) || !o.material || !o.material.color) return;
         const hx = o.material.color.getHexString();
-        if (hx === '1f5fbf') { o.material = o.material.clone(); o.material.color.set('#c0392b'); }
+        if (hx === 'e8fdff' || hx === 'c8f8ff') { o.material = o.material.clone(); o.material.color.set('#ffe0c8'); }
+        else if (hx === '1f5fbf') { o.material = o.material.clone(); o.material.color.set('#c0392b'); }
         else if (hx === 'f0cf6a') { o.material = o.material.clone(); o.material.color.set('#4a2e1a'); }
         else if (hx === '4ff0ff') { o.material = o.material.clone(); o.material.color.set('#ff7a3d'); }
         else if (hx === '7fe6ff') { o.material = o.material.clone(); o.material.color.set('#ffb07a'); o.material.emissive.set('#ff5a1f'); }

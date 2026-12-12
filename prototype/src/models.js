@@ -57,83 +57,85 @@ export function makeHero() {
     const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), glow); m.position.set(x, y, z); m.rotation.z = rz; return m;
   };
 
-  // Beine
+  // Neon-Kanten (Tron-Look) für Blockteile
+  const edgeMat = new THREE.LineBasicMaterial({ color: '#4ff0ff' });
+  const box = (w, h, d, mat, x, y, z, edges = true) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z);
+    if (edges) m.add(new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry), edgeMat));
+    return m;
+  };
+  // Beine (blockig, Panzerstiefel)
   const mkLeg = (x) => {
     const p = pivot(x, 0.9, 0);
-    const thigh = new THREE.Mesh(new THREE.CapsuleGeometry(0.12, 0.42, 4, 8), suit); thigh.position.y = -0.33;
-    const tp = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.3, 0.12), plate); tp.position.set(0, -0.25, 0.08);
-    const knee = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.12, 0.08), plate); knee.position.set(0, -0.48, 0.12);
-    const boot = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.38, 0.26), plate); boot.position.set(0, -0.7, 0.02);
-    const toe = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.12, 0.2), dark); toe.position.set(0, -0.84, 0.16);
-    p.add(thigh, tp, knee, boot, toe,
-      line(0.025, 0.24, -0.07, -0.25, 0.145), line(0.16, 0.022, 0, -0.13, 0.145),
-      line(0.12, 0.02, 0, -0.48, 0.165),
-      line(0.025, 0.28, 0.08, -0.68, 0.155), line(0.16, 0.022, 0, -0.56, 0.155), line(0.2, 0.02, 0, -0.79, 0.265));
+    const s = Math.sign(x);
+    p.add(
+      box(0.26, 0.44, 0.28, suit, 0, -0.24, 0, false),
+      box(0.27, 0.3, 0.1, plate, 0, -0.22, 0.12),
+      box(0.18, 0.12, 0.06, plate, 0, -0.47, 0.15),
+      box(0.3, 0.4, 0.32, plate, 0, -0.68, 0.02),
+      box(0.3, 0.12, 0.14, dark, 0, -0.84, 0.22),
+      line(0.025, 0.24, -s * 0.06, -0.22, 0.175), line(0.18, 0.022, 0, -0.1, 0.175),
+      line(0.12, 0.02, 0, -0.47, 0.185),
+      line(0.025, 0.3, s * 0.08, -0.66, 0.185), line(0.2, 0.022, 0, -0.52, 0.185), line(0.24, 0.02, 0, -0.79, 0.295));
     return p;
   };
   const legL = mkLeg(-0.15), legR = mkLeg(0.15);
-  // Rumpf
-  const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.32, 0.66, 16), suit); torso.position.y = 1.28;
-  const chest = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.44, 0.66), plate); chest.position.set(0, 1.42, 0);
-  const abs = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.22, 0.64), dark); abs.position.set(0, 1.1, 0);
-  const beltM = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.36, 0.1, 16), dark); beltM.position.y = 0.97;
-  const buckle = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.1, 0.03), tunic); buckle.position.set(0, 0.97, 0.36);
-  const hip = new THREE.Mesh(new THREE.CylinderGeometry(0.37, 0.4, 0.18, 16), plate); hip.position.y = 0.86;
-  const collar = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.05, 8, 18), dark); collar.rotation.x = Math.PI / 2; collar.position.y = 1.64;
+  // Rumpf (Block-Torso mit Brustpanzer)
+  const torso = box(0.62, 0.7, 0.4, suit, 0, 1.28, 0, false);
+  const chest = box(0.7, 0.44, 0.46, plate, 0, 1.42, 0);
+  const abs = box(0.58, 0.24, 0.44, dark, 0, 1.1, 0);
+  const beltM = box(0.66, 0.1, 0.46, dark, 0, 0.97, 0);
+  const buckle = box(0.18, 0.12, 0.04, tunic, 0, 0.97, 0.245);
+  const hip = box(0.64, 0.18, 0.42, plate, 0, 0.86, 0);
+  const collar = box(0.34, 0.08, 0.3, dark, 0, 1.66, 0, false);
   const core = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.02, 12), std('#5cff8a', 0.3, { emissive: '#2bd65a', emissiveIntensity: 1 }));
-  core.rotation.x = Math.PI / 2; core.position.set(0.12, 1.14, 0.33);
-  const zf = 0.336, zb = -0.336;
+  core.rotation.x = Math.PI / 2; core.position.set(0.12, 1.14, 0.225);
+  const zf = 0.236, zb = -0.236;
   const torsoLines = [
-    // Brust: Sechseck-Umriss links, Emblem-Rahmen rechts, V-Linien
+    // Brust: Sechseck links, Emblem rechts, V-Linien
     line(0.12, 0.022, -0.17, 1.58, zf), line(0.12, 0.022, -0.17, 1.36, zf),
-    line(0.022, 0.12, -0.25, 1.47, zf, 0), line(0.022, 0.12, -0.09, 1.47, zf),
+    line(0.022, 0.12, -0.25, 1.47, zf), line(0.022, 0.12, -0.09, 1.47, zf),
     line(0.16, 0.022, 0.14, 1.56, zf, 0.25), line(0.16, 0.022, 0.14, 1.38, zf, -0.25), line(0.022, 0.12, 0.23, 1.47, zf),
-    line(0.03, 0.03, 0.12, 1.47, zf),
+    line(0.05, 0.05, 0.13, 1.47, zf),
     line(0.3, 0.022, -0.12, 1.25, zf, 0.35), line(0.3, 0.022, 0.12, 1.25, zf, -0.35),
     // Bauch
-    line(0.22, 0.02, 0, 1.15, 0.325), line(0.02, 0.18, -0.2, 1.1, 0.325), line(0.02, 0.18, 0.2, 1.1, 0.325),
-    // Gürtel, Hüfte
-    line(0.6, 0.018, 0, 0.92, 0.37), line(0.1, 0.05, 0, 0.97, 0.38, 0, 0.005),
+    line(0.22, 0.02, 0, 1.15, 0.226), line(0.02, 0.18, -0.2, 1.1, 0.226), line(0.02, 0.18, 0.2, 1.1, 0.226),
+    // Gürtel
+    line(0.62, 0.018, 0, 0.92, 0.236),
     // Rücken
     line(0.022, 0.36, -0.12, 1.42, zb), line(0.022, 0.36, 0.12, 1.42, zb), line(0.4, 0.022, 0, 1.6, zb),
   ];
-  // Seitenlinien
-  for (const s of [-1, 1]) {
-    const m = line(0.012, 0.34, s * 0.336, 1.42, 0, 0, 0.3); torsoLines.push(m);
-  }
-  // Arme
+  // Arme (blockig, große Fäuste)
   const mkArm = (x) => {
     const p = pivot(x, 1.52, 0);
     const s = Math.sign(x);
-    const up = new THREE.Mesh(new THREE.CapsuleGeometry(0.09, 0.3, 4, 8), suit); up.position.y = -0.2;
-    const pad = new THREE.Mesh(new THREE.SphereGeometry(0.17, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.55), plate); pad.position.y = 0.02; pad.scale.set(1.05, 0.9, 1);
-    const padTrim = new THREE.Mesh(new THREE.TorusGeometry(0.155, 0.014, 6, 20), glow); padTrim.rotation.x = Math.PI / 2; padTrim.position.y = -0.02;
-    const elbow = new THREE.Mesh(new THREE.TorusGeometry(0.09, 0.02, 6, 16), glow); elbow.rotation.x = Math.PI / 2; elbow.position.y = -0.34;
-    const low = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.09, 0.3, 10), plate); low.position.y = -0.5;
-    const glove = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.17, 0.17), dark); glove.position.y = -0.7;
-    const knuck = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.04, 0.03), plate); knuck.position.set(0, -0.67, 0.09);
-    p.add(up, pad, padTrim, elbow, low, glove, knuck,
-      line(0.02, 0.24, 0, -0.5, 0.105), line(0.02, 0.24, s * 0.1, -0.5, 0, 0, 0.02), line(0.15, 0.02, 0, -0.62, 0.095),
-      line(0.02, 0.16, 0, -0.18, 0.095));
+    p.add(
+      box(0.24, 0.34, 0.26, suit, 0, -0.2, 0, false),
+      box(0.32, 0.2, 0.34, plate, s * 0.02, 0.02, 0),
+      box(0.27, 0.32, 0.29, plate, 0, -0.5, 0),
+      box(0.26, 0.24, 0.27, dark, 0, -0.76, 0, false),
+      box(0.2, 0.06, 0.04, plate, 0, -0.72, 0.15, false),
+      line(0.02, 0.26, 0, -0.5, 0.15), line(0.02, 0.26, s * 0.14, -0.5, 0, 0, 0.02), line(0.24, 0.02, 0, -0.62, 0.15),
+      line(0.02, 0.18, 0, -0.18, 0.135), line(0.2, 0.02, 0, -0.34, 0.135));
     return p;
   };
-  const armL = mkArm(-0.4), armR = mkArm(0.4);
+  const armL = mkArm(-0.47), armR = mkArm(0.47);
   // Kopf
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.25, 20, 16), skin); head.position.y = 1.88;
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.25, 20, 16), skin); head.position.y = 1.88; head.scale.set(1.08, 1, 1);
   const jaw = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.12, 0.24), skin); jaw.position.set(0, 1.74, 0.03);
   // Visier-Band
-  const visor = new THREE.Mesh(new THREE.CylinderGeometry(0.272, 0.262, 0.13, 24, 1, true, -1.25, 2.5), glass); visor.position.y = 1.9;
-  const vTop = new THREE.Mesh(new THREE.TorusGeometry(0.274, 0.012, 6, 24, Math.PI), glow); vTop.rotation.x = Math.PI / 2; vTop.position.y = 1.966;
-  const vBot = vTop.clone(); vBot.position.y = 1.834; vBot.scale.setScalar(0.965);
+  const visor = new THREE.Mesh(new THREE.CylinderGeometry(0.272, 0.262, 0.13, 24, 1, true, -1.25, 2.5), glass); visor.position.y = 1.9; visor.scale.set(1.08, 1.25, 1);
+  const vTop = new THREE.Mesh(new THREE.TorusGeometry(0.274, 0.012, 6, 24, Math.PI), glow); vTop.rotation.x = Math.PI / 2; vTop.position.y = 1.982; vTop.scale.set(1.08, 1, 1);
+  const vBot = vTop.clone(); vBot.position.y = 1.818; vBot.scale.set(1.04, 0.965, 1);
   // Kopfhörer mit Leuchtringen + Bügel
   const ears = [];
   for (const s of [-1, 1]) {
-    const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.08, 16), dark); cup.rotation.z = Math.PI / 2; cup.position.set(s * 0.27, 1.87, -0.02);
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.075, 0.016, 6, 18), glow); ring.rotation.y = Math.PI / 2; ring.position.set(s * 0.315, 1.87, -0.02);
-    const dot = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.01, 10), glow); dot.rotation.z = Math.PI / 2; dot.position.set(s * 0.316, 1.87, -0.02);
+    const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.08, 16), dark); cup.rotation.z = Math.PI / 2; cup.position.set(s * 0.29, 1.87, -0.02);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.075, 0.016, 6, 18), glow); ring.rotation.y = Math.PI / 2; ring.position.set(s * 0.335, 1.87, -0.02);
+    const dot = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.01, 10), glow); dot.rotation.z = Math.PI / 2; dot.position.set(s * 0.336, 1.87, -0.02);
     ears.push(cup, ring, dot);
   }
-  const band = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.025, 6, 20, Math.PI), dark); band.position.set(0, 1.88, -0.02);
+  const band = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.025, 6, 20, Math.PI), dark); band.position.set(0, 1.88, -0.02);
   // Schwarze Stachelhaare
   const hairCap = new THREE.Mesh(new THREE.SphereGeometry(0.262, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.42), hair); hairCap.position.set(0, 1.9, -0.01);
   const spikes = [];
@@ -146,28 +148,34 @@ export function makeHero() {
     c.position.set(0, 1.9, 0).addScaledVector(d, 0.27);
     spikes.push(c);
   }
-  // Kristallhörner (Sichel)
+  // Kristallhörner (Sichel) mit Facettenkanten und hellem Kern
+  const hornEdge = new THREE.LineBasicMaterial({ color: '#e8fdff' });
+  const hornCore = new THREE.MeshBasicMaterial({ color: '#c8f8ff' });
   const horns = [];
   for (const s of [-1, 1]) {
     const pts = [];
     for (let i = 0; i <= 7; i++) {
       const t = i / 7;
-      pts.push(new THREE.Vector3(s * (0.19 + 0.24 * Math.sin(t * Math.PI * 0.78)), 2.02 + 0.42 * t, 0.04 - 0.05 * t));
+      pts.push(new THREE.Vector3(s * (0.2 + 0.28 * Math.sin(t * Math.PI * 0.78)), 2.0 + 0.5 * t, 0.04 - 0.06 * t));
     }
     for (let i = 0; i < 7; i++) {
       const a = pts[i], b = pts[i + 1];
       const len = a.distanceTo(b);
-      const r0 = 0.075 * (1 - i / 7) + 0.006, r1 = 0.075 * (1 - (i + 1) / 7) + 0.006;
-      const seg = new THREE.Mesh(new THREE.CylinderGeometry(r1, r0, len * 1.15, 6), horn);
-      seg.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize());
-      seg.position.copy(a).add(b).multiplyScalar(0.5);
-      horns.push(seg);
+      const r0 = 0.09 * (1 - i / 7) + 0.006, r1 = 0.09 * (1 - (i + 1) / 7) + 0.006;
+      const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize());
+      const mid = a.clone().add(b).multiplyScalar(0.5);
+      const seg = new THREE.Mesh(new THREE.CylinderGeometry(r1, r0, len * 1.15, 5), horn);
+      seg.quaternion.copy(q); seg.position.copy(mid);
+      seg.add(new THREE.LineSegments(new THREE.EdgesGeometry(seg.geometry), hornEdge));
+      const kern = new THREE.Mesh(new THREE.CylinderGeometry(r1 * 0.45, r0 * 0.45, len * 1.15, 5), hornCore);
+      kern.quaternion.copy(q); kern.position.copy(mid);
+      horns.push(seg, kern);
     }
   }
   // Rückenmodul; Umhang-Gelenk bleibt für die Animation
   const capePivot = pivot(0, 1.62, -0.3);
-  const pack = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.5, 0.2), plate); pack.position.set(0, 1.35, -0.36);
-  const packLines = [line(0.02, 0.4, -0.12, 1.35, -0.465), line(0.02, 0.4, 0.12, 1.35, -0.465), line(0.3, 0.02, 0, 1.55, -0.465)];
+  const pack = box(0.46, 0.5, 0.18, plate, 0, 1.35, -0.32);
+  const packLines = [line(0.02, 0.4, -0.12, 1.35, -0.415), line(0.02, 0.4, 0.12, 1.35, -0.415)];
 
   inner.add(legL, legR, torso, chest, abs, beltM, buckle, hip, collar, core, ...torsoLines, armL, armR,
     head, jaw, visor, vTop, vBot, ...ears, band, hairCap, ...spikes, ...horns, capePivot, pack, ...packLines);

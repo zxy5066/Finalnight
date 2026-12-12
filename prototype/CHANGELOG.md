@@ -1,5 +1,8 @@
 # Finalnight – Versionen
 
+## v0.7.2
+- Skin näher am Vorbild: blockiger Körper, große Fäuste, Neon-Kanten an allen Panzerteilen, größere Kristallhörner mit Facetten und hellem Kern, breiteres Visier.
+
 ## v0.7.1
 - Neuer Spieler-Skin: schwarzer Anzug mit hellblauen Neonlinien, leuchtendes Code-Visier, Kristallhörner, schwarze Stachelhaare, Kopfhörer mit Leuchtringen. Bruder: orange Linien und Hörner.
 
