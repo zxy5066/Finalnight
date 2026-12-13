@@ -1,5 +1,15 @@
 # Finalnight – Versionen
 
+## v0.13.0
+- 47 weitere Items (insgesamt 86), alle im Shop und im Rucksack (T):
+  - Strahlwaffen: 🔴 Laser-Gewehr, 🟣 Plasma-Kanone, 🟢 Säure-Spritze, 🍬 Bonbon-Blaster, ✨ Sternen-Schrotflinte, 🎵 Schall-Kanone,
+    🎯 Giftpfeil-Pistole, 🫧 Seifenblasen-Pistole, 🔱 Dreizack, 🥶 Eisstrahl, 🐟 Fisch-Kanone, ⚾ Baseball-Pitcher, 🧻 Klopapier-Werfer, ☄️ Meteor-Stab.
+  - Wurf: 🍉 Melonen-Werfer, 🍯 Honig-Bombe, 🕳️ Schwarzes Loch, 🎇 Cluster-Bombe, 💩 Stinkbombe, 🪐 Schwerelos-Granate,
+    🌱 Ranken-Samen, 💚 Heil-Granate, 🔔 Glocken-Bombe, ⛄ Schneeball.
+  - Tränke: 🦘 Sprung, ❤️‍🔥 Feuer-Aura, 🌀 Wirbel, 🐢 Panzer, 🕊️ Flug, 🌩️ Blitz, ❄️ Eis-Aura, 💖 Mega-Heiltrank, 🎁 Wundertüte.
+  - Begleiter (passiv, an/aus im Rucksack): 🐱 Katze, 🦖 Mini-Dino, 🐻 Bär, 🤖 Roboter, 🦅 Adler, 🐉 Baby-Drache, 👻 Geister-Freund.
+  - Bauen/Bewegen: 🗼 Geschützturm, 🏕️ Lagerfeuer (heilt), 🤸 Trampolin, 🌵 Stachelzaun, 💥 Landmine, 👢 Dash-Stiefel, 🧷 Super-Sprungfeder.
+
 ## v0.12.0
 - 🎒 Rucksack (Taste T oder Pause-Menü): alle Items auf einen Blick, antippen = in die Hand, passive an/aus.
 - 24 weitere Items: 🔥 Flammenwerfer, ⚡ Tesla-Spule, 🪃 Bumerang, 🍌 Bananenschale, 🪤 Bärenfalle, 🏰 Sofort-Festung,

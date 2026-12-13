@@ -41,9 +41,63 @@ export const GITEMS = [
   { id: 'glider', name: 'Gleitschirm', icon: '🪂', type: 'passive', cost: 2000, desc: 'In der Luft Leertaste halten = langsam gleiten.' },
   { id: 'magnetstar', name: 'Sternen-Magnet', icon: '🌟', type: 'passive', cost: 3000, desc: 'Jeder Gegner gibt 25 % mehr ⭐.' },
   { id: 'glauncher', name: 'Granatwerfer', icon: '🎆', type: 'tool', cost: 6000, desc: 'Schiesst Granaten im Bogen (gedrückt halten = 2 pro Sekunde). Sie springen ab und explodieren nach 1,5 s oder sofort am Gegner.' },
+  // ---- Strahlwaffen (fam: beam): rate = s pro Schuss, n = Treffer pro Gegner, boss = Treffer pro Boss, pvp = Herzen im Duell
+  { id: 'laser', name: 'Laser-Gewehr', icon: '🔴', type: 'tool', cost: 9000, fam: 'beam', color: '#ff2d2d', rate: 0.1, speed: 220, n: 2, boss: 60, pvp: 5, desc: 'Halten: roter Dauerlaser, schnurgerade und sehr schnell.' },
+  { id: 'plasma', name: 'Plasma-Kanone', icon: '🟣', type: 'tool', cost: 14000, fam: 'beam', color: '#c04dff', rate: 0.45, speed: 90, n: 1, boss: 12, pvp: 30, boom: 2.5, desc: 'Lila Plasmakugeln mit kleiner Explosion.' },
+  { id: 'acid', name: 'Säure-Spritze', icon: '🟢', type: 'tool', cost: 3500, fam: 'beam', color: '#8dff3a', rate: 0.1, speed: 55, life: 0.8, n: 4, boss: 100, pvp: 3, effect: 'slow', desc: 'Grüne Säure: macht Gegner langsam und weich.' },
+  { id: 'candy', name: 'Bonbon-Blaster', icon: '🍬', type: 'tool', cost: 1500, fam: 'beam', color: '#ff7ad9', rate: 0.15, speed: 80, n: 3, boss: 80, pvp: 4, desc: 'Schiesst bunte Bonbons. Konfetti garantiert.' },
+  { id: 'starshot', name: 'Sternen-Schrotflinte', icon: '✨', type: 'tool', cost: 11000, fam: 'beam', color: '#ffe066', rate: 0.75, speed: 110, life: 0.5, pellets: 8, spread: 0.12, n: 2, boss: 50, pvp: 6, desc: '8 Sternenkugeln auf einmal – aus der Nähe verheerend.' },
+  { id: 'sonic', name: 'Schall-Kanone', icon: '🎵', type: 'tool', cost: 6500, fam: 'beam', color: '#9be7ff', rate: 0.3, speed: 70, n: 4, boss: 60, pvp: 6, effect: 'push', desc: 'Schallwellen schleudern Gegner weit weg.' },
+  { id: 'poison', name: 'Giftpfeil-Pistole', icon: '🎯', type: 'tool', cost: 4500, fam: 'beam', color: '#3aff9e', rate: 0.35, speed: 130, n: 1, boss: 25, pvp: 15, desc: 'Ein Pfeil, ein Gegner.' },
+  { id: 'bubble', name: 'Seifenblasen-Pistole', icon: '🫧', type: 'tool', cost: 2000, fam: 'beam', color: '#d6f4ff', rate: 0.25, speed: 14, life: 3, n: 1, boss: 40, pvp: 3, effect: 'lift', desc: 'Langsame Blasen: wer getroffen wird, schwebt davon und platzt.' },
+  { id: 'trident', name: 'Dreizack', icon: '🔱', type: 'tool', cost: 8000, fam: 'beam', color: '#4fd1ff', rate: 0.5, speed: 120, pellets: 3, spread: 0.05, n: 1, boss: 20, pvp: 12, desc: 'Drei Wasserspitzen auf einmal.' },
+  { id: 'icebeam', name: 'Eisstrahl', icon: '🥶', type: 'tool', cost: 7000, fam: 'beam', color: '#cdf6ff', rate: 0.08, speed: 90, life: 0.5, n: 99, boss: 999, pvp: 1, effect: 'freeze', desc: 'Halten: friert alles im Strahl ein.' },
+  { id: 'fish', name: 'Fisch-Kanone', icon: '🐟', type: 'tool', cost: 1200, fam: 'beam', color: '#ff9f43', rate: 0.25, speed: 70, n: 2, boss: 60, pvp: 6, desc: 'Schiesst Fische. Warum? Darum!' },
+  { id: 'baseball', name: 'Baseball-Pitcher', icon: '⚾', type: 'tool', cost: 2500, fam: 'beam', color: '#ffffff', rate: 0.5, speed: 85, n: 1, boss: 30, pvp: 15, effect: 'push', desc: 'Home Run! Gegner fliegen weit weg.' },
+  { id: 'tp', name: 'Klopapier-Werfer', icon: '🧻', type: 'tool', cost: 800, fam: 'beam', color: '#f5f5f5', rate: 0.2, speed: 50, n: 3, boss: 90, pvp: 3, effect: 'slow', desc: 'Wickelt Gegner ein – sie werden langsam.' },
+  { id: 'meteor', name: 'Meteor-Stab', icon: '☄️', type: 'tool', cost: 30000, fam: 'meteor', desc: 'Klick: ein Meteor kracht vom Himmel aufs Fadenkreuz (Explosion 6 m). 1,2 s aufladen.' },
+  // ---- Wurfgranaten (fam: throw)
+  { id: 'melon', name: 'Melonen-Werfer', icon: '🍉', type: 'tool', cost: 3000, fam: 'throw', color: '#3fae4a', r: 3.5, fx: 'explode', boss: 10, speed: 30, cd: 0.5, desc: 'Wirft explodierende Wassermelonen.' },
+  { id: 'honey', name: 'Honig-Bombe', icon: '🍯', type: 'tool', cost: 2500, fam: 'throw', color: '#f4a300', r: 7, fx: 'slow', dur: 8, desc: 'Klebriger Honig: alles im Umkreis 8 s lang ganz langsam.' },
+  { id: 'blackhole', name: 'Schwarzes Loch', icon: '🕳️', type: 'tool', cost: 40000, fam: 'throw', color: '#1a1030', r: 12, fx: 'blackhole', cd: 6, desc: 'Saugt 4 Sekunden lang alles im Umkreis von 12 m ein – dann ist alles weg.' },
+  { id: 'cluster', name: 'Cluster-Bombe', icon: '🎇', type: 'tool', cost: 9000, fam: 'throw', color: '#ff6b35', r: 4, fx: 'cluster', boss: 8, cd: 2, desc: 'Explodiert und verteilt 6 kleine Bomben.' },
+  { id: 'stink', name: 'Stinkbombe', icon: '💩', type: 'tool', cost: 1000, fam: 'throw', color: '#7a5230', r: 9, fx: 'stun', dur: 5, desc: 'Puh! Alle im Umkreis halten sich 5 s die Nase zu.' },
+  { id: 'gravnade', name: 'Schwerelos-Granate', icon: '🪐', type: 'tool', cost: 12000, fam: 'throw', color: '#7c5cff', r: 8, fx: 'lift', desc: 'Alles im Umkreis schwebt in die Luft und platzt.' },
+  { id: 'vines', name: 'Ranken-Samen', icon: '🌱', type: 'tool', cost: 2200, fam: 'throw', color: '#2f9e44', r: 6, fx: 'freeze', dur: 7, desc: 'Ranken wachsen und halten alle 7 s fest.' },
+  { id: 'healnade', name: 'Heil-Granate', icon: '💚', type: 'tool', cost: 6000, fam: 'throw', color: '#69db7c', r: 6, fx: 'heal', cd: 8, desc: 'Heilt dich um 40 Herzen, wenn du im Umkreis von 6 m bist.' },
+  { id: 'bell', name: 'Glocken-Bombe', icon: '🔔', type: 'tool', cost: 5000, fam: 'throw', color: '#ffd43b', r: 16, fx: 'stun', dur: 4, cd: 3, desc: 'BONG! Alle im Umkreis von 16 m sind 4 s benommen.' },
+  { id: 'snowball', name: 'Schneeball', icon: '⛄', type: 'tool', cost: 300, fam: 'throw', color: '#ffffff', r: 1.6, fx: 'freeze', dur: 3, speed: 34, cd: 0.4, desc: 'Schneebälle frieren kurz ein.' },
+  // ---- Tränke (fam: buff)
+  { id: 'jumpp', name: 'Sprung-Trank', icon: '🦘', type: 'use', cost: 5, fam: 'buff', buff: 'jump', dur: 60, desc: '60 s lang riesige Sprünge.' },
+  { id: 'fireaura', name: 'Feuer-Aura-Trank', icon: '❤️‍🔥', type: 'use', cost: 25, fam: 'buff', buff: 'fireaura', dur: 20, desc: '20 s: Gegner in deiner Nähe verbrennen.' },
+  { id: 'spinp', name: 'Wirbel-Trank', icon: '🌀', type: 'use', cost: 20, fam: 'buff', buff: 'spin', dur: 10, desc: '10 s drehst du dich wie ein Kreisel – wer dich berührt, platzt.' },
+  { id: 'armorp', name: 'Panzer-Trank', icon: '🐢', type: 'use', cost: 15, fam: 'buff', buff: 'armor', dur: 30, desc: '30 s nur halber Schaden.' },
+  { id: 'flyp', name: 'Flug-Trank', icon: '🕊️', type: 'use', cost: 30, fam: 'buff', buff: 'fly', dur: 20, desc: '20 s fliegen: Leertaste halten = hoch.' },
+  { id: 'boltp', name: 'Blitz-Trank', icon: '🌩️', type: 'use', cost: 15, fam: 'buff', buff: 'bolt', dur: 10, desc: '10 s lang 2,5× so schnell.' },
+  { id: 'iceaura', name: 'Eis-Aura-Trank', icon: '❄️', type: 'use', cost: 20, fam: 'buff', buff: 'iceaura', dur: 20, desc: '20 s: Gegner in deiner Nähe frieren ein.' },
+  { id: 'megaheal', name: 'Mega-Heiltrank', icon: '💖', type: 'use', cost: 15, fam: 'buff', buff: 'fullheal', dur: 0, desc: 'Alle Herzen sofort wieder voll.' },
+  { id: 'lucky', name: 'Wundertüte', icon: '🎁', type: 'use', cost: 10, fam: 'buff', buff: 'random', dur: 0, desc: 'Gibt dir zufällig 3 Tränke oder Bomben.' },
+  // ---- Begleiter (fam: pet, passiv)
+  { id: 'cat', name: 'Katze', icon: '🐱', type: 'passive', cost: 3000, fam: 'pet', kind: 'ground', color: '#f08c2e', size: 0.6, speed: 15, n: 3, desc: 'Flinke Katze, kratzt Gegner.' },
+  { id: 'dino', name: 'Mini-Dino', icon: '🦖', type: 'passive', cost: 15000, fam: 'pet', kind: 'ground', color: '#4caf50', size: 1.4, speed: 11, n: 1, desc: 'Ein Biss – ein Gegner weg.' },
+  { id: 'bear', name: 'Bär', icon: '🐻', type: 'passive', cost: 12000, fam: 'pet', kind: 'ground', color: '#7b4a2a', size: 1.7, speed: 8, n: 1, boss: 20, desc: 'Langsam, aber haut sogar Bosse um.' },
+  { id: 'robot', name: 'Roboter-Kumpel', icon: '🤖', type: 'passive', cost: 18000, fam: 'pet', kind: 'ground', color: '#9aa4b2', size: 1.1, speed: 9, n: 2, shoot: '#ff3b3b', desc: 'Läuft mit und schiesst mit Lasern.' },
+  { id: 'eagle', name: 'Adler', icon: '🦅', type: 'passive', cost: 9000, fam: 'pet', kind: 'fly', color: '#6d4c2f', size: 0.9, speed: 18, n: 1, desc: 'Stürzt sich von oben auf Gegner.' },
+  { id: 'dragon', name: 'Baby-Drache', icon: '🐉', type: 'passive', cost: 35000, fam: 'pet', kind: 'fly', color: '#e03131', size: 1.2, speed: 14, n: 1, shoot: '#ff8c2b', desc: 'Fliegt neben dir und spuckt Feuer.' },
+  { id: 'ghostpet', name: 'Geister-Freund', icon: '👻', type: 'passive', cost: 7000, fam: 'pet', kind: 'fly', color: '#e9ecef', size: 0.9, speed: 16, n: 99, stun: true, desc: 'Fliegt durch Wände und erschreckt Gegner (eingefroren).' },
+  // ---- Aufstellen (fam: place)
+  { id: 'turret', name: 'Geschützturm', icon: '🗼', type: 'tool', cost: 16000, fam: 'place', what: 'turret', cd: 5, desc: 'Turm aufstellen: schiesst 30 s lang selbst auf Gegner.' },
+  { id: 'campfire', name: 'Lagerfeuer', icon: '🏕️', type: 'tool', cost: 4000, fam: 'place', what: 'campfire', cd: 20, desc: 'Am Feuer heilst du schnell (30 s).' },
+  { id: 'trampo', name: 'Trampolin', icon: '🤸', type: 'tool', cost: 2000, fam: 'place', what: 'trampo', cd: 1, desc: 'Trampolin hinstellen – springt dich hoch in die Luft.' },
+  { id: 'spikes', name: 'Stachelzaun', icon: '🌵', type: 'tool', cost: 5000, fam: 'place', what: 'spikes', cd: 2, desc: 'Wer durchläuft, platzt (10 Gegner, 60 s).' },
+  { id: 'mine', name: 'Landmine', icon: '💥', type: 'tool', cost: 3000, fam: 'place', what: 'mine', cd: 0.5, desc: 'Explodiert, wenn ein Gegner drauftritt (4 m).' },
+  // ---- Bewegung (fam: move)
+  { id: 'dash', name: 'Dash-Stiefel', icon: '👢', type: 'tool', cost: 3500, fam: 'move', what: 'dash', cd: 0.8, desc: 'Klick: blitzschnell 15 m nach vorne sausen.' },
+  { id: 'superjump', name: 'Super-Sprungfeder', icon: '🧷', type: 'tool', cost: 4000, fam: 'move', what: 'superjump', cd: 1.5, desc: 'Klick: riesiger Sprung nach oben.' },
 ];
 export const GKEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', 'ß', '´', 'Ü', '+', '#'];
 // Reihenfolge der Shift-Tasten (erste 15 Items); alle anderen über den Rucksack (Taste T)
 export const GSHIFT = ['hook', 'sticky', 'shieldp', 'shoes', 'radar', 'bow', 'frost', 'tornado', 'magnet', 'healp', 'wolf', 'drone', 'pearl', 'hover', 'glauncher'];
 export const GBYID = Object.fromEntries(GITEMS.map((g) => [g.id, { ...g, key: GSHIFT.includes(g.id) ? 'Shift+' + GKEYS[GSHIFT.indexOf(g.id)] : 'Rucksack (T)' }]));
 export const gOwned = (s, id) => (GBYID[id].type === 'use' ? (s['g_' + id] || 0) > 0 : !!s['g_' + id]);
+export const GFAM = Object.fromEntries(GITEMS.filter((g) => g.fam).map((g) => [g.id, g]));

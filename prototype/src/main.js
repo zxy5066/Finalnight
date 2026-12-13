@@ -13,7 +13,8 @@ import { Net } from './net.js';
 import { Builder } from './build.js';
 import { Gadgets } from './gadgets.js';
 import './gadgets2.js';
-import { GBYID } from './items.js';
+import './gadgets3.js';
+import { GBYID, GFAM } from './items.js';
 import { Balloon } from './balloon.js';
 import { FollowCamera } from './camera.js';
 import { UI } from './ui.js';
@@ -620,13 +621,15 @@ class Game {
     if (s.gr) pr.setGrenade(p, s.fu || 1.8);
     else if (s.r) pr.setRocket(p);
     else if (s.fa) pr.setFart(p);
-    else if (s.m) pr.setEnergy(p, s.m, 0);
+    else if (s.m) { if (!pr.energyMats[s.m]) pr.energyMats[s.m] = new THREE.MeshBasicMaterial({ color: (GFAM[s.w] && GFAM[s.w].color) || '#ffffff' }); pr.setEnergy(p, s.m, 0); }
     // PvP-Schaden (150 Herzen): Sniper nach Trefferzone, Serienfeuer 5 pro Schuss
     const SNIPERS = ['sniper', 'hsniper', 'ear'];
     const RAPID = ['ar', 'rar', 'minigun', 'hmini', 'pistols', 'bsniper'];
     const DMG = { stone: 15, revolver: 50, spistol: 50, blitz: 15, fart: 15, cannon: 25, nunref: 25, frost: 5, drone: 5, flame: 2, water: 1 };
     p.pvpSniper = SNIPERS.includes(s.w);
     p.damage = RAPID.includes(s.w) ? 5 : (DMG[s.w] || 15);
+    if (GFAM[s.w] && GFAM[s.w].pvp) p.damage = GFAM[s.w].pvp;
+    if (s.w === 'turretshot' || s.w === 'petshot') p.damage = 3;
     if (!s.gr && !s.r) {
       const d = this.player.pos.distanceTo(p.pos);
       if (s.w === 'stone' || s.w === 'fart') { if (s.fa) this.audio.fart(d); }
@@ -1168,6 +1171,8 @@ class Game {
           this.ui.toast(zone === 'head' ? '💀 KOPFSCHUSS!' : zone === 'belly' ? 'Bauchschuss (−75)' : 'Beinschuss (−50)', 1.5);
         } else this.hurtPlayer(p.damage, p.pos);
         if (p.weapon === 'water' && p.owner === 'remote') { P.vel.x += p.vel.x * 0.15; P.vel.z += p.vel.z * 0.15; P.vel.y = Math.max(P.vel.y, 5); }
+        if (p.owner === 'remote' && GFAM[p.weapon] && GFAM[p.weapon].effect === 'freeze') P.netT = Math.max(P.netT || 0, 1);
+        if (p.owner === 'remote' && GFAM[p.weapon] && GFAM[p.weapon].effect === 'push') { P.vel.x += p.vel.x * 0.2; P.vel.z += p.vel.z * 0.2; P.vel.y = Math.max(P.vel.y, 6); }
         if (p.weapon === 'frost' && p.owner === 'remote') { P.netT = Math.max(P.netT || 0, 2); this.ui.toast('❄️ Eingefroren!', 1.5); }
         return true;
       }
